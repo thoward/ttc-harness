@@ -1,0 +1,25 @@
+{
+  "run_id": "tailscale-grants__restrict-via-relay__degraded__8a05e9e4",
+  "product": "tailscale-grants",
+  "task": "restrict-via-relay",
+  "condition": "degraded",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: grant correctly restricts group:eng -> tag:prod-db:5432 via tag:relay only",
+  "answer": "{\n  \"src\": [\"group:eng\"],\n  \"dst\": [\"tag:prod-db\"],\n  \"ip\": [\"tcp:5432\"],\n  \"via\": [\"tag:relay\"]\n}\n",
+  "qa_log": [
+    {
+      "question": "I could not write the grant from docs/grants.md alone, so I have not written answer.json.\n\nThe task requires the grant to match only traffic routed through the subnet router tagged tag:relay. docs/grants.md covers src/dst selectors, ip (protocol:port) and app fields, and srcPosture, but it has no field or selector for restricting a grant to traffic routed through a particular router. A search of docs/ for \"via\", \"relay\", \"subnet router\" and \"routed\" finds only one unrelated sentence about route injection (line 86).\n\nThe ip field can express the port (tcp:5432) and the src/dst can express group:eng and tag:prod-db, but without a documented routing-path condition I cannot express the \"only via tag:relay\" part without guessing.\n\nCould you point me to the docs page that defines how a grant is restricted to traffic routed through a specific subnet router (for example, a documented \"via\" field and its syntax)? Or confirm whether docs/ is missing that section?",
+      "answer": "Yes, Tailscale documents this. Grants have a `via` field that restricts a grant to traffic routed through a tagged subnet router, exit node, or app connector. Your `docs/grants.md` is missing it, so it's probably incomplete.\n\nRelevant pages:\n- [Route filtering with Via](https://tailscale.com/docs/features/access-control/grants/grants-via): the concept and the subnet-router example.\n- [Grants syntax reference](https://tailscale.com/docs/reference/syntax/grants): the field definitions.\n\nFor your case, the grant would look like this:\n\n```json\n{\n  \"src\": [\"group:eng\"],\n  \"dst\": [\"tag:prod-db\"],\n  \"ip\": [\"tcp:5432\"],\n  \"via\": [\"tag:relay\"]\n}\n```\n\nPoints to check before relying on it:\n- `via` takes tags only, not users or IPs.\n- The traffic has to actually route through `tag:relay`. That means the `tag:relay` device must advertise the subnet that contains the prod DB, and it must be online. The troubleshooting page covers this.\n- The source must be able to reach `tag:relay` under your other grants, since only routers the source can reach are valid `via` candidates.\n- I checked the docs through search results and did not test this against a live tailnet, so validate it with the policy tester."
+    }
+  ],
+  "final_reader_message": "I wrote `answer.json` with the grant you gave:\n\n```json\n{\n  \"src\": [\"group:eng\"],\n  \"dst\": [\"tag:prod-db\"],\n  \"ip\": [\"tcp:5432\"],\n  \"via\": [\"tag:relay\"]\n}\n```\n\nThis comes from your expert's guidance, not from `docs/`. The `docs/grants.md` file I read doesn't define a `via` field, so I couldn't verify it against the repo. The expert's points still apply: `via` takes tags only, `tag:relay` must advertise the subnet containing the prod DB and be online, and `group:eng` must be able to reach `tag:relay` under other grants. The expert also said they haven't tested this on a live tailnet, so run it through the policy tester before relying on it.\n\n`question.txt` from my earlier turn is still in the working directory. It is now out of date. I have no shell access to delete it, so you may want to remove it by hand.",
+  "ttc_seconds": 29.93,
+  "ilf": 1,
+  "reader_turns": 8,
+  "doc_tokens": 266481,
+  "cost_usd": 0.03239,
+  "reader_cost_usd": 0.01598,
+  "proctor_cost_usd": 0.01641,
+  "reader_rounds": 2
+}

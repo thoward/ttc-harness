@@ -104,6 +104,7 @@ def run_study(product: str, task: str, condition: str) -> dict:
     ilf = 0
     reader_calls = []
     qa_log = []
+    proctor_cost = 0.0
     session_id = None
     prompt = "Begin. Read task.md and follow its instructions."
 
@@ -120,21 +121,29 @@ def run_study(product: str, task: str, condition: str) -> dict:
 
         if answer_file.exists():
             break
-        if question_file.exists() and round_num < MAX_HELP_ROUNDS:
+        if question_file.exists():
             question = question_file.read_text().strip()
             question_file.unlink()
-            print(f"[{run_id}] reader asked: {question[:120]}")
-            answer = ask_expert(question, system_prompt=proctor_system_prompt)
+            if round_num < MAX_HELP_ROUNDS:
+                print(f"[{run_id}] reader asked: {question[:120]}")
+                expert = ask_expert(question, system_prompt=proctor_system_prompt)
+                ilf += 1
+                proctor_cost += expert["cost_usd"]
+                qa_log.append({"question": question, "answer": expert["answer"]})
+                prompt = f"The expert says: {expert['answer']}\n\nContinue your task."
+                continue
+            # Ran out of help rounds with a question still pending: it's still a real
+            # help-seeking act (still counts as ILF), just one we never got to answer.
             ilf += 1
-            qa_log.append({"question": question, "answer": answer})
-            prompt = f"The expert says: {answer}\n\nContinue your task."
-            continue
+            qa_log.append({"question": question, "answer": None,
+                           "note": "ran out of help rounds (MAX_HELP_ROUNDS), not answered"})
         break
 
     elapsed_s = time.monotonic() - t0
     total_turns = sum(r.get("num_turns", 0) for r in reader_calls)
     total_doc_tokens = sum(doc_tokens(r) for r in reader_calls)
-    total_cost = sum(r.get("total_cost_usd", 0) for r in reader_calls)
+    reader_cost = sum(r.get("total_cost_usd", 0) for r in reader_calls)
+    total_cost = reader_cost + proctor_cost
 
     answer_file = sandbox / "answer.json"
     check_script = task_dir / "check.py"
@@ -169,6 +178,8 @@ def run_study(product: str, task: str, condition: str) -> dict:
         "reader_turns": total_turns,
         "doc_tokens": total_doc_tokens,
         "cost_usd": round(total_cost, 5),
+        "reader_cost_usd": round(reader_cost, 5),
+        "proctor_cost_usd": round(proctor_cost, 5),
         "reader_rounds": len(reader_calls),
     }
 

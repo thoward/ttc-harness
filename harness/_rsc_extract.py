@@ -39,7 +39,6 @@ def element(node):
 
 def find_child_tag(props, tag_name):
     children = props.get("children")
-    items = children if isinstance(children, list) and children and isinstance(children[0], list) else [children]
     # children may itself be a single element tuple, not a list of them
     if element(children) is not None:
         items = [children]

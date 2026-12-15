@@ -24,8 +24,12 @@ direct, concise answer. You may show a short command or snippet if useful, but d
 colleague's whole task for them -- just answer the specific question asked."""
 
 
-def ask_expert(question: str, system_prompt: str = GENERIC_FALLBACK_PROMPT, model: str = "haiku") -> str:
-    """Ask the proctor a question, framed by `system_prompt` (task-supplied). Returns the answer text."""
+def ask_expert(question: str, system_prompt: str = GENERIC_FALLBACK_PROMPT, model: str = "haiku") -> dict:
+    """Ask the proctor a question, framed by `system_prompt` (task-supplied).
+
+    Returns {"answer": str, "cost_usd": float}. The proctor's own API cost is real spend on top
+    of the reader's -- callers must add it in rather than silently dropping it, since a run that
+    needed help genuinely costs more than one that didn't."""
     result = subprocess.run(
         [
             "claude", "-p", question,
@@ -37,9 +41,12 @@ def ask_expert(question: str, system_prompt: str = GENERIC_FALLBACK_PROMPT, mode
         capture_output=True, text=True, timeout=120,
     )
     if result.returncode != 0:
-        return f"(proctor error: {result.stderr.strip()[:300]})"
+        return {"answer": f"(proctor error: {result.stderr.strip()[:300]})", "cost_usd": 0.0}
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError:
-        return f"(proctor returned non-JSON output: {result.stdout[:300]})"
-    return data.get("result", "(no answer text returned)")
+        return {"answer": f"(proctor returned non-JSON output: {result.stdout[:300]})", "cost_usd": 0.0}
+    return {
+        "answer": data.get("result", "(no answer text returned)"),
+        "cost_usd": data.get("total_cost_usd", 0.0),
+    }
