@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Run a single TTC/ILF study: one product, one task, one docs condition.
+
+Reader sandbox: the reader runs with its working directory set to a scratch copy of the condition's
+docs (and nothing else), via `claude -p` restricted to --allowedTools "Read,Grep,Glob,Write" -- no
+Bash, no WebSearch/WebFetch, no source access. That's the whole sandbox: no internet, no product
+source, docs only.
+
+Proctor: see proctor.py. Unrestricted, answers as a real expert, never sees the task's answer key.
+
+Metrics: wall-clock time (measured here), reader turns and token usage (read directly from the
+`claude -p --output-format json` response -- these are real reported numbers, not estimated), and
+ILF = number of proctor round-trips.
+
+Usage:
+    python3 run_study.py --product tailscale-grants --task restrict-via-relay --condition full
+    python3 run_study.py --product tailscale-grants --task restrict-via-relay --condition degraded
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from proctor import ask_expert
+
+REPO_ROOT = Path(__file__).parent.parent
+MAX_HELP_ROUNDS = 5
+READER_MODEL = "haiku"
+
+READER_SYSTEM_PROMPT = """You are completing a documentation task. Read task.md in your working
+directory for the full instructions. You have Read, Grep, and Glob to explore the docs/ directory,
+and Write to save your answer. You do not have Bash, web search, or any other tools -- the docs
+directory is your only source of truth. Follow task.md's instructions exactly, including what to
+do if you cannot determine something from the docs (write question.txt and stop, rather than
+guessing)."""
+
+
+def run_claude(prompt: str, cwd: Path, allowed_tools: str, system_prompt: str,
+               resume: str | None = None) -> dict:
+    cmd = ["claude", "-p", prompt, "--model", READER_MODEL,
+           "--allowedTools", allowed_tools, "--output-format", "json"]
+    if resume:
+        cmd += ["--resume", resume]
+    else:
+        cmd += ["--system-prompt", system_prompt]
+    result = subprocess.run(cmd, cwd=str(cwd), capture_output=True, text=True, timeout=180)
+    if result.returncode != 0 and not result.stdout.strip():
+        raise RuntimeError(f"claude -p failed: {result.stderr[:500]}")
+    return json.loads(result.stdout)
+
+
+def doc_tokens(usage: dict) -> int:
+    u = usage.get("usage", usage)
+    return (u.get("input_tokens", 0)
+            + u.get("cache_creation_input_tokens", 0)
+            + u.get("cache_read_input_tokens", 0))
+
+
+def run_study(product: str, task: str, condition: str) -> dict:
+    product_dir = REPO_ROOT / "products" / product
+    task_dir = product_dir / "tasks" / task
+    docs_src = product_dir / "docs" / condition
+
+    if not docs_src.exists():
+        raise SystemExit(f"no docs condition '{condition}' at {docs_src}")
+
+    run_id = f"{product}__{task}__{condition}__{uuid.uuid4().hex[:8]}"
+    sandbox = REPO_ROOT / ".runs" / run_id
+    sandbox.mkdir(parents=True)
+    shutil.copytree(docs_src, sandbox / "docs")
+    shutil.copy(task_dir / "task.md", sandbox / "task.md")
+
+    print(f"[{run_id}] starting reader (condition={condition})...")
+    t0 = time.monotonic()
+
+    ilf = 0
+    reader_calls = []
+    qa_log = []
+    session_id = None
+    prompt = "Begin. Read task.md and follow its instructions."
+
+    for round_num in range(MAX_HELP_ROUNDS + 1):
+        resp = run_claude(
+            prompt, cwd=sandbox, allowed_tools="Read,Grep,Glob,Write",
+            system_prompt=READER_SYSTEM_PROMPT, resume=session_id,
+        )
+        reader_calls.append(resp)
+        session_id = resp.get("session_id", session_id)
+
+        question_file = sandbox / "question.txt"
+        answer_file = sandbox / "answer.json"
+
+        if answer_file.exists():
+            break
+        if question_file.exists() and round_num < MAX_HELP_ROUNDS:
+            question = question_file.read_text().strip()
+            question_file.unlink()
+            print(f"[{run_id}] reader asked: {question[:120]}")
+            answer = ask_expert(question)
+            ilf += 1
+            qa_log.append({"question": question, "answer": answer})
+            prompt = f"The expert says: {answer}\n\nContinue your task."
+            continue
+        break
+
+    elapsed_s = time.monotonic() - t0
+    total_turns = sum(r.get("num_turns", 0) for r in reader_calls)
+    total_doc_tokens = sum(doc_tokens(r) for r in reader_calls)
+    total_cost = sum(r.get("total_cost_usd", 0) for r in reader_calls)
+
+    answer_file = sandbox / "answer.json"
+    check_script = task_dir / "check.py"
+    if answer_file.exists():
+        check = subprocess.run(
+            [sys.executable, str(check_script), str(answer_file)],
+            capture_output=True, text=True,
+        )
+        passed = check.returncode == 0
+        check_output = check.stdout.strip()
+        answer_text = answer_file.read_text()
+    else:
+        passed = False
+        check_output = "FAIL: reader never produced answer.json"
+        answer_text = None
+
+    final_message = reader_calls[-1].get("result") if reader_calls else None
+
+    result = {
+        "run_id": run_id,
+        "product": product,
+        "task": task,
+        "condition": condition,
+        "model": READER_MODEL,
+        "passed": passed,
+        "check_output": check_output,
+        "answer": answer_text,
+        "qa_log": qa_log,
+        "final_reader_message": final_message,
+        "ttc_seconds": round(elapsed_s, 2),
+        "ilf": ilf,
+        "reader_turns": total_turns,
+        "doc_tokens": total_doc_tokens,
+        "cost_usd": round(total_cost, 5),
+        "reader_rounds": len(reader_calls),
+    }
+
+    results_dir = REPO_ROOT / "results"
+    results_dir.mkdir(exist_ok=True)
+    out_path = results_dir / f"{run_id}.json"
+    out_path.write_text(json.dumps(result, indent=2))
+    print(f"[{run_id}] {check_output}")
+    print(f"[{run_id}] TTC={result['ttc_seconds']}s  ILF={ilf}  turns={total_turns}  "
+          f"doc_tokens={total_doc_tokens}  cost=${result['cost_usd']}")
+    print(f"[{run_id}] -> {out_path}")
+    return result
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--product", required=True)
+    ap.add_argument("--task", required=True)
+    ap.add_argument("--condition", required=True)
+    args = ap.parse_args()
+    run_study(args.product, args.task, args.condition)
