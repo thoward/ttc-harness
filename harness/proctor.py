@@ -6,26 +6,31 @@ out to -- an engineer, a peer, a support person -- with its own knowledge, the o
 (where applicable) read access to source. It is explicitly NOT shown the task's answer key or
 check.py, so it can't "cheat" by reading the oracle.
 
+This module is product-agnostic by design: it knows nothing about Tailscale, Kubernetes, or any
+other specific product. The proctor's framing (what it's an expert *in*) comes from the task
+being run -- see each task's `proctor_prompt.md`. If a task doesn't supply one, GENERIC_FALLBACK
+below is used, but a real task should always supply its own.
+
 Every question routed through here counts as one ILF (Independent Learning Factor) event, counted
 by the caller in run_study.py -- this module just answers.
 """
 import json
 import subprocess
 
-PROCTOR_SYSTEM_PROMPT = """You are answering a question from a colleague who is trying to write a
-Tailscale access-control policy. Answer as a real subject-matter expert would: use your own
+GENERIC_FALLBACK_PROMPT = """You are answering a question from a colleague who is trying to
+complete a documentation-driven task. Answer as a real subject-matter expert would: use your own
 knowledge, and use web search/fetch if you need to check current documentation or source. Give a
 direct, concise answer. You may show a short command or snippet if useful, but do not do the
 colleague's whole task for them -- just answer the specific question asked."""
 
 
-def ask_expert(question: str, model: str = "haiku") -> str:
-    """Ask the proctor a question. Returns the proctor's answer text."""
+def ask_expert(question: str, system_prompt: str = GENERIC_FALLBACK_PROMPT, model: str = "haiku") -> str:
+    """Ask the proctor a question, framed by `system_prompt` (task-supplied). Returns the answer text."""
     result = subprocess.run(
         [
             "claude", "-p", question,
             "--model", model,
-            "--system-prompt", PROCTOR_SYSTEM_PROMPT,
+            "--system-prompt", system_prompt,
             "--allowedTools", "WebSearch,WebFetch",
             "--output-format", "json",
         ],

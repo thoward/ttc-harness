@@ -26,18 +26,26 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from proctor import ask_expert
+from proctor import ask_expert, GENERIC_FALLBACK_PROMPT
 
 REPO_ROOT = Path(__file__).parent.parent
 MAX_HELP_ROUNDS = 5
 READER_MODEL = "haiku"
 
 READER_SYSTEM_PROMPT = """You are completing a documentation task. Read task.md in your working
-directory for the full instructions. You have Read, Grep, and Glob to explore the docs/ directory,
-and Write to save your answer. You do not have Bash, web search, or any other tools -- the docs
-directory is your only source of truth. Follow task.md's instructions exactly, including what to
-do if you cannot determine something from the docs (write question.txt and stop, rather than
-guessing)."""
+directory for what the task actually asks -- this prompt only covers the harness mechanics, which
+are the same for every task:
+
+- Tools: you have Read, Grep, and Glob to explore the docs/ directory, and Write to save your
+  answer. You do not have Bash, web search, or any other tools.
+- Source of truth: the docs/ directory is your ONLY source of truth. Do not rely on any prior or
+  general knowledge you may have of the product being documented -- if it's not in docs/, treat it
+  as unknown.
+- Output: when you have a final answer, write it to a file named `answer.json` in your working
+  directory -- just the raw content task.md asks for, no explanation, no markdown fences.
+- Asking for help: if you cannot determine something from the docs, do not guess. Instead, write
+  your question to a file named `question.txt` and stop (end your turn without writing
+  answer.json). You'll be given an answer and asked to continue."""
 
 
 def run_claude(prompt: str, cwd: Path, allowed_tools: str, system_prompt: str,
@@ -75,6 +83,13 @@ def run_study(product: str, task: str, condition: str) -> dict:
     shutil.copytree(docs_src, sandbox / "docs")
     shutil.copy(task_dir / "task.md", sandbox / "task.md")
 
+    proctor_prompt_path = task_dir / "proctor_prompt.md"
+    if proctor_prompt_path.exists():
+        proctor_system_prompt = proctor_prompt_path.read_text()
+    else:
+        print(f"[{run_id}] WARNING: no proctor_prompt.md for task '{task}', using generic fallback")
+        proctor_system_prompt = GENERIC_FALLBACK_PROMPT
+
     print(f"[{run_id}] starting reader (condition={condition})...")
     t0 = time.monotonic()
 
@@ -101,7 +116,7 @@ def run_study(product: str, task: str, condition: str) -> dict:
             question = question_file.read_text().strip()
             question_file.unlink()
             print(f"[{run_id}] reader asked: {question[:120]}")
-            answer = ask_expert(question)
+            answer = ask_expert(question, system_prompt=proctor_system_prompt)
             ilf += 1
             qa_log.append({"question": question, "answer": answer})
             prompt = f"The expert says: {answer}\n\nContinue your task."

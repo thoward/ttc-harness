@@ -53,17 +53,24 @@ if any) to `results/<run-id>.json`, and prints a one-line summary. See
 harness/
   run_study.py   — orchestrator: sandboxes the reader, routes help requests to the proctor,
                    grades the result, computes TTC/ILF, writes the result JSON
-  proctor.py     — the unrestricted expert proctor
+  proctor.py     — the unrestricted expert proctor. Product-agnostic: it knows nothing about any
+                   specific product. Its framing comes from each task's proctor_prompt.md.
 products/
   <product>/
     product.md   — customers -> use cases -> outcomes, per the 2018 post's chain
     docs/
-      <condition>/   — one full copy of the docs for that condition (e.g. full/, degraded/)
+      <condition>/   — one full copy of the docs for that condition (e.g. full/, degraded/).
+                       These are real, unmodified doc content for that condition only — never
+                       narrate the experiment inside a docs file. The reader sees exactly what a
+                       real user would see; it must never be able to tell it's in a study.
     tasks/
       <task>/
-        task.md    — what the reader sees
-        check.py   — automated, deterministic grading of the reader's answer
-        NOTES.md   — the answer key / oracle notes (not shown to the reader or the proctor)
+        task.md            — what the reader sees
+        check.py           — automated, deterministic grading of the reader's answer
+        NOTES.md           — the answer key / oracle notes (not shown to the reader or the proctor)
+        proctor_prompt.md  — what the proctor is told it's an expert in, for this task. Required
+                             per task (not per product) so the harness stays product-agnostic;
+                             a missing file falls back to a generic prompt with a loud warning.
 results/
   <run-id>.json  — one real, recorded run's full data
 ```
