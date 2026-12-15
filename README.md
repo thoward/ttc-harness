@@ -65,9 +65,13 @@ provenance note) before the reader ever sees a docs file, belt-and-suspenders.
 ## Running it
 
 ```sh
-python3 harness/run_study.py --product tailscale-grants --task restrict-via-relay --condition full
-python3 harness/run_study.py --product tailscale-grants --task restrict-via-relay --condition degraded
+python3 harness/run_study.py --product tailscale-grants --task self-access-only --condition full
+python3 harness/run_study.py --product tailscale-grants --task self-access-only --condition degraded
 ```
+
+(`self-access-only`'s `check.py` calls Tailscale's real API, so set `TAILSCALE_API_KEY` first —
+scoped to `acl:read`, nothing more. `restrict-via-relay` uses an offline checker and needs no key;
+see "Two tasks, two different kinds of checker" below for why they're built differently.)
 
 Each run writes a full result (including the complete question/answer transcript with the proctor,
 if any) to `results/<run-id>.json`, and prints a one-line summary. See
@@ -83,46 +87,73 @@ harness/
                      specific product. Its framing comes from each task's proctor_prompt.md.
   sync_docs.py     — fetches a live doc page and deterministically extracts its real content into
                      docs/full/
-  ablate.py        — produces docs/degraded/ from docs/full/ by mechanical removal only, per a
-                     task's ablation.json
+  ablate.py        — produces a task's degraded/ docs from the product's shared full/ docs by
+                     mechanical removal only, per that task's ablation.json
   _rsc_extract.py  — the actual page-content extractor sync_docs.py uses (parses a Next.js page's
                      server-rendered React element tree; no LLM involved, nothing paraphrased)
 products/
   <product>/
     product.md   — customers -> use cases -> outcomes, per the 2018 post's chain
     docs/
-      full/          — real doc content synced verbatim via sync_docs.py (never hand-written)
-      <condition>/   — e.g. degraded/, produced from full/ via ablate.py. Every condition is real,
-                       unmodified doc content — never narrate the experiment inside a docs file.
-                       The reader sees exactly what a real user would see; it must never be able
-                       to tell it's in a study.
+      full/          — real doc content synced verbatim via sync_docs.py (never hand-written),
+                       shared across every task in this product
     tasks/
       <task>/
         task.md            — what the reader sees
-        check.py           — automated, deterministic grading of the reader's answer
+        check.py           — grades the reader's answer: either an offline checker against
+                             documented semantics, or a live check against a real API, whichever
+                             actually verifies this task's requirement (see "Two tasks, two
+                             different kinds of checker" below — they're not interchangeable)
         NOTES.md           — the answer key / oracle notes (not shown to the reader or the proctor)
         proctor_prompt.md  — what the proctor is told it's an expert in, for this task. Required
                              per task (not per product) so the harness stays product-agnostic;
                              a missing file falls back to a generic prompt with a loud warning.
-        ablation.json      — declares how docs/degraded/ is mechanically produced from docs/full/
-                             for this task (see ablate.py)
+        ablation.json      — declares how this task's docs/degraded/ is mechanically produced
+                             from the product's shared docs/full/ (see ablate.py)
+        docs/degraded/     — this task's own ablated condition, produced by ablate.py. Task-
+                             specific, not product-level: two tasks in the same product can ablate
+                             different things from the same full/ docs. Every condition is real,
+                             unmodified doc content — never narrate the experiment inside a docs
+                             file. The reader must never be able to tell it's in a study.
 results/
   <run-id>.json  — one real, recorded run's full data
 ```
 
+## Two tasks, two different kinds of checker
+
+`restrict-via-relay` uses an **offline checker against documented semantics** (`check.py` just
+inspects the JSON shape), not Tailscale's real `policy-validate` API. That turned out not to be a
+choice but a necessity: we verified live (see `results/`) that Tailscale's own `acl/validate` API
+*can't* actually check this requirement. Its `tests` mechanism verifies reachability (accept/deny
+to a dst:port), not *routing path* — a grant with `via` and an otherwise-identical one without it
+validate as equally "correct," because `via` controls *how* traffic is routed, not *whether* it's
+allowed, and `tests` has no notion of path. So real execution genuinely cannot verify this specific
+requirement without actual connected, tagged devices and real routes — an API validate call isn't
+enough. (It's still useful for something else: validating live caught a real mistake in this task's
+own original design — see `restrict-via-relay/NOTES.md`.)
+
+`self-access-only` was built after that discovery, specifically to find a requirement whose
+correctness *is* a pure reachability question. Its `check.py` calls the real `acl/validate` API for
+every run — genuine execution, not a JSON-shape guess. Verified directly (not just assumed): the
+correct grant (`dst: ["autogroup:self"]`) and the plausible-wrong one (`dst: ["group:eng"]`)
+validate identically for syntax, but the live API distinguishes them immediately once given `tests`
+that probe actual reachability between two different users — the wrong one fails exactly where it
+should (a user can reach another user's device when it shouldn't be able to).
+
 ## Honest limitations
 
-- `check.py` here is an **offline checker against documented semantics**, not Tailscale's own
-  `policy-validate` API against a live tailnet. That's a real difference in evidence quality — see
-  the blog post's "Limits" section. A live check would need an API key and network access for the
-  checker (never the reader).
 - Sample sizes in the committed `results/` are small — one or a few runs per condition. Treat
   everything here as illustrative of the method, not as a large-scale study. Repeat runs yourself
   before trusting any specific number.
-- The proctor can be wrong. One of the committed results shows exactly that: a proctor answer that
-  correctly confirmed a syntax field existed, but introduced an unrelated, incorrect requirement
-  that stalled the reader. That's not a harness bug — it's the harness faithfully recording what
-  happens when the "expert" available to a reader is imperfect, same as a real one would be.
+- The proctor can be wrong, or just imperfectly specified for the grant syntax it's answering
+  about — the `restrict-via-relay` results show a case where it introduced an extra, incorrect
+  requirement. That's not a harness bug — it's the harness faithfully recording what happens when
+  the "expert" available to a reader is imperfect, same as a real one would be.
+- Across both tasks, this reader+methodology combination has consistently **failed closed** rather
+  than silently producing a wrong answer when docs were missing — even once, when the proctor gave
+  the *correct* answer, the reader still refused it because it couldn't verify the claim against
+  its own declared source of truth (`docs/`). That's a real, repeated finding, not cherry-picked,
+  but it's also n of a few — don't generalize it to "agents always fail closed" without more runs.
 
 ## License
 

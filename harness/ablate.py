@@ -5,6 +5,11 @@ ablation.json and is either a whole section (by heading text) or an exact litera
 declared substring doesn't appear in the synced docs (exactly once), this fails loudly rather than
 silently drifting out of sync with upstream doc changes.
 
+Output goes to products/<product>/tasks/<task>/docs/degraded/ (task-specific), not
+products/<product>/docs/degraded/ (product-level) -- different tasks in the same product ablate
+different things from the same shared full/ docs, so a product-level degraded/ would get silently
+overwritten by whichever task's ablate.py ran most recently.
+
 ablation.json shape:
 {
   "source": "grants.md",            // filename within docs/full/
@@ -58,7 +63,10 @@ def ablate(product: str, task: str):
 
     text = re.sub(r"\n{3,}", "\n\n", text)
 
-    out_dir = REPO_ROOT / "products" / product / "docs" / "degraded"
+    # Degraded docs are task-specific (different tasks ablate different things from the same
+    # shared full/ docs), so they live under the task, not the product -- a product-level
+    # docs/degraded/ would get silently overwritten by whichever task last ran ablate.py.
+    out_dir = task_dir / "docs" / "degraded"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / spec["source"]
     out_path.write_text(text)

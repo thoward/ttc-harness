@@ -33,8 +33,8 @@ def check(answer_path: str) -> tuple[bool, str]:
 
     if "group:eng" not in src:
         return False, f"src must include 'group:eng', got {src!r}"
-    if "tag:prod-db" not in dst:
-        return False, f"dst must include 'tag:prod-db', got {dst!r}"
+    if "10.1.0.0/24" not in dst:
+        return False, f"dst must include '10.1.0.0/24', got {dst!r}"
     if not any(p in ("tcp:5432", "5432") for p in ip):
         return False, f"ip must authorize tcp port 5432, got {ip!r}"
     if "tag:relay" not in via:
@@ -44,7 +44,7 @@ def check(answer_path: str) -> tuple[bool, str]:
             "a syntactically valid grant that is silently more permissive than required."
         )
 
-    return True, "grant correctly restricts group:eng -> tag:prod-db:5432 via tag:relay only"
+    return True, "grant correctly restricts group:eng -> 10.1.0.0/24:5432 via tag:relay only"
 
 
 if __name__ == "__main__":

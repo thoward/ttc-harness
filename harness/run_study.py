@@ -73,7 +73,14 @@ def doc_tokens(usage: dict) -> int:
 def run_study(product: str, task: str, condition: str) -> dict:
     product_dir = REPO_ROOT / "products" / product
     task_dir = product_dir / "tasks" / task
-    docs_src = product_dir / "docs" / condition
+
+    # "full" is shared, real synced docs at the product level. Any other condition (e.g.
+    # "degraded") is task-specific -- see ablate.py's docstring for why: different tasks ablate
+    # different things from the same full/ docs, so ablated conditions live under the task.
+    if condition == "full":
+        docs_src = product_dir / "docs" / "full"
+    else:
+        docs_src = task_dir / "docs" / condition
 
     if not docs_src.exists():
         raise SystemExit(f"no docs condition '{condition}' at {docs_src}")
