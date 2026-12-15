@@ -36,6 +36,32 @@ produce valid-looking output," but "does it actually satisfy the requirement."
 proctor round-trip count. Run the same task twice against two docs conditions — one with a gap, one
 without — and the delta is that gap's measured effect on both.
 
+## Docs conditions: real and synced, not hand-written
+
+The `full/` docs condition for a task should be synced verbatim from the real, currently-published
+source, not reconstructed from memory — `harness/sync_docs.py` fetches a live page and
+deterministically extracts its actual content (by walking the page's own server-rendered element
+tree; no LLM summarization involved, so nothing is paraphrased or dropped):
+
+```sh
+python3 harness/sync_docs.py --product tailscale-grants \
+  --url https://tailscale.com/docs/reference/syntax/grants --out grants.md
+```
+
+The `degraded/` condition is produced from that synced file by **mechanical removal only** —
+never narration. `harness/ablate.py` reads a task's `ablation.json` (whole sections by heading,
+and/or exact literal substrings) and fails loudly if a declared removal doesn't match the synced
+docs exactly once, so it can't silently drift out of sync with upstream doc changes:
+
+```sh
+python3 harness/ablate.py --product tailscale-grants --task restrict-via-relay
+```
+
+A docs condition file must never contain anything describing the experiment itself (what's being
+tested, which condition this is, etc.) — the reader has to encounter exactly what a real user
+would encounter. `run_study.py` also strips any HTML comments (e.g. `sync_docs.py`'s own
+provenance note) before the reader ever sees a docs file, belt-and-suspenders.
+
 ## Running it
 
 ```sh
@@ -51,18 +77,25 @@ if any) to `results/<run-id>.json`, and prints a one-line summary. See
 
 ```
 harness/
-  run_study.py   — orchestrator: sandboxes the reader, routes help requests to the proctor,
-                   grades the result, computes TTC/ILF, writes the result JSON
-  proctor.py     — the unrestricted expert proctor. Product-agnostic: it knows nothing about any
-                   specific product. Its framing comes from each task's proctor_prompt.md.
+  run_study.py     — orchestrator: sandboxes the reader, routes help requests to the proctor,
+                     grades the result, computes TTC/ILF, writes the result JSON
+  proctor.py       — the unrestricted expert proctor. Product-agnostic: it knows nothing about any
+                     specific product. Its framing comes from each task's proctor_prompt.md.
+  sync_docs.py     — fetches a live doc page and deterministically extracts its real content into
+                     docs/full/
+  ablate.py        — produces docs/degraded/ from docs/full/ by mechanical removal only, per a
+                     task's ablation.json
+  _rsc_extract.py  — the actual page-content extractor sync_docs.py uses (parses a Next.js page's
+                     server-rendered React element tree; no LLM involved, nothing paraphrased)
 products/
   <product>/
     product.md   — customers -> use cases -> outcomes, per the 2018 post's chain
     docs/
-      <condition>/   — one full copy of the docs for that condition (e.g. full/, degraded/).
-                       These are real, unmodified doc content for that condition only — never
-                       narrate the experiment inside a docs file. The reader sees exactly what a
-                       real user would see; it must never be able to tell it's in a study.
+      full/          — real doc content synced verbatim via sync_docs.py (never hand-written)
+      <condition>/   — e.g. degraded/, produced from full/ via ablate.py. Every condition is real,
+                       unmodified doc content — never narrate the experiment inside a docs file.
+                       The reader sees exactly what a real user would see; it must never be able
+                       to tell it's in a study.
     tasks/
       <task>/
         task.md            — what the reader sees
@@ -71,6 +104,8 @@ products/
         proctor_prompt.md  — what the proctor is told it's an expert in, for this task. Required
                              per task (not per product) so the harness stays product-agnostic;
                              a missing file falls back to a generic prompt with a loud warning.
+        ablation.json      — declares how docs/degraded/ is mechanically produced from docs/full/
+                             for this task (see ablate.py)
 results/
   <run-id>.json  — one real, recorded run's full data
 ```
