@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -80,7 +81,14 @@ def run_study(product: str, task: str, condition: str) -> dict:
     run_id = f"{product}__{task}__{condition}__{uuid.uuid4().hex[:8]}"
     sandbox = REPO_ROOT / ".runs" / run_id
     sandbox.mkdir(parents=True)
-    shutil.copytree(docs_src, sandbox / "docs")
+    docs_dest = sandbox / "docs"
+    shutil.copytree(docs_src, docs_dest)
+    # Strip HTML comments (e.g. sync_docs.py provenance notes) before the reader ever sees these
+    # files -- the reader must never see anything about how/why a doc file was produced.
+    for doc_file in docs_dest.rglob("*"):
+        if doc_file.is_file():
+            cleaned = re.sub(r"<!--.*?-->\n*", "", doc_file.read_text(), flags=re.DOTALL)
+            doc_file.write_text(cleaned)
     shutil.copy(task_dir / "task.md", sandbox / "task.md")
 
     proctor_prompt_path = task_dir / "proctor_prompt.md"
