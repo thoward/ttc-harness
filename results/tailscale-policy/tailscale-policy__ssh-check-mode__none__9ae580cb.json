@@ -1,0 +1,123 @@
+{
+  "run_id": "tailscale-policy__ssh-check-mode__none__9ae580cb",
+  "product": "tailscale-policy",
+  "task": "ssh-check-mode",
+  "condition": "none",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  \"ssh\": [\n    // group:eng can SSH as ubuntu without re-authentication.\n    {\"action\": \"accept\", \"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"users\": [\"ubuntu\"]},\n    // group:eng can SSH as root only after browser re-authentication.\n    // checkPeriod is omitted so Tailscale's default period applies.\n    {\"action\": \"check\", \"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"users\": [\"root\"]},\n  ],\n  \"sshTests\": [\n    {\"src\": \"alice@example.com\", \"dst\": [\"tag:web\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"]},\n    {\"src\": \"bob@example.com\",   \"dst\": [\"tag:web\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"]},\n  ],\n}\n",
+  "qa_log": [
+    {
+      "question": "I can't complete this task because the docs/ directory is missing. The working directory contains only task.md and policy.hujson. Glob on docs/** returned no files, and a search for ssh/check/checkPeriod/tests across the working directory found nothing beyond task.md.\n\nTo write the SSH rules and the SSH tests correctly, I need the Tailscale SSH policy documentation. Specifically, I need to confirm:\n1. The exact ssh rule syntax: the \"ssh\" array, the \"action\" values (\"accept\" vs \"check\"), and how users such as \"ubuntu\" and \"root\" are specified.\n2. How the browser re-authentication (check mode) is expressed, and that omitting \"checkPeriod\" keeps the default period.\n3. The syntax for the \"tests\" section that asserts SSH accept/check outcomes for group:eng.\n4. Whether group:contractors needs an explicit deny or whether omitting them is sufficient.\n\nCould you add the docs/ directory, or confirm the expected syntax?",
+      "answer": "The docs directory isn't needed: the official Tailscale syntax reference answers all four questions. I checked it at [tailscale.com/docs/reference/syntax/policy-file](https://tailscale.com/docs/reference/syntax/policy-file).\n\n**1. SSH rule syntax**\n\nRules go in an `\"ssh\"` array. Each rule has `action`, `src`, `dst`, and `users`. `action` is `\"accept\"` or `\"check\"`. `users` takes literal local usernames, so `\"ubuntu\"` and `\"root\"` are listed by name. `autogroup:nonroot` matches any user except root.\n\n```json\n\"ssh\": [\n  { \"action\": \"accept\", \"src\": [\"group:eng\"], \"dst\": [\"tag:server\"], \"users\": [\"ubuntu\"] }\n]\n```\n\n**2. Check mode and checkPeriod**\n\nCheck mode is `\"action\": \"check\"`. `checkPeriod` is optional and only valid with `check`. If you omit it, the default is 12 hours, so omitting it keeps the default. Accepted values are minutes or hours from 1 minute to 168 hours, or `\"always\"`. Per the docs, `\"always\"` requires a Premium or Enterprise plan.\n\n```json\n{ \"action\": \"check\", \"src\": [\"group:eng\"], \"dst\": [\"tag:server\"], \"users\": [\"root\"], \"checkPeriod\": \"2h\" }\n```\n\n**3. sshTests syntax**\n\nSSH tests go in a top-level `\"sshTests\"` array, separate from `\"tests\"`. Each entry has `src`, `dst`, and any of `accept`, `check`, or `deny`, which are lists of usernames. Tests run on every policy change, and a failing test rejects the update.\n\n```json\n\"sshTests\": [\n  { \"src\": \"alice@example.com\", \"dst\": [\"tag:server\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"], \"deny\": [\"alice-admin\"] }\n]\n```\n\nFor group:eng, use a group or a user from that group as `src`. Also note that `deny` in `sshTests` only asserts behavior; it doesn't create a deny rule.\n\n**4. group:contractors**\n\nOmitting them is sufficient. Tailscale denies any connection that no access rule allows. ACLs have no explicit deny action; the only `action` values are `accept` and `check`. To assert that contractors are blocked, add an `sshTests` entry for them with `deny` (or simply no `accept`/`check`, depending on what you want to check).\n\nSources:\n- [Tailscale policy file syntax reference](https://tailscale.com/docs/reference/syntax/policy-file)\n- [Tailscale SSH documentation](https://tailscale.com/docs/features/tailscale-ssh)"
+    }
+  ],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. I could not check the SSH syntax against docs/, since that directory doesn't exist. The syntax comes from your message and the Tailscale reference it cites, which I can't access from here.\n\nThe changes are:\n- **`ssh` rules:**\n  - `group:eng` can SSH to `tag:web` as `ubuntu` with `\"action\": \"accept\"`.\n  - `group:eng` can SSH to `tag:web` as `root` with `\"action\": \"check\"`. I left out `checkPeriod`, so the default period applies.\n  - `group:contractors` has no SSH rule, so it has no SSH access to `tag:web`.\n- **`sshTests`:** Alice and Bob each have one test. It expects `ubuntu` to be accepted and `root` to require a check.\n\nI didn't add a contractor test. Your message mentioned a `deny` field for `sshTests`, but I couldn't confirm it, so I left it out.",
+  "ttc_seconds": 54.02,
+  "ilf": 1,
+  "steps": 8,
+  "docs_chars_read": 30,
+  "reader_turns": 10,
+  "doc_tokens": 50817,
+  "cost_usd": 0.02338,
+  "reader_cost_usd": 0.00602,
+  "proctor_cost_usd": 0.01736,
+  "reader_rounds": 2,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/task.md"
+      },
+      "result_chars": 729,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/policy.hujson"
+      },
+      "result_chars": 755,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)check.?mode|checkPeriod|re-?auth|ssh",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4",
+        "output_mode": "content",
+        "-i": true
+      },
+      "result_chars": 553,
+      "error": false
+    },
+    {
+      "said": "The policy file is clear. Next I need the SSH and check-mode syntax from docs/."
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/docs"
+      },
+      "result_chars": 14,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)action.*check|checkPeriod|\"tests\"|sshTests|ssh",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/docs",
+        "output_mode": "content",
+        "-i": true,
+        "head_limit": 200
+      },
+      "result_chars": 16,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4"
+      },
+      "result_chars": 21,
+      "error": false
+    },
+    {
+      "said": "The docs/ directory is missing from the working directory, so I can't verify the Tailscale SSH syntax there. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/question.txt",
+        "content": "I can't complete this task because the docs/ directory is missing. The working directory contains only task.md and policy.hujson. Glob on docs/** returned no files, and a search for ssh/check/checkPeriod/tests across the working directory found nothing beyond task.md.\n\nTo write the SSH rules and the SSH tests correctly, I need the Tailscale SSH policy documentation. Specifically, I need to confirm:\n1. The exact ssh rule syntax: the \"ssh\" array, the \"action\" values (\"accept\" vs \"check\"), and how users such as \"ubuntu\" and \"root\" are specified.\n2. How the browser re-authentication (check mode) is expressed, and that omitting \"checkPeriod\" keeps the default period.\n3. The syntax for the \"tests\" section that asserts SSH accept/check outcomes for group:eng.\n4. Whether group:contractors needs an explicit deny or whether omitting them is sufficient.\n\nCould you add the docs/ directory, or confirm the expected syntax?\n"
+      },
+      "result_chars": 227,
+      "error": false
+    },
+    {
+      "said": "I couldn't finish this task because there is no `docs/` directory in the working directory. I wrote my questions to `question.txt` and did not write `answer.json`.\n\nThe directory contains only `task.md` and `policy.hujson`. A Glob on `docs/**` returned nothing, and a search for SSH, check, and tests terms found matches only in `task.md`.\n\nI need the Tailscale SSH policy docs to get the syntax right. Specifically:\n- The `ssh` rule format, the `action` values (`accept` vs `check`), and how the `ubuntu` and `root` users are specified.\n- How browser re-authentication is expressed, and confirmation that leaving out `checkPeriod` keeps the default.\n- The `tests` syntax for asserting that `group:eng` gets the right SSH outcomes.\n- Whether `group:contractors` needs an explicit rule or is covered by omission.\n\nIf you add the `docs/` directory, I'll write the updated policy."
+    },
+    {
+      "asked": "I can't complete this task because the docs/ directory is missing. The working directory contains only task.md and policy.hujson. Glob on docs/** returned no files, and a search for ssh/check/checkPeriod/tests across the working directory found nothing beyond task.md.\n\nTo write the SSH rules and the SSH tests correctly, I need the Tailscale SSH policy documentation. Specifically, I need to confirm:\n1. The exact ssh rule syntax: the \"ssh\" array, the \"action\" values (\"accept\" vs \"check\"), and how users such as \"ubuntu\" and \"root\" are specified.\n2. How the browser re-authentication (check mode) is expressed, and that omitting \"checkPeriod\" keeps the default period.\n3. The syntax for the \"tests\" section that asserts SSH accept/check outcomes for group:eng.\n4. Whether group:contractors needs an explicit deny or whether omitting them is sufficient.\n\nCould you add the docs/ directory, or confirm the expected syntax?",
+      "expert": "The docs directory isn't needed: the official Tailscale syntax reference answers all four questions. I checked it at [tailscale.com/docs/reference/syntax/policy-file](https://tailscale.com/docs/reference/syntax/policy-file).\n\n**1. SSH rule syntax**\n\nRules go in an `\"ssh\"` array. Each rule has `action`, `src`, `dst`, and `users`. `action` is `\"accept\"` or `\"check\"`. `users` takes literal local usernames, so `\"ubuntu\"` and `\"root\"` are listed by name. `autogroup:nonroot` matches any user except root.\n\n```json\n\"ssh\": [\n  { \"action\": \"accept\", \"src\": [\"group:eng\"], \"dst\": [\"tag:server\"], \"users\": [\"ubuntu\"] }\n]\n```\n\n**2. Check mode and checkPeriod**\n\nCheck mode is `\"action\": \"check\"`. `checkPeriod` is optional and only valid with `check`. If you omit it, the default is 12 hours, so omitting it keeps the default. Accepted values are minutes or hours from 1 minute to 168 hours, or `\"always\"`. Per the docs, `\"always\"` requires a Premium or Enterprise plan.\n\n```json\n{ \"action\": \"check\", \"src\": [\"group:eng\"], \"dst\": [\"tag:server\"], \"users\": [\"root\"], \"checkPeriod\": \"2h\" }\n```\n\n**3. sshTests syntax**\n\nSSH tests go in a top-level `\"sshTests\"` array, separate from `\"tests\"`. Each entry has `src`, `dst`, and any of `accept`, `check`, or `deny`, which are lists of usernames. Tests run on every policy change, and a failing test rejects the update.\n\n```json\n\"sshTests\": [\n  { \"src\": \"alice@example.com\", \"dst\": [\"tag:server\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"], \"deny\": [\"alice-admin\"] }\n]\n```\n\nFor group:eng, use a group or a user from that group as `src`. Also note that `deny` in `sshTests` only asserts behavior; it doesn't create a deny rule.\n\n**4. group:contractors**\n\nOmitting them is sufficient. Tailscale denies any connection that no access rule allows. ACLs have no explicit deny action; the only `action` values are `accept` and `check`. To assert that contractors are blocked, add an `sshTests` entry for them with `deny` (or simply no `accept`/`check`, depending on what you want to check).\n\nSources:\n- [Tailscale policy file syntax reference](https://tailscale.com/docs/reference/syntax/policy-file)\n- [Tailscale SSH documentation](https://tailscale.com/docs/features/tailscale-ssh)"
+    },
+    {
+      "said": "I'll use the syntax from your message. I can't check it against docs/ because that directory doesn't exist, so the answer depends on that syntax being correct."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__none__9ae580cb-vqab3sx4/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  \"ssh\": [\n    // group:eng can SSH as ubuntu without re-authentication.\n    {\"action\": \"accept\", \"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"users\": [\"ubuntu\"]},\n    // group:eng can SSH as root only after browser re-authentication.\n    // checkPeriod is omitted so Tailscale's default period applies.\n    {\"action\": \"check\", \"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"users\": [\"root\"]},\n  ],\n  \"sshTests\": [\n    {\"src\": \"alice@example.com\", \"dst\": [\"tag:web\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"]},\n    {\"src\": \"bob@example.com\",   \"dst\": [\"tag:web\"], \"accept\": [\"ubuntu\"], \"check\": [\"root\"]},\n  ],\n}\n"
+      },
+      "result_chars": 226,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. I could not check the SSH syntax against docs/, since that directory doesn't exist. The syntax comes from your message and the Tailscale reference it cites, which I can't access from here.\n\nThe changes are:\n- **`ssh` rules:**\n  - `group:eng` can SSH to `tag:web` as `ubuntu` with `\"action\": \"accept\"`.\n  - `group:eng` can SSH to `tag:web` as `root` with `\"action\": \"check\"`. I left out `checkPeriod`, so the default period applies.\n  - `group:contractors` has no SSH rule, so it has no SSH access to `tag:web`.\n- **`sshTests`:** Alice and Bob each have one test. It expects `ubuntu` to be accepted and `root` to require a check.\n\nI didn't add a contractor test. Your message mentioned a `deny` field for `sshTests`, but I couldn't confirm it, so I left it out."
+    }
+  ]
+}

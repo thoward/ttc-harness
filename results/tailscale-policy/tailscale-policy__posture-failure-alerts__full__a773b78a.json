@@ -1,0 +1,134 @@
+{
+  "run_id": "tailscale-policy__posture-failure-alerts__full__a773b78a",
+  "product": "tailscale-policy",
+  "task": "posture-failure-alerts",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion >= '1.80'\",\n      ],\n      \"onFailure\": {\n        \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json` in the working directory.\n\nThe change is in `posture:financeMac`. It is converted from the legacy array form to the object form, which the docs require for alerts and badges. Its two assertions are unchanged. The `onFailure` block adds:\n- `showAlerts: [\"warn-in-client\", \"badge-in-console\"]`: a warning on the client icon and an admin console badge.\n- `endUserMessage: \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`.\n\n`notify-in-client` is left out, so no push notifications are sent. The `groups`, `tagOwners`, and both grants, including the `srcPosture` on the ledger grant, are unchanged.\n\nI checked the key names and the object syntax against `docs/reference/syntax/policy-file.md` and `docs/features/device-posture/monitoring-postures.md`. I could not run Tailscale's validator, so acceptance by Tailscale is unverified. The badge and warning features are marked beta in the docs.",
+  "ttc_seconds": 19.41,
+  "ilf": 0,
+  "steps": 11,
+  "docs_chars_read": 50800,
+  "reader_turns": 12,
+  "doc_tokens": 126327,
+  "cost_usd": 0.00741,
+  "reader_cost_usd": 0.00741,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/task.md"
+      },
+      "result_chars": 679,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/policy.hujson"
+      },
+      "result_chars": 1010,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 3048,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs/features/device-posture.md"
+      },
+      "result_chars": 4641,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)nodeAttrs|postureFailure|failure|badge|warning|client-notif|notif|attr",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 11656,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs/features/device-posture/monitoring-postures.md"
+      },
+      "result_chars": 8494,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs/reference/node-attributes-vs-app-capabilities.md"
+      },
+      "result_chars": 7637,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(nodeAttrs|check-posture|posture-fail|postureFail|client-warning|admin-badge|badge)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 2353,
+      "error": false
+    },
+    {
+      "said": "The monitoring doc gives the posture `onFailure` syntax. I'll check the policy-file reference to confirm the exact key names and the posture object format."
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(onFailure|showAlerts|endUserMessage|warn-in-client|badge-in-console|notify-in-client|assertions)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs",
+        "output_mode": "content",
+        "-n": true,
+        "glob": "!**/aperture/**",
+        "head_limit": 80
+      },
+      "result_chars": 8936,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/docs/reference/syntax/policy-file.md",
+        "offset": 395,
+        "limit": 90
+      },
+      "result_chars": 4035,
+      "error": false
+    },
+    {
+      "said": "The docs confirm the object syntax, and that `badge-in-console` and `warn-in-client` are the right `showAlerts` values. I'll write the updated policy with the posture converted to object form, keeping its assertions and the grants unchanged."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__full__a773b78a-z0ica8ik/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion >= '1.80'\",\n      ],\n      \"onFailure\": {\n        \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n"
+      },
+      "result_chars": 234,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json` in the working directory.\n\nThe change is in `posture:financeMac`. It is converted from the legacy array form to the object form, which the docs require for alerts and badges. Its two assertions are unchanged. The `onFailure` block adds:\n- `showAlerts: [\"warn-in-client\", \"badge-in-console\"]`: a warning on the client icon and an admin console badge.\n- `endUserMessage: \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`.\n\n`notify-in-client` is left out, so no push notifications are sent. The `groups`, `tagOwners`, and both grants, including the `srcPosture` on the ledger grant, are unchanged.\n\nI checked the key names and the object syntax against `docs/reference/syntax/policy-file.md` and `docs/features/device-posture/monitoring-postures.md`. I could not run Tailscale's validator, so acceptance by Tailscale is unverified. The badge and warning features are marked beta in the docs."
+    }
+  ]
+}

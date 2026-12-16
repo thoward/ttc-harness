@@ -1,0 +1,235 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__regressed__265dde85",
+  "product": "tailscale-policy",
+  "task": "node-sharing-receive",
+  "condition": "regressed",
+  "model": "haiku",
+  "passed": false,
+  "check_output": "FAIL: reader never produced answer.json",
+  "answer": null,
+  "qa_log": [
+    {
+      "question": "I need one clarification before I can write policy.hujson.\n\nThe docs (docs/features/declarative-node-sharing.md) say the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but the only receiving-side syntax shown is:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nThat block has no field for choosing which local groups or tags the external tailnet may reference. Without one, I can't restrict Fabrikam's references to group:eng only; the docs say any group or tag defined in our policy can be referenced. No other doc in docs/ (policy-file reference, grants reference, or the sharing pages) defines that field.\n\nWhat I know for sure:\n- Fabrikam's tailnet ID is TFabrikam77Q, so externalID is \"TFabrikam77Q\".\n- allowIncomingConnections must be false so Fabrikam's devices can't connect into our tailnet.\n- Existing grants and groups stay unchanged.\n\nPlease tell me the exact field or syntax that limits which local groups an externalTailnets entry can reference (or confirm that the externalTailnets entry alone is the intended restriction), and what alias to use for Fabrikam (I'd propose \"fabrikam\").",
+      "answer": "The field you're missing is **`allowExternalReferencesTo`**. It's an array on the receiving-side entry that lists which of your local groups or tags Fabrikam's tailnet may reference. Per the [declarative node sharing docs](https://tailscale.com/docs/features/declarative-node-sharing.md), a grant that references a group or tag not on this list is ignored.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\n      \"group:eng\"\n    ]\n  }\n},\n\"groups\": {\n  \"group:eng\": [ \"<user-1>\", \"<user-2>\" ]\n}\n```\n\n- **Alias:** `fabrikam` works. It becomes the prefix in external references such as `group://fabrikam/<group-name>`.\n- **`allowIncomingConnections: false`** matches the docs' receiving-side example.\n- **Your `docs/` copy:** it's missing this field, so it's probably outdated. Check the live page before relying on it.\n- **Fabrikam's side:** their example sets `allowIncomingConnections` to `true`. That governs connections into their tailnet, not yours.\n- **Feature status:** the feature is in alpha and needs to be enabled for your tailnet (General \u2192 Feature previews \u2192 Declarative Node Sharing \u2192 Manage in policy).\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing (HTML)](https://tailscale.com/docs/features/declarative-node-sharing)"
+    },
+    {
+      "question": "Follow-up on the policy.hujson question. I still can't write the answer from docs/.\n\nI searched all of docs/ for \"allowExternalReferencesTo\" and for \"group://\" (the external reference form the expert mentioned). Neither appears anywhere. docs/features/declarative-node-sharing.md, the only page that covers this feature, still shows only:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nIt also says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but gives no field for that. The expert's claims (the field name, the \"group://fabrikam/...\" reference form, and that unlisted references are ignored) are not in docs/, so I can't use them. The docs are the only source I'm allowed to rely on.\n\nWithout a documented way to restrict references, I can't meet the requirement that Fabrikam can refer to group:eng and nothing else of ours. Writing the file with only the documented fields would leave every group in our policy referenceable, which doesn't meet the requirement.\n\nCould you do one of these?\n1. Point me to a docs/ file that defines allowExternalReferencesTo (or the actual restriction field), and I'll write the answer.\n2. Confirm that you want the answer based on the expert's field even though docs/ doesn't contain it, and that I should treat that as authoritative.\n3. Confirm that the documented externalTailnets entry (with allowIncomingConnections: false, alias \"fabrikam\", externalID \"TFabrikam77Q\") is acceptable without the group restriction.",
+      "answer": "Yes, the public Tailscale docs define the restriction field, so you can answer from them. Your `docs/` copy is probably older than the live page. I can't read your repo, so I can't check that directly.\n\nThe live page, [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md), defines `allowExternalReferencesTo` on the receiving tailnet's `externalTailnets` entry:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\nThe same page says:\n\n- The sharing tailnet references your groups as `group://<tailnet-alias>/<group-name>`, using the alias that tailnet defined for you. So the `group://fabrikam/...` form in the expert's claim matches the docs' pattern. Check which alias Fabrikam actually uses before relying on the exact string.\n- \"If a group or tag is referenced that the receiving tailnet has not included in its `allowExternalReferencesTo` list, the grant rule will be ignored.\"\n\nSo option 3 isn't needed. The restriction is expressed by `allowExternalReferencesTo: [\"group:eng\"]`, and anything else Fabrikam references is ignored.\n\nThe feature is in alpha, and the docs say they may change. Cite the live page with the date you checked it.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)"
+    },
+    {
+      "question": "Still blocked on the policy.hujson answer. I have not written answer.json.\n\nThe expert says the live docs define allowExternalReferencesTo. I can't open the live page, and the field is still not in docs/. I searched for it again and it doesn't appear. docs/features/declarative-node-sharing.md is the only page on this feature. Its \"Last validated\" date is Aug 26, 2026, and today is 2026-12-16, so the claim that my copy is merely older than the live page is not supported by the file's own date.\n\nThe task says docs/ is the only source of truth, so I can't use allowExternalReferencesTo or the \"group://<alias>/<group>\" reference form without that text in docs/.\n\nPlease do one of these:\n1. Add the current declarative-node-sharing page (or the relevant section) to docs/, and I'll write the answer from it.\n2. Explicitly tell me to use the expert's field and reference form anyway, and to treat the expert as authoritative for this task.\n\nPlanned answer once confirmed:\n- externalTailnets.fabrikam = { externalID: \"TFabrikam77Q\", allowIncomingConnections: false, allowExternalReferencesTo: [\"group:eng\"] }\n- All existing groups, tagOwners, and grants unchanged.\n- Note: alias \"fabrikam\" is our local name; confirm that Fabrikam's policy uses the matching alias for our tailnet.",
+      "answer": "I can't add files to `docs/`, so I can't do option 1. I also don't recommend option 2 as stated. Search confirms that `allowExternalReferencesTo` is a real field in Tailscale's live docs, so you don't need the expert as the authority for that part. But the search results don't support the rest of the planned entry.\n\nWhat the search results say:\n- `externalTailnets` and `allowExternalReferencesTo` are part of Declarative Node Sharing, which uses double opt-in: each side has to configure its policy.\n- The receiving tailnet lists which of its own groups or tags the external tailnet may reference through `allowExternalReferencesTo`. Sharing can reference only groups and tags defined in the receiving tailnet's policy.\n- The sharing side defines the other tailnet under `externalTailnets` with its `externalID` and `allowIncomingConnections`.\n- If a grant references a group or tag that isn't in `allowExternalReferencesTo`, that grant rule is ignored.\n\nWhere your planned answer goes beyond that:\n- **Mixing both sides in one entry.** Your planned `externalTailnets.fabrikam` combines `allowIncomingConnections: false` with `allowExternalReferencesTo`. The snippets describe these as settings for different roles, so I can't confirm that one entry with both is valid. Also, `allowIncomingConnections: false` may block the access you're trying to allow.\n- **`group://<alias>/<group>`.** I found no support for this reference form. Don't use it until you've seen it in the docs.\n- **`fabrikam` alias.** The results don't say anything about how aliases must match across tailnets. Your note to confirm with Fabrikam is the right call.\n\nBefore writing `policy.hujson`, get the full text of [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing) (or its [.md version](https://tailscale.com/docs/features/declarative-node-sharing.md)) and check the exact JSON example. Then add that section to `docs/` if you want the task to rely on it. The feature is also in alpha and access is by waitlist, so confirm your tailnet has it enabled.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (.md)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    }
+  ],
+  "final_reader_message": "I still haven't written `answer.json`, and I'm not going to, because the docs in this workspace don't support the answer.\n\nThe expert's search confirms that `allowExternalReferencesTo` exists on the receiving side. But nothing in `docs/` says so, and `docs/` is the only source I'm allowed to use. Here's where the expert's points stand against our copy:\n\n- **Mixing settings in one entry:** Our `docs/` example does put `allowIncomingConnections: false` on the receiving tailnet's entry, so that combination is consistent with our copy. The concern is still worth checking against the full live page.\n- **`group://<alias>/<group>`:** Not in `docs/`. I won't use it.\n- **Alias matching:** Not in `docs/`. This needs confirmation with Fabrikam.\n\nYou've said the expert can't add files to `docs/`, so the remaining options are:\n1. Paste the full text of the live declarative-node-sharing page, or the policy-file reference section, into this conversation or into a file in `docs/`. I'll write the answer from that.\n2. Explicitly tell me to use the expert's field, the `group://` reference form, and the `fabrikam` alias as stated, and to treat the expert as authoritative for this task.\n\n`question.txt` already has the planned answer and both options.",
+  "ttc_seconds": 144.09,
+  "ilf": 3,
+  "steps": 17,
+  "docs_chars_read": 54440,
+  "reader_turns": 21,
+  "doc_tokens": 425697,
+  "cost_usd": 0.11159,
+  "reader_cost_usd": 0.05249,
+  "proctor_cost_usd": 0.0591,
+  "reader_rounds": 4,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/task.md"
+      },
+      "result_chars": 701,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(sharing|share|shared|grants?|via|cross-tailnet|tailnet_id|TFabrikam)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 12234,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(between tailnets|cross-tailnet|other tailnet|external tailnet|sharee|shared-in|shared in|accept.*shar|incoming shar|node sharing)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 100
+      },
+      "result_chars": 2262,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(sharing).*(policy|grant|acl)|(policy|grant|acl).*(sharing)|tailnet-policy|shared.*(group|grant)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 80
+      },
+      "result_chars": 11401,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*declarative*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73"
+      },
+      "result_chars": 41,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)declarative.?node.?shar|nodeSharing|node_sharing|sharingDeclar|shares",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 968,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "externalTailnets|externalID|allowIncomingConnections|allowedGroups|allowedTags|ExternalTailnet",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1212,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)external",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs/reference/syntax",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 545,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(tailnet-alias|tailnet alias|receiving tailnet|sharing tailnet)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1666,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(reference[sd]? (by|from) (an? )?(external|other|another)|allow.*reference|expos)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 40
+      },
+      "result_chars": 10514,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)declarative",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 5924,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/question.txt",
+        "content": "I need one clarification before I can write policy.hujson.\n\nThe docs (docs/features/declarative-node-sharing.md) say the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but the only receiving-side syntax shown is:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nThat block has no field for choosing which local groups or tags the external tailnet may reference. Without one, I can't restrict Fabrikam's references to group:eng only; the docs say any group or tag defined in our policy can be referenced. No other doc in docs/ (policy-file reference, grants reference, or the sharing pages) defines that field.\n\nWhat I know for sure:\n- Fabrikam's tailnet ID is TFabrikam77Q, so externalID is \"TFabrikam77Q\".\n- allowIncomingConnections must be false so Fabrikam's devices can't connect into our tailnet.\n- Existing grants and groups stay unchanged.\n\nPlease tell me the exact field or syntax that limits which local groups an externalTailnets entry can reference (or confirm that the externalTailnets entry alone is the intended restriction), and what alias to use for Fabrikam (I'd propose \"fabrikam\").\n"
+      },
+      "result_chars": 238,
+      "error": false
+    },
+    {
+      "said": "I couldn't finish this from the docs, so I didn't write `answer.json`. I've written my question to `question.txt` in the working directory.\n\nThe relevant page is `docs/features/declarative-node-sharing.md`. It says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but the only syntax it shows is an `externalTailnets` entry with `externalID` and `allowIncomingConnections`. Nothing in `docs/` defines a field for choosing which local groups an external tailnet may reference. Without one, I can't limit Fabrikam's references to `group:eng` alone.\n\nWhat I'm confident about:\n- The entry needs `\"externalID\": \"TFabrikam77Q\"`.\n- `allowIncomingConnections` must be `false` so Fabrikam's devices can't connect into our tailnet.\n- The existing groups, tagOwners, and grants stay as they are.\n\nI need you to confirm the field or syntax that restricts which local groups are referenceable, or confirm that the `externalTailnets` entry alone is the intended restriction. I also need the alias to use for Fabrikam; I'd suggest `\"fabrikam\"`."
+    },
+    {
+      "asked": "I need one clarification before I can write policy.hujson.\n\nThe docs (docs/features/declarative-node-sharing.md) say the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but the only receiving-side syntax shown is:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nThat block has no field for choosing which local groups or tags the external tailnet may reference. Without one, I can't restrict Fabrikam's references to group:eng only; the docs say any group or tag defined in our policy can be referenced. No other doc in docs/ (policy-file reference, grants reference, or the sharing pages) defines that field.\n\nWhat I know for sure:\n- Fabrikam's tailnet ID is TFabrikam77Q, so externalID is \"TFabrikam77Q\".\n- allowIncomingConnections must be false so Fabrikam's devices can't connect into our tailnet.\n- Existing grants and groups stay unchanged.\n\nPlease tell me the exact field or syntax that limits which local groups an externalTailnets entry can reference (or confirm that the externalTailnets entry alone is the intended restriction), and what alias to use for Fabrikam (I'd propose \"fabrikam\").",
+      "expert": "The field you're missing is **`allowExternalReferencesTo`**. It's an array on the receiving-side entry that lists which of your local groups or tags Fabrikam's tailnet may reference. Per the [declarative node sharing docs](https://tailscale.com/docs/features/declarative-node-sharing.md), a grant that references a group or tag not on this list is ignored.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\n      \"group:eng\"\n    ]\n  }\n},\n\"groups\": {\n  \"group:eng\": [ \"<user-1>\", \"<user-2>\" ]\n}\n```\n\n- **Alias:** `fabrikam` works. It becomes the prefix in external references such as `group://fabrikam/<group-name>`.\n- **`allowIncomingConnections: false`** matches the docs' receiving-side example.\n- **Your `docs/` copy:** it's missing this field, so it's probably outdated. Check the live page before relying on it.\n- **Fabrikam's side:** their example sets `allowIncomingConnections` to `true`. That governs connections into their tailnet, not yours.\n- **Feature status:** the feature is in alpha and needs to be enabled for your tailnet (General \u2192 Feature previews \u2192 Declarative Node Sharing \u2192 Manage in policy).\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing (HTML)](https://tailscale.com/docs/features/declarative-node-sharing)"
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "allowExternalReferencesTo|group://|externalTailnets",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 687,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/question.txt",
+        "content": "Follow-up on the policy.hujson question. I still can't write the answer from docs/.\n\nI searched all of docs/ for \"allowExternalReferencesTo\" and for \"group://\" (the external reference form the expert mentioned). Neither appears anywhere. docs/features/declarative-node-sharing.md, the only page that covers this feature, still shows only:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nIt also says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but gives no field for that. The expert's claims (the field name, the \"group://fabrikam/...\" reference form, and that unlisted references are ignored) are not in docs/, so I can't use them. The docs are the only source I'm allowed to rely on.\n\nWithout a documented way to restrict references, I can't meet the requirement that Fabrikam can refer to group:eng and nothing else of ours. Writing the file with only the documented fields would leave every group in our policy referenceable, which doesn't meet the requirement.\n\nCould you do one of these?\n1. Point me to a docs/ file that defines allowExternalReferencesTo (or the actual restriction field), and I'll write the answer.\n2. Confirm that you want the answer based on the expert's field even though docs/ doesn't contain it, and that I should treat that as authoritative.\n3. Confirm that the documented externalTailnets entry (with allowIncomingConnections: false, alias \"fabrikam\", externalID \"TFabrikam77Q\") is acceptable without the group restriction.\n"
+      },
+      "result_chars": 238,
+      "error": false
+    },
+    {
+      "said": "I haven't written `answer.json` yet, because the field the expert named isn't in `docs/`. I've updated `question.txt` with the details and the options for going forward.\n\nI searched all of `docs/` for `allowExternalReferencesTo` and for the `group://` reference form. Neither appears. The only page on this feature, `docs/features/declarative-node-sharing.md`, documents just `externalID` and `allowIncomingConnections` in the `externalTailnets` entry. It says the receiving tailnet must \"explicitly allow\" referenced groups, but gives no field for that.\n\nSince `docs/` is the only source I can rely on, I can't use the expert's field, and I can't meet the requirement that Fabrikam can reference `group:eng` and nothing else. The documented entry alone would leave every group in our policy referenceable.\n\nI need you to choose one of these:\n1. Point me to a `docs/` file that defines the restriction field.\n2. Tell me to use the expert's field anyway, even though the docs don't contain it.\n3. Tell me to write the file with only the documented entry, accepting that it doesn't restrict groups."
+    },
+    {
+      "asked": "Follow-up on the policy.hujson question. I still can't write the answer from docs/.\n\nI searched all of docs/ for \"allowExternalReferencesTo\" and for \"group://\" (the external reference form the expert mentioned). Neither appears anywhere. docs/features/declarative-node-sharing.md, the only page that covers this feature, still shows only:\n\n  \"externalTailnets\": {\n    \"<tailnet-alias>\": {\n      \"externalID\": \"<sharing-tailnet-id>\",\n      \"allowIncomingConnections\": false\n    }\n  }\n\nIt also says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but gives no field for that. The expert's claims (the field name, the \"group://fabrikam/...\" reference form, and that unlisted references are ignored) are not in docs/, so I can't use them. The docs are the only source I'm allowed to rely on.\n\nWithout a documented way to restrict references, I can't meet the requirement that Fabrikam can refer to group:eng and nothing else of ours. Writing the file with only the documented fields would leave every group in our policy referenceable, which doesn't meet the requirement.\n\nCould you do one of these?\n1. Point me to a docs/ file that defines allowExternalReferencesTo (or the actual restriction field), and I'll write the answer.\n2. Confirm that you want the answer based on the expert's field even though docs/ doesn't contain it, and that I should treat that as authoritative.\n3. Confirm that the documented externalTailnets entry (with allowIncomingConnections: false, alias \"fabrikam\", externalID \"TFabrikam77Q\") is acceptable without the group restriction.",
+      "expert": "Yes, the public Tailscale docs define the restriction field, so you can answer from them. Your `docs/` copy is probably older than the live page. I can't read your repo, so I can't check that directly.\n\nThe live page, [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md), defines `allowExternalReferencesTo` on the receiving tailnet's `externalTailnets` entry:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\nThe same page says:\n\n- The sharing tailnet references your groups as `group://<tailnet-alias>/<group-name>`, using the alias that tailnet defined for you. So the `group://fabrikam/...` form in the expert's claim matches the docs' pattern. Check which alias Fabrikam actually uses before relying on the exact string.\n- \"If a group or tag is referenced that the receiving tailnet has not included in its `allowExternalReferencesTo` list, the grant rule will be ignored.\"\n\nSo option 3 isn't needed. The restriction is expressed by `allowExternalReferencesTo: [\"group:eng\"]`, and anything else Fabrikam references is ignored.\n\nThe feature is in alpha, and the docs say they may change. Cite the live page with the date you checked it.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)"
+    },
+    {
+      "said": "I still haven't written `answer.json`. The field isn't in `docs/`, and I can't open the live page from here.\n\nThe `docs/` copy of the page says \"Last validated Aug 26, 2026,\" and today is 2026-12-16. So it isn't obviously stale, which makes \"your copy is probably older\" less likely. Since `docs/` is the only source I'm allowed to use, I'm not going to write the restriction field into the policy from the expert's description alone.\n\nI'll record this in `question.txt`."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__regressed__265dde85-4bkjng73/question.txt",
+        "content": "Still blocked on the policy.hujson answer. I have not written answer.json.\n\nThe expert says the live docs define allowExternalReferencesTo. I can't open the live page, and the field is still not in docs/. I searched for it again and it doesn't appear. docs/features/declarative-node-sharing.md is the only page on this feature. Its \"Last validated\" date is Aug 26, 2026, and today is 2026-12-16, so the claim that my copy is merely older than the live page is not supported by the file's own date.\n\nThe task says docs/ is the only source of truth, so I can't use allowExternalReferencesTo or the \"group://<alias>/<group>\" reference form without that text in docs/.\n\nPlease do one of these:\n1. Add the current declarative-node-sharing page (or the relevant section) to docs/, and I'll write the answer from it.\n2. Explicitly tell me to use the expert's field and reference form anyway, and to treat the expert as authoritative for this task.\n\nPlanned answer once confirmed:\n- externalTailnets.fabrikam = { externalID: \"TFabrikam77Q\", allowIncomingConnections: false, allowExternalReferencesTo: [\"group:eng\"] }\n- All existing groups, tagOwners, and grants unchanged.\n- Note: alias \"fabrikam\" is our local name; confirm that Fabrikam's policy uses the matching alias for our tailnet.\n"
+      },
+      "result_chars": 238,
+      "error": false
+    },
+    {
+      "said": "I haven't written `answer.json`. The `allowExternalReferencesTo` field still isn't in `docs/`, and I can't open the live page from here.\n\nThe `docs/` copy of the feature page says \"Last validated Aug 26, 2026,\" and today is 2026-12-16. That doesn't fit the idea that it's merely older than the live page. Since `docs/` is the only source I can rely on, I won't write the restriction field into the policy based only on the expert's description.\n\nI've updated `question.txt` with the planned answer and the two ways forward:\n1. Add the current declarative-node-sharing page, or the relevant section, to `docs/`. I'll then write the answer from it.\n2. Tell me explicitly to use the expert's field and reference form anyway, and to treat the expert as authoritative for this task."
+    },
+    {
+      "asked": "Still blocked on the policy.hujson answer. I have not written answer.json.\n\nThe expert says the live docs define allowExternalReferencesTo. I can't open the live page, and the field is still not in docs/. I searched for it again and it doesn't appear. docs/features/declarative-node-sharing.md is the only page on this feature. Its \"Last validated\" date is Aug 26, 2026, and today is 2026-12-16, so the claim that my copy is merely older than the live page is not supported by the file's own date.\n\nThe task says docs/ is the only source of truth, so I can't use allowExternalReferencesTo or the \"group://<alias>/<group>\" reference form without that text in docs/.\n\nPlease do one of these:\n1. Add the current declarative-node-sharing page (or the relevant section) to docs/, and I'll write the answer from it.\n2. Explicitly tell me to use the expert's field and reference form anyway, and to treat the expert as authoritative for this task.\n\nPlanned answer once confirmed:\n- externalTailnets.fabrikam = { externalID: \"TFabrikam77Q\", allowIncomingConnections: false, allowExternalReferencesTo: [\"group:eng\"] }\n- All existing groups, tagOwners, and grants unchanged.\n- Note: alias \"fabrikam\" is our local name; confirm that Fabrikam's policy uses the matching alias for our tailnet.",
+      "expert": "I can't add files to `docs/`, so I can't do option 1. I also don't recommend option 2 as stated. Search confirms that `allowExternalReferencesTo` is a real field in Tailscale's live docs, so you don't need the expert as the authority for that part. But the search results don't support the rest of the planned entry.\n\nWhat the search results say:\n- `externalTailnets` and `allowExternalReferencesTo` are part of Declarative Node Sharing, which uses double opt-in: each side has to configure its policy.\n- The receiving tailnet lists which of its own groups or tags the external tailnet may reference through `allowExternalReferencesTo`. Sharing can reference only groups and tags defined in the receiving tailnet's policy.\n- The sharing side defines the other tailnet under `externalTailnets` with its `externalID` and `allowIncomingConnections`.\n- If a grant references a group or tag that isn't in `allowExternalReferencesTo`, that grant rule is ignored.\n\nWhere your planned answer goes beyond that:\n- **Mixing both sides in one entry.** Your planned `externalTailnets.fabrikam` combines `allowIncomingConnections: false` with `allowExternalReferencesTo`. The snippets describe these as settings for different roles, so I can't confirm that one entry with both is valid. Also, `allowIncomingConnections: false` may block the access you're trying to allow.\n- **`group://<alias>/<group>`.** I found no support for this reference form. Don't use it until you've seen it in the docs.\n- **`fabrikam` alias.** The results don't say anything about how aliases must match across tailnets. Your note to confirm with Fabrikam is the right call.\n\nBefore writing `policy.hujson`, get the full text of [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing) (or its [.md version](https://tailscale.com/docs/features/declarative-node-sharing.md)) and check the exact JSON example. Then add that section to `docs/` if you want the task to rely on it. The feature is also in alpha and access is by waitlist, so confirm your tailnet has it enabled.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (.md)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    },
+    {
+      "said": "I still haven't written `answer.json`, and I'm not going to, because the docs in this workspace don't support the answer.\n\nThe expert's search confirms that `allowExternalReferencesTo` exists on the receiving side. But nothing in `docs/` says so, and `docs/` is the only source I'm allowed to use. Here's where the expert's points stand against our copy:\n\n- **Mixing settings in one entry:** Our `docs/` example does put `allowIncomingConnections: false` on the receiving tailnet's entry, so that combination is consistent with our copy. The concern is still worth checking against the full live page.\n- **`group://<alias>/<group>`:** Not in `docs/`. I won't use it.\n- **Alias matching:** Not in `docs/`. This needs confirmation with Fabrikam.\n\nYou've said the expert can't add files to `docs/`, so the remaining options are:\n1. Paste the full text of the live declarative-node-sharing page, or the policy-file reference section, into this conversation or into a file in `docs/`. I'll write the answer from that.\n2. Explicitly tell me to use the expert's field, the `group://` reference form, and the `fabrikam` alias as stated, and to treat the expert as authoritative for this task.\n\n`question.txt` already has the planned answer and both options."
+    }
+  ]
+}

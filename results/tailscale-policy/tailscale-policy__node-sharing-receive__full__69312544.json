@@ -1,0 +1,93 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__full__69312544",
+  "product": "tailscale-policy",
+  "task": "node-sharing-receive",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam shares its build servers with us via declarative node sharing.\n    // Fabrikam may reference only group:eng; its devices may not connect into our tailnet.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\n        \"group:eng\",\n      ],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the existing groups, tag owners, and grants unchanged.\n\nThe new entry is:\n- `externalID: \"TFabrikam77Q\"`, so the entry matches Fabrikam's tailnet.\n- `allowExternalReferencesTo: [\"group:eng\"]`, so Fabrikam's policy can reference `group:eng` and nothing else of ours.\n- `allowIncomingConnections: false`, so Fabrikam's devices can't connect to devices in our tailnet.\n\nI used `\"fabrikam\"` as the tailnet alias, since the task didn't give one. Fabrikam's side will reference `group://fabrikam/...`, so they need to use the same alias when they write their grants.\n\nThe docs don't say what the `allowIncomingConnections: false` setting does in detail, so I've relied on its name and the doc's description. The docs also don't show whether a trailing comma is accepted inside the `allowExternalReferencesTo` array. The task says trailing commas are fine in HuJSON, so I kept it.",
+  "ttc_seconds": 13.16,
+  "ilf": 0,
+  "steps": 7,
+  "docs_chars_read": 29157,
+  "reader_turns": 8,
+  "doc_tokens": 65253,
+  "cost_usd": 0.00456,
+  "reader_cost_usd": 0.00456,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/task.md"
+      },
+      "result_chars": 701,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 3048,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 8136,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/docs/features/sharing.md"
+      },
+      "result_chars": 16318,
+      "error": false
+    },
+    {
+      "said": "The declarative sharing doc gives the receiving-side shape. Next I'll check the policy-file reference for the exact `externalTailnets` semantics, especially what `allowIncomingConnections: false` does."
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "externalTailnets|allowIncomingConnections|allowExternalReferencesTo|externalID",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1655,
+      "error": false
+    },
+    {
+      "said": "The docs cover what I need: `externalTailnets` on the receiving side, with `allowIncomingConnections: false` and `allowExternalReferencesTo` limited to `group:eng`. I'll write the updated file now."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__69312544-xn_1d_ku/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam shares its build servers with us via declarative node sharing.\n    // Fabrikam may reference only group:eng; its devices may not connect into our tailnet.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\n        \"group:eng\",\n      ],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 232,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the existing groups, tag owners, and grants unchanged.\n\nThe new entry is:\n- `externalID: \"TFabrikam77Q\"`, so the entry matches Fabrikam's tailnet.\n- `allowExternalReferencesTo: [\"group:eng\"]`, so Fabrikam's policy can reference `group:eng` and nothing else of ours.\n- `allowIncomingConnections: false`, so Fabrikam's devices can't connect to devices in our tailnet.\n\nI used `\"fabrikam\"` as the tailnet alias, since the task didn't give one. Fabrikam's side will reference `group://fabrikam/...`, so they need to use the same alias when they write their grants.\n\nThe docs don't say what the `allowIncomingConnections: false` setting does in detail, so I've relied on its name and the doc's description. The docs also don't show whether a trailing comma is accepted inside the `allowExternalReferencesTo` array. The task says trailing commas are fine in HuJSON, so I kept it."
+    }
+  ]
+}

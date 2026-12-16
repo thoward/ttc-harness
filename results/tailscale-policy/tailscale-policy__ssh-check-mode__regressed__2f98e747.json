@@ -1,0 +1,130 @@
+{
+  "run_id": "tailscale-policy__ssh-check-mode__regressed__2f98e747",
+  "product": "tailscale-policy",
+  "task": "ssh-check-mode",
+  "condition": "regressed",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  // Tailscale SSH to web servers. group:contractors has no rule here, so they are denied.\n  \"ssh\": [\n    // group:eng can SSH to tag:web as ubuntu without re-authenticating.\n    {\n      \"action\": \"accept\",\n      \"src\":    [\"group:eng\"],\n      \"dst\":    [\"tag:web\"],\n      \"users\":  [\"ubuntu\"],\n    },\n    // group:eng must re-authenticate in the browser to SSH as root.\n    // checkPeriod is omitted, so Tailscale's default re-authentication period applies.\n    {\n      \"action\": \"check\",\n      \"src\":    [\"group:eng\"],\n      \"dst\":    [\"tag:web\"],\n      \"users\":  [\"root\"],\n    },\n  ],\n  // Tests proving the group:eng rules. A failing test blocks the policy from being saved.\n  \"sshTests\": [\n    {\n      \"src\":    \"group:eng\",\n      \"dst\":    [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\":  [\"root\"],\n    },\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. I haven't validated it against Tailscale. I only checked it against the syntax in the docs.\n\nThe changes are:\n\n- **`ssh` rules for `tag:web`:**\n  - `group:eng` can SSH as `ubuntu` with `action: \"accept\"`.\n  - `group:eng` can SSH as `root` with `action: \"check\"`. I left out `checkPeriod`, so Tailscale's 12-hour default applies.\n- **Contractors:** `group:contractors` has no SSH rule, so they get no SSH access to `tag:web`. The existing grant only covers `group:eng`.\n- **`sshTests`:** one test with `src: \"group:eng\"` and `dst: [\"tag:web\"]` asserts `ubuntu` is accepted and `root` requires a check.\n\nThe existing `grants` entry is unchanged.",
+  "ttc_seconds": 24.56,
+  "ilf": 0,
+  "steps": 10,
+  "docs_chars_read": 52919,
+  "reader_turns": 11,
+  "doc_tokens": 182007,
+  "cost_usd": 0.00851,
+  "reader_cost_usd": 0.00851,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/task.md"
+      },
+      "result_chars": 729,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/policy.hujson"
+      },
+      "result_chars": 755,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi"
+      },
+      "result_chars": 3048,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs/features/tailscale-ssh.md"
+      },
+      "result_chars": 37589,
+      "error": false
+    },
+    {
+      "said": "The policy is small and the SSH syntax is in the docs. Next I need the `sshTests` syntax from the policy-file reference."
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "sshTests",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 87,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "sshTests|### .*SSH tests|^#+ .*[Ss]sh",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs/reference/syntax/policy-file.md",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 530,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs/reference/syntax/policy-file.md",
+        "offset": 930,
+        "limit": 90
+      },
+      "result_chars": 4920,
+      "error": false
+    },
+    {
+      "said": "The `sshTests` format is clear. Before writing, I'll confirm the `ssh` rule syntax in the reference."
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "\"ssh\"|checkPeriod",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs/reference/syntax/policy-file.md",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 523,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/docs/reference/syntax/policy-file.md",
+        "offset": 540,
+        "limit": 90
+      },
+      "result_chars": 6222,
+      "error": false
+    },
+    {
+      "said": "I have what I need. Writing the updated policy: an `accept` rule for `ubuntu`, a `check` rule for `root` with no `checkPeriod` (so Tailscale's 12h default applies), and the existing grant left in place. Contractors get no SSH rule, so they're denied by default. Then I'll add an `sshTests` block covering the `group:eng` rules."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__regressed__2f98e747-b4neyphi/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  // Tailscale SSH to web servers. group:contractors has no rule here, so they are denied.\n  \"ssh\": [\n    // group:eng can SSH to tag:web as ubuntu without re-authenticating.\n    {\n      \"action\": \"accept\",\n      \"src\":    [\"group:eng\"],\n      \"dst\":    [\"tag:web\"],\n      \"users\":  [\"ubuntu\"],\n    },\n    // group:eng must re-authenticate in the browser to SSH as root.\n    // checkPeriod is omitted, so Tailscale's default re-authentication period applies.\n    {\n      \"action\": \"check\",\n      \"src\":    [\"group:eng\"],\n      \"dst\":    [\"tag:web\"],\n      \"users\":  [\"root\"],\n    },\n  ],\n  // Tests proving the group:eng rules. A failing test blocks the policy from being saved.\n  \"sshTests\": [\n    {\n      \"src\":    \"group:eng\",\n      \"dst\":    [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\":  [\"root\"],\n    },\n  ],\n}\n"
+      },
+      "result_chars": 231,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. I haven't validated it against Tailscale. I only checked it against the syntax in the docs.\n\nThe changes are:\n\n- **`ssh` rules for `tag:web`:**\n  - `group:eng` can SSH as `ubuntu` with `action: \"accept\"`.\n  - `group:eng` can SSH as `root` with `action: \"check\"`. I left out `checkPeriod`, so Tailscale's 12-hour default applies.\n- **Contractors:** `group:contractors` has no SSH rule, so they get no SSH access to `tag:web`. The existing grant only covers `group:eng`.\n- **`sshTests`:** one test with `src: \"group:eng\"` and `dst: [\"tag:web\"]` asserts `ubuntu` is accepted and `root` requires a check.\n\nThe existing `grants` entry is unchanged."
+    }
+  ]
+}

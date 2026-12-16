@@ -1,0 +1,139 @@
+{
+  "run_id": "tailscale-policy__ssh-check-mode__full__cb315675",
+  "product": "tailscale-policy",
+  "task": "ssh-check-mode",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  // Tailscale SSH rules. Only group:eng has SSH access to tag:web.\n  // group:contractors has no rule, so they cannot SSH to tag:web as any user.\n  \"ssh\": [\n    // group:eng can SSH as ubuntu without extra steps.\n    {\n      \"action\": \"accept\",\n      \"src\": [\"group:eng\"],\n      \"dst\": [\"tag:web\"],\n      \"users\": [\"ubuntu\"],\n    },\n    // group:eng can SSH as root only after re-authenticating in the browser.\n    // checkPeriod is omitted so Tailscale's default (12 hours) applies.\n    {\n      \"action\": \"check\",\n      \"src\": [\"group:eng\"],\n      \"dst\": [\"tag:web\"],\n      \"users\": [\"root\"],\n    },\n  ],\n  // SSH tests: these fail the policy if the group:eng rules above are wrong.\n  \"sshTests\": [\n    {\n      \"src\": \"alice@example.com\",\n      \"dst\": [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\": [\"root\"],\n    },\n    {\n      \"src\": \"bob@example.com\",\n      \"dst\": [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\": [\"root\"],\n    },\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json` in the working directory. I did not run it through Tailscale, so the \"accepted as-is\" requirement is unverified.\n\nThe changes are:\n\n- **`ssh` rules for `tag:web`:**\n  - An `accept` rule lets `group:eng` SSH as `ubuntu` with no extra steps.\n  - A `check` rule requires `group:eng` to re-authenticate in the browser for `root`. I left out `checkPeriod`, so the default 12-hour period applies, as the task requires.\n  - `group:contractors` has no SSH rule. The docs describe SSH access as an allow-list, so they get no access to `tag:web`.\n- **`sshTests`:** `alice@example.com` and `bob@example.com` are each tested against `tag:web`. The tests assert that `ubuntu` is accepted and `root` requires a check.\n- The existing `grants` entry is unchanged. The docs say an SSH connection also needs a network grant on port 22, and that grant is already there for `group:eng`.\n\nThe `sshTests` syntax is taken from `docs/reference/syntax/policy-file.md`.",
+  "ttc_seconds": 25.29,
+  "ilf": 0,
+  "steps": 11,
+  "docs_chars_read": 43496,
+  "reader_turns": 12,
+  "doc_tokens": 150794,
+  "cost_usd": 0.00872,
+  "reader_cost_usd": 0.00872,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/task.md"
+      },
+      "result_chars": 729,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/policy.hujson"
+      },
+      "result_chars": 755,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)check|re-?auth|checkPeriod|ssh",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 11674,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "checkPeriod|\"action\": \"check\"|\"accept\"|\"test\"|tests",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 150
+      },
+      "result_chars": 2199,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "checkPeriod|\"action\": \"check\"|\"action\": \"accept\"",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 100
+      },
+      "result_chars": 8137,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs/reference/syntax/policy-file.md",
+        "offset": 560,
+        "limit": 120
+      },
+      "result_chars": 7870,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs/features/tailscale-ssh.md",
+        "offset": 120,
+        "limit": 200
+      },
+      "result_chars": 9480,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "\"tests\"|\"sshTests\"|\"ssh\":\\s*\\[|\"accept\":|\"check\":|\"deny\":",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs",
+        "output_mode": "content",
+        "-n": true,
+        "glob": "*.md",
+        "head_limit": 80
+      },
+      "result_chars": 3883,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs/reference/syntax/policy-file.md",
+        "offset": 890,
+        "limit": 120
+      },
+      "result_chars": 6477,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/docs/features/access-control/grants/grants-explained.md",
+        "offset": 380,
+        "limit": 90
+      },
+      "result_chars": 5450,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__ssh-check-mode__full__cb315675-eiqhsd4o/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n  // Tailscale SSH rules. Only group:eng has SSH access to tag:web.\n  // group:contractors has no rule, so they cannot SSH to tag:web as any user.\n  \"ssh\": [\n    // group:eng can SSH as ubuntu without extra steps.\n    {\n      \"action\": \"accept\",\n      \"src\": [\"group:eng\"],\n      \"dst\": [\"tag:web\"],\n      \"users\": [\"ubuntu\"],\n    },\n    // group:eng can SSH as root only after re-authenticating in the browser.\n    // checkPeriod is omitted so Tailscale's default (12 hours) applies.\n    {\n      \"action\": \"check\",\n      \"src\": [\"group:eng\"],\n      \"dst\": [\"tag:web\"],\n      \"users\": [\"root\"],\n    },\n  ],\n  // SSH tests: these fail the policy if the group:eng rules above are wrong.\n  \"sshTests\": [\n    {\n      \"src\": \"alice@example.com\",\n      \"dst\": [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\": [\"root\"],\n    },\n    {\n      \"src\": \"bob@example.com\",\n      \"dst\": [\"tag:web\"],\n      \"accept\": [\"ubuntu\"],\n      \"check\": [\"root\"],\n    },\n  ],\n}\n"
+      },
+      "result_chars": 226,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json` in the working directory. I did not run it through Tailscale, so the \"accepted as-is\" requirement is unverified.\n\nThe changes are:\n\n- **`ssh` rules for `tag:web`:**\n  - An `accept` rule lets `group:eng` SSH as `ubuntu` with no extra steps.\n  - A `check` rule requires `group:eng` to re-authenticate in the browser for `root`. I left out `checkPeriod`, so the default 12-hour period applies, as the task requires.\n  - `group:contractors` has no SSH rule. The docs describe SSH access as an allow-list, so they get no access to `tag:web`.\n- **`sshTests`:** `alice@example.com` and `bob@example.com` are each tested against `tag:web`. The tests assert that `ubuntu` is accepted and `root` requires a check.\n- The existing `grants` entry is unchanged. The docs say an SSH connection also needs a network grant on port 22, and that grant is already there for `group:eng`.\n\nThe `sshTests` syntax is taken from `docs/reference/syntax/policy-file.md`."
+    }
+  ]
+}

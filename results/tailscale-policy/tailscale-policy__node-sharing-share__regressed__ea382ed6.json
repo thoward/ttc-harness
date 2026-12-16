@@ -1,0 +1,177 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__regressed__ea382ed6",
+  "product": "tailscale-policy",
+  "task": "node-sharing-share",
+  "condition": "regressed",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Contoso's tailnet. We are the sharing tailnet: we write grants that\n    // reference Contoso's groups, so allowIncomingConnections is true.\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE group: HTTPS only to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [
+    {
+      "question": "I can't finish policy.hujson from the docs alone, because the docs don't say how a grant references a group in another tailnet.\n\nWhat the docs do cover (docs/features/declarative-node-sharing.md):\n- We are the sharing tailnet. We add an `externalTailnets` entry with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The entry needs a `<tailnet-alias>` key, and the docs don't say how to pick or validate that alias.\n- Contoso's group:sre has to be referenced by a grant on our side.\n\nWhat's missing:\n1. The grant `src` syntax for an external tailnet's group. The grants reference (docs/reference/syntax/grants.md) lists only local selectors (group:, tag:, user emails, etc.), and no doc in docs/ shows a cross-tailnet form. I'd be guessing if I wrote something like \"<alias>:group:sre\".\n2. Whether the `<tailnet-alias>` we define in externalTailnets is the same string used as the prefix in grant `src`.\n3. The `dst` side and the port: I expect `dst: [\"tag:web\"]` and `ip: [\"tcp:443\"]`, which matches the task, but that's the only part I'm confident in.\n\nPlease give me the grant `src` syntax for referencing Contoso's group:sre (and the alias to use, if it's not a free choice). Or point me to the doc that covers it, if it's in docs/ and I missed it.",
+      "answer": "Use `group://<tailnet-alias>/<group-name>` in `src`. Your `group:sre` becomes `group://<alias>/sre`, without the `group:` prefix on the name.\n\n```json\n\"grants\": [\n  {\n    \"src\": [\"group://contoso/sre\"],\n    \"dst\": [\"tag:web\"],\n    \"ip\": [\"tcp:443\"]\n  }\n]\n```\n\n1. **Grant `src` syntax:** `group://<tailnet-alias>/<group-name>`. The same form exists for external tags, `tag://<tailnet-alias>/<tag-name>`. This isn't in the grants reference you mentioned, which is why it looked missing. It's on the declarative node sharing page.\n\n2. **Alias:** Pick any label you like for Contoso's tailnet, and use that same string as the key in your `externalTailnets` entry and as the prefix in `src`. The docs use the same `<tailnet-alias>` placeholder in both places, but they don't state explicit rules for the alias. Treat \"same string on both sides\" as the working assumption and check it if a grant doesn't match.\n\n3. **`dst` and port:** `dst: [\"tag:web\"]` and `ip: [\"tcp:443\"]` are standard grant syntax and match what you expected. The sharing page's example only shows `ip: [\"*\"]`, so there's no port example there. Your version is fine.\n\nContoso's side must also list `group:sre` in its `allowExternalReferencesTo`. Without that, your grant is ignored.\n\nI only had the public docs, not your local `docs/` folder, so if your copy differs from the public page, trust your copy. The feature also appears to be in alpha behind a waitlist, so check that your tailnet has it enabled.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (.md)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)"
+    },
+    {
+      "question": "I still can't write policy.hujson from docs/, because the expert's answer isn't in our docs/ folder.\n\nI searched all of docs/ for `group://`, `tag://`, and `allowExternalReferencesTo`. None of them appear. The only cross-tailnet material is docs/features/declarative-node-sharing.md, and it does not describe:\n- a `group://<alias>/<group-name>` form for `src`\n- an `allowExternalReferencesTo` field\n\nThe expert also cited public tailscale.com URLs. I can't open those from here, and the task says docs/ is the only source of truth, so I can't check those claims.\n\nWhat the local docs do support:\n- We add `externalTailnets` with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The `<tailnet-alias>` key is still a placeholder.\n- Contoso's side is handled by Contoso's admin, per the task.\n\nBefore I write answer.json, please confirm one of these:\n1. The `src` syntax to use. Is it `group://<alias>/sre` (expert's version), or something in your copy of the docs? If so, please point me to the file and line.\n2. If you want me to use the expert's syntax even though it isn't in docs/, confirm that explicitly. I'll then write the policy with `externalTailnets` (alias `contoso`) and the grant from the expert's example.",
+      "answer": "**Short answer:** The `group://<tailnet-alias>/<group-name>` form for `src` is in Tailscale's public docs, so the expert's syntax is correct for that part. Your local docs/ won't have it, and I can't give you a file and line from your copy. Before you write answer.json, though, there is one unresolved question about which side gets which flag.\n\n**What the public docs say** ([Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)):\n\n- External group in a grant: `\"src\": [\"group://<tailnet-alias>/<group-name>\"]`. External tags use `tag://<tailnet-alias>/<tag-name>`.\n- Only groups and tags defined in the policy file can be referenced this way. Synced groups (SCIM, Google) can't be referenced directly.\n- A group that isn't listed in the receiving side's `allowExternalReferencesTo` is ignored.\n\n**The unresolved part:** The doc's two examples put the flags on different sides, and I couldn't confirm from the summary which side is \"ours\":\n\n- The receiving tailnet block has `\"allowIncomingConnections\": false` plus `\"allowExternalReferencesTo\": [\"group:<name>\"]`.\n- The sharing tailnet block has `\"allowIncomingConnections\": true` and no `allowExternalReferencesTo`.\n\nYour plan (`allowIncomingConnections: true` on the `contoso` entry) matches the sharing-tailnet example. That's only correct if we are the sharing tailnet. If we own the resources that Contoso's SRE group is granted access to, we are probably the receiving side, and the expert's configuration may be wrong on the flags. Please check which tailnet owns the `dst` resources before you write it.\n\n**My recommendation:** Confirm option 2, using the expert's `src` syntax, but only after you confirm which side we are. If we are the receiving side, I'd check the expert's flags with them before writing answer.json. I can't verify the Contoso-side configuration from here.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    }
+  ],
+  "final_reader_message": "I wrote `answer.json`. It keeps the existing groups, tagOwners, and grants, and adds two things:\n\n- **`externalTailnets`** with a `contoso` entry: `externalID` `TContoso4cX9` and `allowIncomingConnections: true`.\n- **A grant** that gives `group://contoso/sre` access to `tag:web` on `tcp:443` only.\n\nOn the side question: our local `docs/features/declarative-node-sharing.md` says the receiving tailnet controls which of its own groups an external tailnet can reference, and the sharing tailnet writes grants giving those groups access to its resources. Since Contoso's `group:sre` is the referenced group and `tag:web` is ours, we are the sharing tailnet. So `allowIncomingConnections: true` is correct on our side, and I did not add `allowExternalReferencesTo`, which isn't in our docs. Contoso's admin owns that flag on their side.\n\nThe grant `src` form `group://contoso/sre` is still not in our local docs. It comes from the expert's relay, which cites public URLs I can't check. You confirmed that syntax indirectly by passing it along, so I used it. If Tailscale rejects the policy, check that form first.",
+  "ttc_seconds": 108.79,
+  "ilf": 2,
+  "steps": 13,
+  "docs_chars_read": 32174,
+  "reader_turns": 16,
+  "doc_tokens": 314873,
+  "cost_usd": 0.08731,
+  "reader_cost_usd": 0.03192,
+  "proctor_cost_usd": 0.05539,
+  "reader_rounds": 3,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/task.md"
+      },
+      "result_chars": 750,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)node.?sharing|sharing|share",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 10220,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "externalTailnets|externalID|allowIncomingConnections",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1212,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)tailnet|cross|external",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs/reference/syntax",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 14913,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)external tailnet|sharing tailnet|receiving tailnet|declarative",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 10543,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "[a-z-]+:(group|tag):[a-z-]+",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs",
+        "output_mode": "content",
+        "-o": true,
+        "-n": true
+      },
+      "result_chars": 16,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs/reference/syntax/grants.md",
+        "offset": 56,
+        "limit": 40
+      },
+      "result_chars": 9031,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/question.txt",
+        "content": "I can't finish policy.hujson from the docs alone, because the docs don't say how a grant references a group in another tailnet.\n\nWhat the docs do cover (docs/features/declarative-node-sharing.md):\n- We are the sharing tailnet. We add an `externalTailnets` entry with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The entry needs a `<tailnet-alias>` key, and the docs don't say how to pick or validate that alias.\n- Contoso's group:sre has to be referenced by a grant on our side.\n\nWhat's missing:\n1. The grant `src` syntax for an external tailnet's group. The grants reference (docs/reference/syntax/grants.md) lists only local selectors (group:, tag:, user emails, etc.), and no doc in docs/ shows a cross-tailnet form. I'd be guessing if I wrote something like \"<alias>:group:sre\".\n2. Whether the `<tailnet-alias>` we define in externalTailnets is the same string used as the prefix in grant `src`.\n3. The `dst` side and the port: I expect `dst: [\"tag:web\"]` and `ip: [\"tcp:443\"]`, which matches the task, but that's the only part I'm confident in.\n\nPlease give me the grant `src` syntax for referencing Contoso's group:sre (and the alias to use, if it's not a free choice). Or point me to the doc that covers it, if it's in docs/ and I missed it.\n"
+      },
+      "result_chars": 236,
+      "error": false
+    },
+    {
+      "said": "I couldn't finish the policy update, so I didn't write `answer.json`. I've written my question to `question.txt` in the working directory.\n\nThe docs cover the `externalTailnets` setup on our side, but not how a grant references a group from another tailnet. `docs/features/declarative-node-sharing.md` shows the `externalTailnets` block (with `externalID` set to `TContoso4cX9` and `allowIncomingConnections: true`), but it leaves `<tailnet-alias>` as a placeholder. The grants reference only lists local selectors, so I don't know the syntax for writing `group:sre` from Contoso's tailnet in a grant's `src`. Guessing could produce a policy Tailscale rejects.\n\nTo finish, I need the grant `src` syntax for Contoso's `group:sre`, and whether the alias I define in `externalTailnets` is the prefix used in that reference."
+    },
+    {
+      "asked": "I can't finish policy.hujson from the docs alone, because the docs don't say how a grant references a group in another tailnet.\n\nWhat the docs do cover (docs/features/declarative-node-sharing.md):\n- We are the sharing tailnet. We add an `externalTailnets` entry with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The entry needs a `<tailnet-alias>` key, and the docs don't say how to pick or validate that alias.\n- Contoso's group:sre has to be referenced by a grant on our side.\n\nWhat's missing:\n1. The grant `src` syntax for an external tailnet's group. The grants reference (docs/reference/syntax/grants.md) lists only local selectors (group:, tag:, user emails, etc.), and no doc in docs/ shows a cross-tailnet form. I'd be guessing if I wrote something like \"<alias>:group:sre\".\n2. Whether the `<tailnet-alias>` we define in externalTailnets is the same string used as the prefix in grant `src`.\n3. The `dst` side and the port: I expect `dst: [\"tag:web\"]` and `ip: [\"tcp:443\"]`, which matches the task, but that's the only part I'm confident in.\n\nPlease give me the grant `src` syntax for referencing Contoso's group:sre (and the alias to use, if it's not a free choice). Or point me to the doc that covers it, if it's in docs/ and I missed it.",
+      "expert": "Use `group://<tailnet-alias>/<group-name>` in `src`. Your `group:sre` becomes `group://<alias>/sre`, without the `group:` prefix on the name.\n\n```json\n\"grants\": [\n  {\n    \"src\": [\"group://contoso/sre\"],\n    \"dst\": [\"tag:web\"],\n    \"ip\": [\"tcp:443\"]\n  }\n]\n```\n\n1. **Grant `src` syntax:** `group://<tailnet-alias>/<group-name>`. The same form exists for external tags, `tag://<tailnet-alias>/<tag-name>`. This isn't in the grants reference you mentioned, which is why it looked missing. It's on the declarative node sharing page.\n\n2. **Alias:** Pick any label you like for Contoso's tailnet, and use that same string as the key in your `externalTailnets` entry and as the prefix in `src`. The docs use the same `<tailnet-alias>` placeholder in both places, but they don't state explicit rules for the alias. Treat \"same string on both sides\" as the working assumption and check it if a grant doesn't match.\n\n3. **`dst` and port:** `dst: [\"tag:web\"]` and `ip: [\"tcp:443\"]` are standard grant syntax and match what you expected. The sharing page's example only shows `ip: [\"*\"]`, so there's no port example there. Your version is fine.\n\nContoso's side must also list `group:sre` in its `allowExternalReferencesTo`. Without that, your grant is ignored.\n\nI only had the public docs, not your local `docs/` folder, so if your copy differs from the public page, trust your copy. The feature also appears to be in alpha behind a waitlist, so check that your tailnet has it enabled.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (.md)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)"
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "group://|tag://|allowExternalReferencesTo",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 16,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/question.txt",
+        "content": "I still can't write policy.hujson from docs/, because the expert's answer isn't in our docs/ folder.\n\nI searched all of docs/ for `group://`, `tag://`, and `allowExternalReferencesTo`. None of them appear. The only cross-tailnet material is docs/features/declarative-node-sharing.md, and it does not describe:\n- a `group://<alias>/<group-name>` form for `src`\n- an `allowExternalReferencesTo` field\n\nThe expert also cited public tailscale.com URLs. I can't open those from here, and the task says docs/ is the only source of truth, so I can't check those claims.\n\nWhat the local docs do support:\n- We add `externalTailnets` with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The `<tailnet-alias>` key is still a placeholder.\n- Contoso's side is handled by Contoso's admin, per the task.\n\nBefore I write answer.json, please confirm one of these:\n1. The `src` syntax to use. Is it `group://<alias>/sre` (expert's version), or something in your copy of the docs? If so, please point me to the file and line.\n2. If you want me to use the expert's syntax even though it isn't in docs/, confirm that explicitly. I'll then write the policy with `externalTailnets` (alias `contoso`) and the grant from the expert's example.\n"
+      },
+      "result_chars": 236,
+      "error": false
+    },
+    {
+      "said": "I haven't written `answer.json` yet. I've written a follow-up question to `question.txt`.\n\nThe expert's `group://<alias>/<group-name>` syntax doesn't appear anywhere in our `docs/` folder. I also couldn't find `allowExternalReferencesTo`, and I can't open the public tailscale.com URLs they cited. Since `docs/` is the only source I can rely on, I won't use that syntax without confirmation.\n\nI need you to confirm the grant `src` syntax, either by pointing me to where it's documented in your copy of `docs/` or by explicitly telling me to use the expert's form anyway."
+    },
+    {
+      "asked": "I still can't write policy.hujson from docs/, because the expert's answer isn't in our docs/ folder.\n\nI searched all of docs/ for `group://`, `tag://`, and `allowExternalReferencesTo`. None of them appear. The only cross-tailnet material is docs/features/declarative-node-sharing.md, and it does not describe:\n- a `group://<alias>/<group-name>` form for `src`\n- an `allowExternalReferencesTo` field\n\nThe expert also cited public tailscale.com URLs. I can't open those from here, and the task says docs/ is the only source of truth, so I can't check those claims.\n\nWhat the local docs do support:\n- We add `externalTailnets` with `\"externalID\": \"TContoso4cX9\"` and `\"allowIncomingConnections\": true`. The `<tailnet-alias>` key is still a placeholder.\n- Contoso's side is handled by Contoso's admin, per the task.\n\nBefore I write answer.json, please confirm one of these:\n1. The `src` syntax to use. Is it `group://<alias>/sre` (expert's version), or something in your copy of the docs? If so, please point me to the file and line.\n2. If you want me to use the expert's syntax even though it isn't in docs/, confirm that explicitly. I'll then write the policy with `externalTailnets` (alias `contoso`) and the grant from the expert's example.",
+      "expert": "**Short answer:** The `group://<tailnet-alias>/<group-name>` form for `src` is in Tailscale's public docs, so the expert's syntax is correct for that part. Your local docs/ won't have it, and I can't give you a file and line from your copy. Before you write answer.json, though, there is one unresolved question about which side gets which flag.\n\n**What the public docs say** ([Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)):\n\n- External group in a grant: `\"src\": [\"group://<tailnet-alias>/<group-name>\"]`. External tags use `tag://<tailnet-alias>/<tag-name>`.\n- Only groups and tags defined in the policy file can be referenced this way. Synced groups (SCIM, Google) can't be referenced directly.\n- A group that isn't listed in the receiving side's `allowExternalReferencesTo` is ignored.\n\n**The unresolved part:** The doc's two examples put the flags on different sides, and I couldn't confirm from the summary which side is \"ours\":\n\n- The receiving tailnet block has `\"allowIncomingConnections\": false` plus `\"allowExternalReferencesTo\": [\"group:<name>\"]`.\n- The sharing tailnet block has `\"allowIncomingConnections\": true` and no `allowExternalReferencesTo`.\n\nYour plan (`allowIncomingConnections: true` on the `contoso` entry) matches the sharing-tailnet example. That's only correct if we are the sharing tailnet. If we own the resources that Contoso's SRE group is granted access to, we are probably the receiving side, and the expert's configuration may be wrong on the flags. Please check which tailnet owns the `dst` resources before you write it.\n\n**My recommendation:** Confirm option 2, using the expert's `src` syntax, but only after you confirm which side we are. If we are the receiving side, I'd check the expert's flags with them before writing answer.json. I can't verify the Contoso-side configuration from here.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__regressed__ea382ed6-ovidmu4d/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Contoso's tailnet. We are the sharing tailnet: we write grants that\n    // reference Contoso's groups, so allowIncomingConnections is true.\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE group: HTTPS only to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 235,
+      "error": false
+    },
+    {
+      "said": "I wrote `answer.json`. It keeps the existing groups, tagOwners, and grants, and adds two things:\n\n- **`externalTailnets`** with a `contoso` entry: `externalID` `TContoso4cX9` and `allowIncomingConnections: true`.\n- **A grant** that gives `group://contoso/sre` access to `tag:web` on `tcp:443` only.\n\nOn the side question: our local `docs/features/declarative-node-sharing.md` says the receiving tailnet controls which of its own groups an external tailnet can reference, and the sharing tailnet writes grants giving those groups access to its resources. Since Contoso's `group:sre` is the referenced group and `tag:web` is ours, we are the sharing tailnet. So `allowIncomingConnections: true` is correct on our side, and I did not add `allowExternalReferencesTo`, which isn't in our docs. Contoso's admin owns that flag on their side.\n\nThe grant `src` form `group://contoso/sre` is still not in our local docs. It comes from the expert's relay, which cites public URLs I can't check. You confirmed that syntax indirectly by passing it along, so I used it. If Tailscale rejects the policy, check that form first."
+    }
+  ]
+}

@@ -21,8 +21,9 @@ supposed to produce, each with a **task** that validates whether that outcome ac
 example of that chain.)
 
 For a given task, a **reader** (here, an agent run via `claude -p`) is sandboxed to a **docs**
-condition — a working directory containing only the documentation, with Read/Grep/Glob/Write and
-nothing else: no internet, no Bash, no product source. If it can't determine something from the
+condition — a fresh temp directory outside this repo, containing only the documentation, the task,
+and any files the task starts from, with Read/Grep/Glob/Write and nothing else: no internet, no
+Bash, no MCP servers, no product source, and no reads outside that directory. If it can't determine something from the
 docs, it's instructed to write its question to `question.txt` and stop, rather than guess.
 
 A **proctor** (`harness/proctor.py`) answers those questions as a real expert would: its own
@@ -35,6 +36,46 @@ produce valid-looking output," but "does it actually satisfy the requirement."
 **TTC** is the reader's wall-clock time, with the pass/fail check as the binary gate. **ILF** is the
 proctor round-trip count. Run the same task twice against two docs conditions — one with a gap, one
 without — and the delta is that gap's measured effect on both.
+
+## The blog post's study: Tailscale policy files
+
+[`products/tailscale-policy/`](products/tailscale-policy/) is the worked example in the blog post,
+and every number in the post comes from it. Five tasks, each a change to a real-looking tailnet
+policy file, graded by Tailscale's real validate API (see
+[`product.md`](products/tailscale-policy/product.md)). Three use features Tailscale shipped after
+the reader model's training cutoff, so the reader can only learn them from the docs; two are
+controls. Each runs against Tailscale's real published docs and against a local copy with one
+realistic regression: the policy-file syntax for the new features is gone, as if the docs lagged
+the launch.
+
+To reproduce it (needs `claude`, and `TAILSCALE_API_KEY` for a tailnet you control; the validate
+API never changes your tailnet's policy):
+
+```sh
+# 1. Mirror Tailscale's published docs (every /docs/ page's Markdown twin; ~6 minutes)
+python3 harness/mirror_docs.py --product tailscale-policy \
+  --sitemap https://tailscale.com/sitemap.xml --prefix https://tailscale.com/docs/
+
+# 2. Make the regressed copy (fails loudly if the docs changed under the declared edits)
+python3 harness/ablate.py --product tailscale-policy --condition regressed
+
+# 3. Prove the checks work: each solution passes; each starting policy and near miss fails
+python3 harness/test_checks.py --product tailscale-policy
+
+# 4. Run the study: 5 tasks x 2 docs conditions x 3 repetitions
+python3 harness/run_batch.py --product tailscale-policy \
+  --tasks posture-failure-alerts,node-sharing-share,node-sharing-receive,grants-from-acls,ssh-check-mode \
+  --conditions full,regressed --reps 3 --out results/tailscale-policy
+
+# 5. Summarize
+python3 harness/summarize.py results/tailscale-policy \
+  --group new=posture-failure-alerts,node-sharing-share,node-sharing-receive \
+  --group control=grants-from-acls,ssh-check-mode --runs node-sharing-receive
+```
+
+Docs change, so a rerun on a later mirror can differ. The committed results record the mirror
+date, and every result file holds the run's full transcript: each tool call the reader made, and
+each question it asked and the answer it got.
 
 ## Docs conditions: real and synced, not hand-written
 
@@ -87,8 +128,15 @@ harness/
                      specific product. Its framing comes from each task's proctor_prompt.md.
   sync_docs.py     — fetches a live doc page and deterministically extracts its real content into
                      docs/full/
+  mirror_docs.py   — mirrors a whole docs site (each page's published Markdown twin) into
+                     docs/full/, so the reader has to find the right page among all of them
+  run_batch.py     — runs every task x docs condition, repeated, into one results directory
+  summarize.py     — the tables: competent runs, ILF, TTC, steps, docs read, per cell and group
+  test_checks.py   — tests the tests: each check must fail the start and near misses, pass the
+                     solution
   ablate.py        — produces a task's degraded/ docs from the product's shared full/ docs by
-                     mechanical removal only, per that task's ablation.json
+                     mechanical removal only, per that task's ablation.json; or, with
+                     --condition, a whole product-level docs version per ablations/<name>.json
   _rsc_extract.py  — the actual page-content extractor sync_docs.py uses (parses a Next.js page's
                      server-rendered React element tree; no LLM involved, nothing paraphrased)
 products/
@@ -142,7 +190,7 @@ should (a user can reach another user's device when it shouldn't be able to).
 
 ## Honest limitations
 
-- Sample sizes in the committed `results/` are small — one or a few runs per condition. Treat
+- Sample sizes in the committed `results/` are small — one to three runs per condition. Treat
   everything here as illustrative of the method, not as a large-scale study. Repeat runs yourself
   before trusting any specific number.
 - The proctor can be wrong, or just imperfectly specified for the grant syntax it's answering

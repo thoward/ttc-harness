@@ -1,0 +1,93 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__full__1b5d26ca",
+  "product": "tailscale-policy",
+  "task": "node-sharing-share",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Declarative node sharing with Contoso's tailnet (sharing side).\n  // Contoso's admin has already configured their side to allow group:sre.\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE: HTTPS only to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json` in the working directory. It keeps every existing group, tag owner, and grant unchanged, and adds the Contoso sharing setup.\n\nThe additions are:\n\n- **`externalTailnets`**: a `contoso` entry with `externalID` `TContoso4cX9` and `allowIncomingConnections: true`. This is our side of the sharing relationship, which the declarative node sharing doc describes as the tailnet that writes the grants.\n- **A new grant**: `group://contoso/sre` may reach `tag:web` on `tcp:443` only.\n\nI chose the alias `contoso`. The grant's `src` uses that alias, so it must match the alias in the `externalTailnets` entry.\n\nThe doc's example puts `allowIncomingConnections` on a trailing-comma line and I followed that pattern. I have not validated the file against Tailscale, and the doc is marked alpha. Contoso's side must already allow `group:sre` for the grant to take effect.",
+  "ttc_seconds": 19.75,
+  "ilf": 0,
+  "steps": 7,
+  "docs_chars_read": 22914,
+  "reader_turns": 8,
+  "doc_tokens": 94786,
+  "cost_usd": 0.0062,
+  "reader_cost_usd": 0.0062,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/task.md"
+      },
+      "result_chars": 750,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)node.?shar|grant|share",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 11928,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)(cross[- ]tailnet|between tailnets|external tailnet|tailnet:[A-Za-z0-9]|node sharing|sharing between)",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 100
+      },
+      "result_chars": 13569,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 8136,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "externalTailnets|group://|allowIncomingConnections",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1209,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__full__1b5d26ca-bup3340v/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Declarative node sharing with Contoso's tailnet (sharing side).\n  // Contoso's admin has already configured their side to allow group:sre.\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE: HTTPS only to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 230,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json` in the working directory. It keeps every existing group, tag owner, and grant unchanged, and adds the Contoso sharing setup.\n\nThe additions are:\n\n- **`externalTailnets`**: a `contoso` entry with `externalID` `TContoso4cX9` and `allowIncomingConnections: true`. This is our side of the sharing relationship, which the declarative node sharing doc describes as the tailnet that writes the grants.\n- **A new grant**: `group://contoso/sre` may reach `tag:web` on `tcp:443` only.\n\nI chose the alias `contoso`. The grant's `src` uses that alias, so it must match the alias in the `externalTailnets` entry.\n\nThe doc's example puts `allowIncomingConnections` on a trailing-comma line and I followed that pattern. I have not validated the file against Tailscale, and the doc is marked alpha. Contoso's side must already allow `group:sre` for the grant to take effect."
+    }
+  ]
+}

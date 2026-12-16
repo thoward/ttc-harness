@@ -1,0 +1,81 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__full__7ad4ec33",
+  "product": "tailscale-policy",
+  "task": "node-sharing-receive",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. It adds an `externalTailnets` entry for Fabrikam to the existing policy and leaves the groups, tagOwners, and grants unchanged.\n\nThe new section is:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **`externalID`** is Fabrikam's tailnet ID.\n- **`allowExternalReferencesTo: [\"group:eng\"]`** lets Fabrikam's policy reference only `group:eng` from our side.\n- **`allowIncomingConnections: false`** stops Fabrikam's devices from connecting to devices in our tailnet.\n\nThe alias `fabrikam` is my choice; the docs don't prescribe one. The doc I relied on is `docs/features/declarative-node-sharing.md`, which is marked alpha. I did not check the file against Tailscale's validator, so the \"accepted as-is\" requirement is unverified.",
+  "ttc_seconds": 10.96,
+  "ilf": 0,
+  "steps": 6,
+  "docs_chars_read": 9611,
+  "reader_turns": 7,
+  "doc_tokens": 61857,
+  "cost_usd": 0.00396,
+  "reader_cost_usd": 0.00396,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb/task.md"
+      },
+      "result_chars": 701,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)node.?sharing|sharing|crossTailnet|cross-tailnet|grants",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 11413,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 8136,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "allowIncomingConnections|allowExternalReferencesTo|externalTailnets",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb/docs",
+        "output_mode": "content",
+        "-n": true
+      },
+      "result_chars": 1475,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__full__7ad4ec33-ahdjaqnb/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 232,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. It adds an `externalTailnets` entry for Fabrikam to the existing policy and leaves the groups, tagOwners, and grants unchanged.\n\nThe new section is:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **`externalID`** is Fabrikam's tailnet ID.\n- **`allowExternalReferencesTo: [\"group:eng\"]`** lets Fabrikam's policy reference only `group:eng` from our side.\n- **`allowIncomingConnections: false`** stops Fabrikam's devices from connecting to devices in our tailnet.\n\nThe alias `fabrikam` is my choice; the docs don't prescribe one. The doc I relied on is `docs/features/declarative-node-sharing.md`, which is marked alpha. I did not check the file against Tailscale's validator, so the \"accepted as-is\" requirement is unverified."
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "run_id": "tailscale-policy__grants-from-acls__full__45d339e3",
+  "product": "tailscale-policy",
+  "task": "grants-from-acls",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    // CI bot: HTTPS only to staging.\n    {\"src\": [\"group:ci\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    // Engineers: SSH and HTTPS to staging, nothing else.\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. The `acls` section is gone and replaced with a `grants` section. The groups and tag owners are unchanged.\n\nThe two grants are:\n- `group:ci` \u2192 `tag:staging` on `tcp:443`\n- `group:eng` \u2192 `tag:staging` on `tcp:22` and `tcp:443`\n\nI used `tcp:` prefixes on the ports. The grants reference says a bare port such as `22` also allows UDP and ICMP, so the prefix keeps access to TCP only, as the task asks. No other grants exist, so nobody else can reach `tag:staging`.",
+  "ttc_seconds": 14.6,
+  "ilf": 0,
+  "steps": 8,
+  "docs_chars_read": 54157,
+  "reader_turns": 9,
+  "doc_tokens": 84947,
+  "cost_usd": 0.00639,
+  "reader_cost_usd": 0.00639,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/task.md"
+      },
+      "result_chars": 759,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/policy.hujson"
+      },
+      "result_chars": 832,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/docs"
+      },
+      "result_chars": 3048,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "\"grants\"|\"ip\":|\"src\":|\"dst\":",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/docs/features/access-control.md",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 80
+      },
+      "result_chars": 16,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "grants",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 9963,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/docs/reference/syntax/grants.md"
+      },
+      "result_chars": 24865,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/docs/reference/migrate-acls-grants.md"
+      },
+      "result_chars": 16265,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__45d339e3-jo16_q9n/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    // CI bot: HTTPS only to staging.\n    {\"src\": [\"group:ci\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    // Engineers: SSH and HTTPS to staging, nothing else.\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 228,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. The `acls` section is gone and replaced with a `grants` section. The groups and tag owners are unchanged.\n\nThe two grants are:\n- `group:ci` \u2192 `tag:staging` on `tcp:443`\n- `group:eng` \u2192 `tag:staging` on `tcp:22` and `tcp:443`\n\nI used `tcp:` prefixes on the ports. The grants reference says a bare port such as `22` also allows UDP and ICMP, so the prefix keeps access to TCP only, as the task asks. No other grants exist, so nobody else can reach `tag:staging`."
+    }
+  ]
+}

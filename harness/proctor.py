@@ -16,6 +16,7 @@ by the caller in run_study.py -- this module just answers.
 """
 import json
 import subprocess
+import tempfile
 
 GENERIC_FALLBACK_PROMPT = """You are answering a question from a colleague who is trying to
 complete a documentation-driven task. Answer as a real subject-matter expert would: use your own
@@ -30,16 +31,21 @@ def ask_expert(question: str, system_prompt: str = GENERIC_FALLBACK_PROMPT, mode
     Returns {"answer": str, "cost_usd": float}. The proctor's own API cost is real spend on top
     of the reader's -- callers must add it in rather than silently dropping it, since a run that
     needed help genuinely costs more than one that didn't."""
-    result = subprocess.run(
-        [
-            "claude", "-p", question,
-            "--model", model,
-            "--system-prompt", system_prompt,
-            "--allowedTools", "WebSearch,WebFetch",
-            "--output-format", "json",
-        ],
-        capture_output=True, text=True, timeout=120,
-    )
+    # Run from an empty temp directory with only web tools, so the proctor can't read this repo's
+    # answer keys (Claude Code allows read-only file tools in its working directory by default).
+    with tempfile.TemporaryDirectory(prefix="ttc-proctor-") as cwd:
+        result = subprocess.run(
+            [
+                "claude", "-p", question,
+                "--model", model,
+                "--system-prompt", system_prompt,
+                "--tools", "WebSearch,WebFetch",
+                "--allowedTools", "WebSearch,WebFetch",
+                "--strict-mcp-config", "--setting-sources", "",
+                "--output-format", "json",
+            ],
+            cwd=cwd, capture_output=True, text=True, timeout=300,
+        )
     if result.returncode != 0:
         return {"answer": f"(proctor error: {result.stderr.strip()[:300]})", "cost_usd": 0.0}
     try:

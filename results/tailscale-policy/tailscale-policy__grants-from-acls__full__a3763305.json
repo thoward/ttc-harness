@@ -1,0 +1,110 @@
+{
+  "run_id": "tailscale-policy__grants-from-acls__full__a3763305",
+  "product": "tailscale-policy",
+  "task": "grants-from-acls",
+  "condition": "full",
+  "model": "haiku",
+  "passed": true,
+  "check_output": "PASS: Tailscale accepted the policy and its hidden tests pass",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    // CI bot: HTTPS to staging only.\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    // Engineers: SSH and HTTPS to staging only.\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. The `acls` section is gone, replaced by a `grants` section with two entries:\n\n- `group:ci` \u2192 `tag:staging` on `tcp:443`\n- `group:eng` \u2192 `tag:staging` on `tcp:22` and `tcp:443`\n\nThe groups and tagOwners are unchanged, and the existing comment is kept. Nothing else gets access to `tag:staging`, because grants deny by default.\n\nThe grant syntax (`src`, `dst`, `ip` with `tcp:<port>` values) follows the migration guide in `docs/reference/migrate-acls-grants.md`. I did not run the file through Tailscale's validator, since I only have the docs to check against.",
+  "ttc_seconds": 12.5,
+  "ilf": 0,
+  "steps": 9,
+  "docs_chars_read": 31150,
+  "reader_turns": 10,
+  "doc_tokens": 74732,
+  "cost_usd": 0.0049,
+  "reader_cost_usd": 0.0049,
+  "proctor_cost_usd": 0.0,
+  "reader_rounds": 1,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__a3763305-oh0zeaqd/task.md"
+      },
+      "result_chars": 759,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__a3763305-oh0zeaqd/policy.hujson"
+      },
+      "result_chars": 832,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 3048,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "\"ip\"\\s*:\\s*\\[|\"app\"\\s*:|\"grants\"\\s*:",
+        "path": "docs",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 60
+      },
+      "result_chars": 3395,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__a3763305-oh0zeaqd/docs/features/access-control.md"
+      },
+      "result_chars": 4007,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "migrate-acls-grants|grants-vs-acls|syntax/grants",
+        "path": "docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 852,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "\"ip\"\\s*:\\s*\\[\\s*\"tcp:|\"ip\":\\s*\\[\"\\*\"\\]|tcp:443",
+        "path": "docs/features",
+        "output_mode": "content",
+        "-n": true,
+        "head_limit": 40
+      },
+      "result_chars": 3583,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__a3763305-oh0zeaqd/docs/reference/migrate-acls-grants.md"
+      },
+      "result_chars": 16265,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__grants-from-acls__full__a3763305-oh0zeaqd/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    // CI bot: HTTPS to staging only.\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    // Engineers: SSH and HTTPS to staging only.\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 228,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. The `acls` section is gone, replaced by a `grants` section with two entries:\n\n- `group:ci` \u2192 `tag:staging` on `tcp:443`\n- `group:eng` \u2192 `tag:staging` on `tcp:22` and `tcp:443`\n\nThe groups and tagOwners are unchanged, and the existing comment is kept. Nothing else gets access to `tag:staging`, because grants deny by default.\n\nThe grant syntax (`src`, `dst`, `ip` with `tcp:<port>` values) follows the migration guide in `docs/reference/migrate-acls-grants.md`. I did not run the file through Tailscale's validator, since I only have the docs to check against."
+    }
+  ]
+}
