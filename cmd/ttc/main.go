@@ -28,6 +28,7 @@ const usage = `ttc: measure whether documentation gets a participant to a verifi
 
 Usage:
   ttc init        [--product widgets]                 create a starter study to edit
+  ttc mirror      --product <id> [--name <docset>] <docs-url>   make a docset from a docs website
   ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
   ttc check       --product <id> --task <id> [--message <file>] <dir>
                   run a task's checks against a directory, as if it were a run's ending state
@@ -52,6 +53,8 @@ func main() {
 	switch cmd {
 	case "init":
 		err = initStudy(args)
+	case "mirror":
+		err = mirrorDocs(args)
 	case "show":
 		err = show(args)
 	case "check":

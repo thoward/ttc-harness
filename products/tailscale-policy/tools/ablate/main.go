@@ -74,7 +74,7 @@ func run() error {
 	full := filepath.Join(product, "docsets", *docset)
 	out := full + "-ablated"
 	if _, err := os.Stat(full); err != nil {
-		return fmt.Errorf("no docset at %s: run tools/mirror first", full)
+		return fmt.Errorf("no docset at %s: run `ttc mirror --product tailscale-policy https://tailscale.com/docs/` first", full)
 	}
 	if err := os.RemoveAll(out); err != nil {
 		return err

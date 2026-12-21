@@ -32,7 +32,9 @@ A docset is named for the date its docs were fetched, so a study's results say w
 ### Docset: 2026-12-16
 
 Tailscale's published docs as of 16 December 2026: every page under https://tailscale.com/docs/, as the Markdown twin
-Tailscale publishes for agents. Made by `tools/mirror`; not committed, since it's Tailscale's content.
+Tailscale publishes for agents. Made the way `ttc mirror --product tailscale-policy https://tailscale.com/docs/` makes it
+(by this study's own mirror tool, which `ttc mirror` replaced; it differs only in also saving the docs root page as
+`index.md`). Not committed, since it's Tailscale's content.
 `docsets/2026-12-16/.mirrored` records the fetch, and the participant never sees it.
 
 ### Docset: 2026-12-16-ablated

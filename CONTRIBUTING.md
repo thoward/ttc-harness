@@ -92,13 +92,12 @@ that answered. Then add a way to choose it in `cmd/ttc`.
 
 ## The Tailscale example
 
-`products/tailscale-policy/` is a full study, and its tools make its docsets: `tools/mirror` fetches
-Tailscale's docs into `docsets/<date>/`, and `tools/ablate` makes the `-ablated` copy described in
-`tools/ablate/ablation.json`. Third-party docs aren't committed, so make them before running the
-study:
+`products/tailscale-policy/` is a full study. Third-party docs aren't committed, so make its docsets
+before running it: `ttc mirror` fetches Tailscale's docs into `docsets/<date>/`, and the study's own
+`tools/ablate` makes the `-ablated` copy described in `tools/ablate/ablation.json`.
 
 ```sh
-go run ./products/tailscale-policy/tools/mirror                        # docsets/<today>; about 6 minutes
+ttc mirror --product tailscale-policy https://tailscale.com/docs/       # docsets/<today>; about 6 minutes
 go run ./products/tailscale-policy/tools/ablate --docset <that date>   # fails if the docs changed under its edits
 ```
 
