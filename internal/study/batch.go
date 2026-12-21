@@ -32,7 +32,7 @@ func Batch(ctx context.Context, cfg Config, p *product.Product, tasks []*product
 			}
 		}
 	}
-	fmt.Fprintf(out, "%d runs -> %s\n", len(jobs), cfg.OutDir)
+	fmt.Fprintf(out, "batch %s: %d runs -> %s\n", cfg.BatchID, len(jobs), cfg.OutDir)
 	if parallel < 1 {
 		parallel = 1
 	}

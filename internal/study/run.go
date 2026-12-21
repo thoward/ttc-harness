@@ -40,7 +40,9 @@ type Config struct {
 	Backend          agent.Backend
 	ParticipantModel string
 	ProctorModel     string
-	OutDir           string
+	OutDir           string // the batch's directory, where result files go
+	BatchID          string
+	Version          string // ttc's version, recorded in each result
 	Log              io.Writer
 	Concurrency      int // runs executing at once; recorded, since it can affect TTC
 }
@@ -72,13 +74,15 @@ type QA struct {
 }
 
 type Result struct {
-	RunID    string `json:"run_id"`
-	Product  string `json:"product"`
-	Customer string `json:"customer"`
-	UseCase  string `json:"use_case"`
-	Task     string `json:"task"`
-	Role     string `json:"role"`
-	Docset   string `json:"docset"`
+	RunID      string `json:"run_id"`
+	BatchID    string `json:"batch_id"`
+	TTCVersion string `json:"ttc_version"`
+	Product    string `json:"product"`
+	Customer   string `json:"customer"`
+	UseCase    string `json:"use_case"`
+	Task       string `json:"task"`
+	Role       string `json:"role"`
+	Docset     string `json:"docset"`
 
 	// Outcome is "competent" (every check passed), "wrong" (a check failed) or "no-answer" (the
 	// participant gave up, or a required check found nothing: no attempt was made).
@@ -165,7 +169,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
-	r := &Result{RunID: runID, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
+	r := &Result{RunID: runID, BatchID: cfg.BatchID, TTCVersion: cfg.Version, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
 		Task: t.ID, Role: t.Role, Docset: docset, Backend: cfg.Backend.Name(),
 		ParticipantModel: cfg.ParticipantModel, ProctorModel: cfg.ProctorModel,
 		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds,

@@ -33,7 +33,9 @@ Usage:
                   run a task's checks against a directory, as if it were a run's ending state
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
                   [--out results/<product>] [--participant-model M] [--proctor-model M]
-  ttc summarize   <results-dir> [--runs <task>]      Markdown tables of the results
+                  each run of ttc run is a batch, with its own directory under --out
+  ttc summarize   <results-dir>... [--runs <task>]   Markdown tables of the results; give two
+                                                     batches' directories to compare them
   ttc version
 
 <ids> and <names> are comma-separated. Products live in <root>/products/<id>/product.md;
@@ -189,7 +191,7 @@ func run(args []string) error {
 	docsets := c.fs.String("docset", "", "docset names")
 	reps := c.fs.Int("reps", 1, "runs per task and docset")
 	parallel := c.fs.Int("parallel", 3, "runs at a time")
-	out := c.fs.String("out", "", "results directory (default results/<product>)")
+	out := c.fs.String("out", "", "results directory; each batch gets a subdirectory (default results/<product>)")
 	participantModel := c.fs.String("participant-model", DefaultParticipantModel, "the participant's model")
 	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model")
 	c.fs.Parse(args)
@@ -207,17 +209,39 @@ func run(args []string) error {
 	if *out == "" {
 		*out = "results/" + p.ID
 	}
-	cfg := study.Config{Backend: agent.ClaudeCLI{}, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
-		OutDir: *out, Log: os.Stdout}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
 	names := strings.Split(*docsets, ",")
-	if len(tasks) == 1 && len(names) == 1 && *reps == 1 {
-		_, err := study.Run(ctx, cfg, p, tasks[0], names[0])
+	for _, t := range tasks {
+		for _, d := range names {
+			if err := study.Preflight(p, t, d); err != nil {
+				return fmt.Errorf("%s / %s: %w", t.ID, d, err)
+			}
+		}
+	}
+	backend := agent.ClaudeCLI{}
+	m := &study.Manifest{TTCVersion: version, Product: p.ID, Docsets: names, Reps: *reps, Parallel: *parallel,
+		Backend: backend.Name(), ParticipantModel: *participantModel, ProctorModel: *proctorModel}
+	for _, t := range tasks {
+		m.Tasks = append(m.Tasks, t.ID)
+	}
+	dir, err := study.StartBatch(*out, m)
+	if err != nil {
 		return err
 	}
-	failed, err := study.Batch(ctx, cfg, p, tasks, names, *reps, *parallel, os.Stdout)
-	if err != nil {
+	cfg := study.Config{Backend: backend, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
+		OutDir: dir, BatchID: m.BatchID, Version: version, Log: os.Stdout}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	total, failed := len(tasks)*len(names)**reps, 0
+	if total == 1 {
+		fmt.Printf("batch %s -> %s\n", m.BatchID, dir)
+		if _, err := study.Run(ctx, cfg, p, tasks[0], names[0]); err != nil {
+			failed = 1
+			fmt.Fprintln(os.Stderr, "ttc:", err)
+		}
+	} else if failed, err = study.Batch(ctx, cfg, p, tasks, names, *reps, *parallel, os.Stdout); err != nil {
+		return err
+	}
+	if err := m.Finish(dir, total, failed); err != nil {
 		return err
 	}
 	if failed > 0 {
@@ -229,24 +253,29 @@ func run(args []string) error {
 func summarize(args []string) error {
 	fs := flag.NewFlagSet("summarize", flag.ExitOnError)
 	runsOf := fs.String("runs", "", "also list every run of this task")
-	// Allow the results directory before or after the flags.
-	var dir string
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
-		dir, args = args[0], args[1:]
+	// Directories may come before or after the flags.
+	var dirs []string
+	for len(args) > 0 {
+		if !strings.HasPrefix(args[0], "-") {
+			dirs, args = append(dirs, args[0]), args[1:]
+			continue
+		}
+		fs.Parse(args)
+		args = fs.Args()
 	}
-	fs.Parse(args)
-	if dir == "" {
-		dir = fs.Arg(0)
+	if len(dirs) == 0 {
+		return fmt.Errorf("usage: ttc summarize <results-dir>... [--runs <task>]")
 	}
-	if dir == "" {
-		return fmt.Errorf("usage: ttc summarize <results-dir> [--runs <task>]")
-	}
-	results, err := study.LoadResults(dir)
-	if err != nil {
-		return err
+	var results []study.Result
+	for _, dir := range dirs {
+		rs, err := study.LoadResults(dir)
+		if err != nil {
+			return err
+		}
+		results = append(results, rs...)
 	}
 	if len(results) == 0 {
-		return fmt.Errorf("no results in %s", dir)
+		return fmt.Errorf("no results in %s", strings.Join(dirs, ", "))
 	}
 	study.Summarize(os.Stdout, results, *runsOf)
 	return nil

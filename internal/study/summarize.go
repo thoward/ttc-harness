@@ -4,15 +4,26 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 )
 
-// LoadResults reads every result file in dir.
+// LoadResults reads every result file under dir, including in batch subdirectories. A result
+// written before batches existed takes its batch from its directory's name.
 func LoadResults(dir string) ([]Result, error) {
-	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	var paths []string
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".json") && d.Name() != "batch.json" {
+			paths = append(paths, path)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -28,7 +39,10 @@ func LoadResults(dir string) ([]Result, error) {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
 		if r.RunID == "" || r.Outcome == "" {
-			return nil, fmt.Errorf("%s: not a result from this version of the harness", path)
+			return nil, fmt.Errorf("%s: not a result from this version of ttc", path)
+		}
+		if r.BatchID == "" {
+			r.BatchID = filepath.Base(filepath.Dir(path))
 		}
 		out = append(out, r)
 	}
@@ -67,9 +81,18 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 	type key struct{ a, b string }
 	cells := map[key][]Result{}
 	roles := map[key][]Result{}
+	batches := map[string]bool{}
 	for _, r := range results {
-		cells[key{r.Task, r.Docset}] = append(cells[key{r.Task, r.Docset}], r)
-		roles[key{r.Role, r.Docset}] = append(roles[key{r.Role, r.Docset}], r)
+		batches[r.BatchID] = true
+	}
+	// Results from more than one batch are kept apart, so two batches can be compared.
+	prefix, label := func(Result) string { return "" }, ""
+	if len(batches) > 1 {
+		prefix, label = func(r Result) string { return r.BatchID + " / " }, "Batch / "
+	}
+	for _, r := range results {
+		cells[key{prefix(r) + r.Task, r.Docset}] = append(cells[key{prefix(r) + r.Task, r.Docset}], r)
+		roles[key{prefix(r) + r.Role, r.Docset}] = append(roles[key{prefix(r) + r.Role, r.Docset}], r)
 	}
 	sorted := func(m map[key][]Result) []key {
 		var ks []key
@@ -80,20 +103,28 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 		return ks
 	}
 
-	fmt.Fprintf(w, header, "Task / docset")
+	if label == "" {
+		fmt.Fprintf(w, header, "Task / docset")
+	} else {
+		fmt.Fprintf(w, header, label+"task / docset")
+	}
 	for _, k := range sorted(cells) {
 		row(w, k.a+" / "+k.b, cells[k])
 	}
 	hasRoles := false
 	for k := range roles {
-		hasRoles = hasRoles || k.a != ""
+		hasRoles = hasRoles || !strings.HasSuffix(k.a, " / ") && k.a != ""
 	}
 	if hasRoles { // the per-role table only adds something when the study gives tasks roles
-		fmt.Fprintf(w, "\n"+header, "Role / docset")
+		if label == "" {
+			fmt.Fprintf(w, "\n"+header, "Role / docset")
+		} else {
+			fmt.Fprintf(w, "\n"+header, label+"role / docset")
+		}
 		for _, k := range sorted(roles) {
 			label := k.a
-			if label == "" {
-				label = "(no role)"
+			if label == "" || strings.HasSuffix(label, " / ") {
+				label += "(no role)"
 			}
 			row(w, label+" / "+k.b, roles[k])
 		}
