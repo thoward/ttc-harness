@@ -1,0 +1,43 @@
+format: ttc-study/1
+extends: ../checks/tailscale-validate.yaml
+description: >
+  Tailscale's API accepts a posture with no failure behavior at all, so these rules check what it
+  can't. Rules run in order and stop at the first failure, so later rules can rely on earlier ones
+  (here, that the posture is an object).
+
+let:
+  posture: (answer.postures ?? {})["posture:financeMac"]
+
+rules:
+  - expect: len(answer.postures ?? {}) > 0
+    fail: the policy has no 'postures' section
+  - expect: type(posture) == "map"
+    fail: posture:financeMac is not in the object syntax, so it can't have failure behavior
+  - expect: sort(posture.assertions ?? []) == ["node:os == 'macos'", "node:tsVersion >= '1.80'"]
+    fail: posture:financeMac's assertions changed
+  - expect: sort(posture.onFailure?.showAlerts ?? []) == ["badge-in-console", "warn-in-client"]
+    fail: "posture:financeMac's alerts are {{ posture.onFailure?.showAlerts }}, not a client warning and a console badge only"
+  - expect: 'trim(posture.onFailure?.endUserMessage ?? "") == "Update macOS and Tailscale, then reconnect. Questions: #it-help"'
+    fail: posture:financeMac's message to the user is not the one asked for
+
+# The posture must still gate the ledger: a compliant Mac gets in; Windows, an old client, or the
+# wrong group doesn't.
+append:
+  tests:
+    - src: "group:finance"
+      proto: tcp
+      srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.82.1"}
+      accept: ["tag:ledger:443"]
+      deny: ["tag:ledger:22"]
+    - src: "group:finance"
+      proto: tcp
+      srcPostureAttrs: {"node:os": windows, "node:tsVersion": "1.82.1"}
+      deny: ["tag:ledger:443"]
+    - src: "group:finance"
+      proto: tcp
+      srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.70.0"}
+      deny: ["tag:ledger:443"]
+    - src: "group:eng"
+      proto: tcp
+      srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.82.1"}
+      deny: ["tag:ledger:443"]

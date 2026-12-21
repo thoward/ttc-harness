@@ -7,19 +7,33 @@ import (
 	"testing"
 )
 
-const sample = "# Product: Widgets\n\nProse is ignored.\n\n" +
-	"## Docsets\n\n- **full**: everything\n- **none**: nothing at all,\n  wrapped onto a second line\n\n" +
+const sample = "# Product: Widgets\n\n- **Format:** ttc-study/1\n\nProse is ignored.\n\n" +
+	"- **New feature** tasks: a prose bullet, since its colon is outside the bold.\n\n" +
+	"## Docsets\n\n### Docset: 2027-01-05\n\nThe docs site,\nmirrored.\n\n### Docset: none\n\n" +
 	"## Proctor\n\n```prompt\nBe an expert.\n```\n\n" +
-	"## Check base: json-object\n\n- **Parse:** json\n\n```rule fail=\"not an object\"\ntype(answer) == \"map\"\n```\n\n" +
 	"## Customer: A builder {#builder}\n\n### Use case: Build a widget {#build}\n\n" +
 	"- **Outcome:** A widget exists,\n  and it works.\n\n" +
-	"#### Task: make-widget\n\n- **Role:** control\n- **Answer:** `answer.json`\n\nNotes for people.\n\n" +
+	"#### Task: make-widget\n\n- **Role:** control\n- **Answer:** `answer.json`\n" +
+	"- **Check:** [size](make-widget/size.yaml)\n\nNotes for people.\n\n" +
 	"````prompt\nMake a widget. Example:\n```json\n{\"size\": 3}\n```\n````\n\n" +
-	"```json\n{\"this\": \"is prose, not a check\"}\n```\n\n" +
-	"##### Check\n\n- **Extends:** json-object\n\n```let size\nanswer.size ?? 0\n```\n\n" +
-	"```rule fail=\"size is {{ size }}, not 3\"\nsize == 3\n```\n\n" +
-	"```append tests\n[{\"x\": 1}]\n```\n\n" +
-	"##### Fixtures\n\n- pass `good.json`: right size\n- fail `bad.json`: wrong size\n"
+	"```json\n{\"this\": \"is prose\"}\n```\n\n" +
+	"##### Fixtures\n\n- pass `make-widget/good.json`: right size\n- fail `make-widget/bad.json`: wrong size\n"
+
+const sizeCheck = `format: ttc-study/1
+extends: ../checks/object.yaml
+let:
+  size: answer.size ?? 0
+rules:
+  - expect: size == 3
+    fail: 'size is {{ size }}, not 3'
+`
+
+const baseCheck = `format: ttc-study/1
+parse: json
+rules:
+  - expect: type(answer) == "map"
+    fail: not an object
+`
 
 func TestParse(t *testing.T) {
 	p, err := parse(sample)
@@ -29,7 +43,7 @@ func TestParse(t *testing.T) {
 	if p.Name != "Widgets" || strings.TrimSpace(p.Proctor) != "Be an expert." {
 		t.Fatalf("product: %q %q", p.Name, p.Proctor)
 	}
-	if len(p.Docsets) != 2 || p.Docsets[1].Description != "nothing at all, wrapped onto a second line" {
+	if len(p.Docsets) != 2 || p.Docsets[0].Description != "The docs site, mirrored." {
 		t.Fatalf("docsets: %#v", p.Docsets)
 	}
 	u := p.Customers[0].UseCases[0]
@@ -37,40 +51,44 @@ func TestParse(t *testing.T) {
 		t.Fatalf("customer/use case: %#v", p.Customers[0])
 	}
 	task := u.Tasks[0]
-	if task.ID != "make-widget" || task.Role != "control" || task.Answer != "answer.json" {
+	if task.ID != "make-widget" || task.Role != "control" || task.Answer != "answer.json" ||
+		len(task.CheckFiles) != 1 || task.CheckFiles[0] != "make-widget/size.yaml" {
 		t.Fatalf("task: %#v", task)
 	}
 	if !strings.Contains(task.Prompt, "```json") {
 		t.Fatalf("a longer fence should keep the inner one: %q", task.Prompt)
 	}
-	if task.Check.Extends != "json-object" || len(task.Check.Let) != 1 || len(task.Check.Rules) != 1 || len(task.Check.Append["tests"]) != 1 {
-		t.Fatalf("check: %#v", task.Check)
-	}
 	if len(task.Fixtures) != 2 || task.Fixtures[1].Expect != "fail" || task.Fixtures[1].Why != "wrong size" {
 		t.Fatalf("fixtures: %#v", task.Fixtures)
 	}
-	if base := p.CheckBases["json-object"]; base.Parse != "json" || len(base.Rules) != 1 {
-		t.Fatalf("check base: %#v", base)
+}
+
+func write(t *testing.T, path, content string) {
+	t.Helper()
+	os.MkdirAll(filepath.Dir(path), 0o755)
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 
-func TestLoadMergesAndGrades(t *testing.T) {
+func TestLoadAndGrade(t *testing.T) {
 	dir := t.TempDir()
 	prod := filepath.Join(dir, "products", "widgets")
-	os.MkdirAll(prod, 0o755)
-	os.WriteFile(filepath.Join(prod, "product.md"), []byte(sample), 0o644)
-	os.WriteFile(filepath.Join(prod, "good.json"), []byte(`{"size": 3}`), 0o644)
-	os.WriteFile(filepath.Join(prod, "bad.json"), []byte(`{"size": 4}`), 0o644)
+	write(t, filepath.Join(prod, "product.md"), sample)
+	write(t, filepath.Join(prod, "make-widget", "size.yaml"), sizeCheck)
+	write(t, filepath.Join(prod, "checks", "object.yaml"), baseCheck)
+	write(t, filepath.Join(prod, "make-widget", "good.json"), `{"size": 3}`)
+	write(t, filepath.Join(prod, "make-widget", "bad.json"), `{"size": 4}`)
 	p, err := Load(dir, "widgets")
 	if err != nil {
 		t.Fatal(err)
 	}
 	task, _ := p.Task("make-widget")
-	if len(task.Check.Rules) != 2 || task.Check.Parse != "json" {
-		t.Fatalf("base not merged: %#v", task.Check)
+	if c := task.Checks[0]; len(c.Rules) != 2 || c.Parse != "json" || c.Name != "size" {
+		t.Fatalf("base not merged: %#v", c)
 	}
 	for _, f := range task.Fixtures {
-		res, err := task.Check.Grade(p.Path(f.File))
+		res, err := task.Grade(p.Path(f.File))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -83,15 +101,36 @@ func TestLoadMergesAndGrades(t *testing.T) {
 	}
 }
 
-func TestParseErrors(t *testing.T) {
+func TestRejects(t *testing.T) {
+	head := "# Product: X\n- **Format:** ttc-study/1\n## Docsets\n### Docset: d\n## Proctor\n```prompt\np\n```\n"
 	for name, src := range map[string]string{
-		"task outside a use case": "# Product: X\n## Customer: C\n#### Task: t\n",
-		"rule without a message":  "# Product: X\n## Check base: b\n```rule\ntrue\n```\n",
-		"unclosed block":          "# Product: X\n```prompt\nhi\n",
-		"bad fixture bullet":      "# Product: X\n## Customer: C\n### Use case: U\n#### Task: t\n##### Fixtures\n- maybe `x`\n",
+		"no format":                "# Product: X\n## Docsets\n### Docset: d\n## Proctor\n```prompt\np\n```\n",
+		"task at the wrong level":  head + "## Customer: C\n### Use case: U\n### Task: t\n",
+		"task outside a use case":  head + "## Customer: C\n#### Task: t\n",
+		"unknown field":            head + "## Customer: C\n### Use case: U\n- **Outcome:** o\n- **Priority:** high\n",
+		"field after subheading":   head + "## Customer: C\n### Use case: U\n#### Notes\n- **Outcome:** o\n",
+		"two task prompts":         head + "## Customer: C\n### Use case: U\n#### Task: t\n```prompt\na\n```\n```prompt\nb\n```\n",
+		"prompt in a use case":     head + "## Customer: C\n### Use case: U\n```prompt\na\n```\n",
+		"empty task proctor":       head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Proctor\n",
+		"bad fixture":              head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Fixtures\n- maybe `x`: y\n",
+		"unclosed block":           head + "```prompt\nhi\n",
+		"no docsets":               "# Product: X\n- **Format:** ttc-study/1\n## Proctor\n```prompt\np\n```\n",
+		"reserved title misplaced": head + "## Customer: C\n### Fixtures\n",
 	} {
 		if _, err := parse(src); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+func TestRejectsOutsideTaskDir(t *testing.T) {
+	dir := t.TempDir()
+	prod := filepath.Join(dir, "products", "widgets")
+	write(t, filepath.Join(prod, "product.md"), strings.Replace(sample, "[size](make-widget/size.yaml)", "[size](checks/object.yaml)", 1))
+	write(t, filepath.Join(prod, "checks", "object.yaml"), baseCheck)
+	write(t, filepath.Join(prod, "make-widget", "good.json"), `{}`)
+	write(t, filepath.Join(prod, "make-widget", "bad.json"), `{}`)
+	if _, err := Load(dir, "widgets"); err == nil || !strings.Contains(err.Error(), "must be inside make-widget/") {
+		t.Fatalf("want a task-directory error, got %v", err)
 	}
 }

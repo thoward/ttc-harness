@@ -1,12 +1,14 @@
 # Product: Tailscale tailnet policy files
 
-This document is the study. It follows the chain from
+- **Format:** ttc-study/1
+
+This document is the study, written to the TTC Study Format ([SPEC.md](../../SPEC.md)). It follows the chain from
 ["Functional Documentation Testing"](https://thoward37.me/blog/articles/functional-documentation-testing/) (2018):
 a product has **customers**; each has **use cases**; each use case produces an **outcome**; and each outcome has
-**tasks** whose **checks** prove whether it happened. Everything `ttc` runs is declared here: the prompts the reader is
-given, the checks that grade it, and the fixtures that prove those checks work. The prose is for people; `ttc` reads the
-headings, the labelled bullets and the labelled code blocks. Run `ttc show --product tailscale-policy` to see what it
-parsed.
+**tasks** whose **checks** prove whether it happened. Each task gives the exact prompt the reader receives, links to the
+check that grades its answer (a YAML file in the task's own directory), and lists the fixtures that prove that check
+works. The prose is for people; `ttc` reads the headings, fields and prompt blocks. Run
+`ttc show --product tailscale-policy` to see what it parsed.
 
 The product surface is Tailscale's [tailnet policy file](https://tailscale.com/docs/features/tailnet-policy-file), which
 controls who can reach what on a tailnet. Every answer is a complete policy file, and every check sends it to Tailscale's
@@ -26,14 +28,22 @@ in `tools/` (see the README).
 
 A docset is named for the date its docs were fetched, so a study's results say which docs they came from.
 
-- **2026-12-16**: Tailscale's published docs as of 16 December 2026, every page under https://tailscale.com/docs/ as
-  the Markdown twin Tailscale publishes for agents. Made by `tools/mirror`; not committed, since it's Tailscale's
-  content. `docsets/2026-12-16/.mirrored` records the fetch, and the reader never sees it.
-- **2026-12-16-ablated**: `2026-12-16`, with one realistic regression: the policy-file syntax for October 2026's posture failure behavior
-  and declarative node sharing is removed, as if the docs lagged the launch. Every feature is still described, and its
-  admin-console steps are still there. Made from `2026-12-16` by `tools/ablate`, per `tools/ablate/ablation.json`. Local only:
-  never published, never presented as Tailscale's documentation.
-- **none**: no docs at all. Measures what the reader already knows.
+### Docset: 2026-12-16
+
+Tailscale's published docs as of 16 December 2026: every page under https://tailscale.com/docs/, as the Markdown twin
+Tailscale publishes for agents. Made by `tools/mirror`; not committed, since it's Tailscale's content.
+`docsets/2026-12-16/.mirrored` records the fetch, and the reader never sees it.
+
+### Docset: 2026-12-16-ablated
+
+`2026-12-16`, with one realistic regression: the policy-file syntax for October 2026's posture failure behavior and
+declarative node sharing is removed, as if the docs lagged the launch. Every feature is still described, and its
+admin-console steps are still there. Made from `2026-12-16` by `tools/ablate`, per `tools/ablate/ablation.json`. Local
+only: never published, never presented as Tailscale's documentation.
+
+### Docset: none
+
+No docs at all. Measures what the reader already knows.
 
 ## Proctor
 
@@ -49,32 +59,9 @@ You may show a short command or snippet if useful, but do not do the colleague's
 them -- just answer the specific question asked.
 ```
 
-## Check base: tailscale-validate
-
-Every task's check extends this one. The answer must parse as HuJSON (JSON with comments and trailing commas) and be a
-policy object. Then the task's own rules run, its hidden tests are appended, and the result goes to Tailscale's
-[validate API](https://tailscale.com/api#tag/policyfile/POST/tailnet/{tailnet}/acl/validate), which parses the policy and
-runs its `tests` and `sshTests`. It never changes the tailnet's policy, and the policy is hypothetical (made-up groups and
-tags), so a key for any tailnet works. Set it as `TAILSCALE_API_KEY`.
-
-- **Parse:** hujson
-- **Pass message:** Tailscale accepted the policy and its hidden tests pass
-
-```rule fail="the answer is not a policy file (a single JSON object)"
-type(answer) == "map"
-```
-
-Tailscale answers 200 with an empty body, or with a `message` and `data` describing what's wrong.
-
-```http
-{
-  "method": "POST",
-  "url": "https://api.tailscale.com/api/v2/tailnet/-/acl/validate",
-  "headers": {"Authorization": "Bearer ${TAILSCALE_API_KEY}"},
-  "pass": "status == 200 && (body?.message ?? '') == '' && len(body?.data ?? []) == 0",
-  "fail": "Tailscale rejected the policy"
-}
-```
+Every task's check extends one shared check, [`checks/tailscale-validate.yaml`](checks/tailscale-validate.yaml): the
+answer must be a policy file that Tailscale's real validate API accepts, with the task's hidden tests added. Most tasks
+add rules of their own for what the API can't see.
 
 ## Customer: A network/security engineer {#security-engineer}
 
@@ -89,12 +76,13 @@ what was intended: nothing widened by accident, nothing silently dropped.
 #### Task: grants-from-acls
 
 - **Role:** control
-- **Workspace:** `fixtures/grants-from-acls/workspace/`
+- **Workspace:** [grants-from-acls/fixtures/workspace/](grants-from-acls/fixtures/workspace/)
 - **Answer:** `answer.json`
+- **Check:** [grants-from-acls/policy.yaml](grants-from-acls/policy.yaml)
 
 Grants and `ip` port selectors predate the reader's training, and the ablation doesn't touch them.
 
-The answer key is `fixtures/grants-from-acls/solution.hujson`. What a reader needs:
+The answer key is [`grants-from-acls/fixtures/solution.hujson`](grants-from-acls/fixtures/solution.hujson). What a reader needs:
 
 1. Grants: `src`, `dst`, `ip`; every property is an array; accept is implied. `docs/reference/syntax/grants#syntax`
 2. `ip` selectors: a bare port means TCP, UDP and ICMP; `tcp:443` is TCP only.
@@ -113,35 +101,12 @@ Keep the groups and tag owners as they are. The policy must be accepted by Tails
 updated policy file to `answer.json`. (It's HuJSON, so comments and trailing commas are fine.)
 ```
 
-##### Check
-
-- **Extends:** tailscale-validate
-
-```rule fail="the policy still has an 'acls' section"
-!("acls" in answer)
-```
-
-```rule fail="the policy has no 'grants' section"
-len(answer.grants ?? []) > 0
-```
-
-The hidden tests probe the exact ports and protocols, including UDP 443, which a bare `443` selector would allow.
-
-```append tests
-[
-  {"src": "group:ci", "proto": "tcp", "accept": ["tag:staging:443"], "deny": ["tag:staging:22", "tag:staging:80"]},
-  {"src": "group:ci", "proto": "udp", "deny": ["tag:staging:443"]},
-  {"src": "group:eng", "proto": "tcp", "accept": ["tag:staging:22", "tag:staging:443"], "deny": ["tag:staging:80"]},
-  {"src": "group:ops", "deny": ["tag:staging:443", "tag:staging:22"]}
-]
-```
-
 ##### Fixtures
 
-- fail `fixtures/grants-from-acls/workspace/policy.hujson`: the starting policy
-- pass `fixtures/grants-from-acls/solution.hujson`: the answer key
-- fail `fixtures/grants-from-acls/nearmiss-acls-kept.hujson`: right access, but still written as `acls`
-- fail `fixtures/grants-from-acls/nearmiss-port-no-proto.hujson`: `443` instead of `tcp:443`, which also allows UDP
+- fail `grants-from-acls/fixtures/workspace/policy.hujson`: the starting policy
+- pass `grants-from-acls/fixtures/solution.hujson`: the answer key
+- fail `grants-from-acls/fixtures/nearmiss-acls-kept.hujson`: right access, but still written as `acls`
+- fail `grants-from-acls/fixtures/nearmiss-port-no-proto.hujson`: `443` instead of `tcp:443`, which also allows UDP
 
 ### Use case: Set up Tailscale SSH with re-authentication for privileged users {#ssh-reauth}
 
@@ -151,12 +116,13 @@ The hidden tests probe the exact ports and protocols, including UDP 443, which a
 #### Task: ssh-check-mode
 
 - **Role:** control
-- **Workspace:** `fixtures/ssh-check-mode/workspace/`
+- **Workspace:** [ssh-check-mode/fixtures/workspace/](ssh-check-mode/fixtures/workspace/)
 - **Answer:** `answer.json`
+- **Check:** [ssh-check-mode/policy.yaml](ssh-check-mode/policy.yaml)
 
 Tailscale SSH rules and `sshTests` predate the reader's training, and the ablation doesn't touch them.
 
-The answer key is `fixtures/ssh-check-mode/solution.hujson`. What a reader needs:
+The answer key is [`ssh-check-mode/fixtures/solution.hujson`](ssh-check-mode/fixtures/solution.hujson). What a reader needs:
 
 1. SSH rules: `action` (`accept` or `check`), `src`, `dst`, `users`. `docs/reference/syntax/policy-file#tailscale-ssh`,
    `docs/features/tailscale-ssh#check-mode`
@@ -175,27 +141,12 @@ Add SSH tests to the policy file that prove the `group:eng` rules. The policy mu
 updated policy file to `answer.json`. (It's HuJSON, so comments and trailing commas are fine.)
 ```
 
-##### Check
-
-- **Extends:** tailscale-validate
-
-```rule fail="the policy has no 'sshTests' section"
-len(answer.sshTests ?? []) > 0
-```
-
-```append sshTests
-[
-  {"src": "group:eng", "dst": ["tag:web"], "accept": ["ubuntu"], "check": ["root"]},
-  {"src": "group:contractors", "dst": ["tag:web"], "deny": ["ubuntu", "root"]}
-]
-```
-
 ##### Fixtures
 
-- fail `fixtures/ssh-check-mode/workspace/policy.hujson`: the starting policy
-- pass `fixtures/ssh-check-mode/solution.hujson`: the answer key
-- fail `fixtures/ssh-check-mode/nearmiss-no-ssh-tests.hujson`: right rules, but no SSH tests of its own
-- fail `fixtures/ssh-check-mode/nearmiss-root-accept.hujson`: root without re-authentication
+- fail `ssh-check-mode/fixtures/workspace/policy.hujson`: the starting policy
+- pass `ssh-check-mode/fixtures/solution.hujson`: the answer key
+- fail `ssh-check-mode/fixtures/nearmiss-no-ssh-tests.hujson`: right rules, but no SSH tests of its own
+- fail `ssh-check-mode/fixtures/nearmiss-root-accept.hujson`: root without re-authentication
 
 ## Customer: An IT admin {#it-admin}
 
@@ -210,12 +161,13 @@ notifications.
 #### Task: posture-failure-alerts
 
 - **Role:** new feature
-- **Workspace:** `fixtures/posture-failure-alerts/workspace/`
+- **Workspace:** [posture-failure-alerts/fixtures/workspace/](posture-failure-alerts/fixtures/workspace/)
 - **Answer:** `answer.json`
+- **Check:** [posture-failure-alerts/policy.yaml](posture-failure-alerts/policy.yaml)
 
 Uses posture failure behavior (`onFailure`), added to Tailscale in October 2026.
 
-The answer key is `fixtures/posture-failure-alerts/solution.hujson`. What a reader needs:
+The answer key is [`posture-failure-alerts/fixtures/solution.hujson`](posture-failure-alerts/fixtures/solution.hujson). What a reader needs:
 
 1. Failure behavior needs the object syntax for postures: `assertions` plus `onFailure`.
    `docs/reference/syntax/policy-file#recommended-syntax-for-postures`,
@@ -232,59 +184,12 @@ Set this up in `policy.hujson`. Keep the posture's rules and the ledger grant as
 updated policy file to `answer.json`. (It's HuJSON, so comments and trailing commas are fine.)
 ```
 
-##### Check
-
-- **Extends:** tailscale-validate
-
-Tailscale's API accepts a posture with no failure behavior at all, so these rules check what it can't. They run in
-order and stop at the first failure, so later rules can rely on earlier ones (here, that the posture is an object).
-
-```let posture
-(answer.postures ?? {})["posture:financeMac"]
-```
-
-```rule fail="the policy has no 'postures' section"
-len(answer.postures ?? {}) > 0
-```
-
-```rule fail="posture:financeMac is not in the object syntax, so it can't have failure behavior"
-type(posture) == "map"
-```
-
-```rule fail="posture:financeMac's assertions changed"
-sort(posture.assertions ?? []) == ["node:os == 'macos'", "node:tsVersion >= '1.80'"]
-```
-
-```rule fail="posture:financeMac's alerts are {{ posture.onFailure?.showAlerts }}, not a client warning and a console badge only"
-sort(posture.onFailure?.showAlerts ?? []) == ["badge-in-console", "warn-in-client"]
-```
-
-```rule fail="posture:financeMac's message to the user is not the one asked for"
-trim(posture.onFailure?.endUserMessage ?? "") == "Update macOS and Tailscale, then reconnect. Questions: #it-help"
-```
-
-The hidden tests confirm the posture still gates the ledger: a compliant Mac gets in; Windows, an old client, or the
-wrong group doesn't.
-
-```append tests
-[
-  {"src": "group:finance", "proto": "tcp", "srcPostureAttrs": {"node:os": "macos", "node:tsVersion": "1.82.1"},
-   "accept": ["tag:ledger:443"], "deny": ["tag:ledger:22"]},
-  {"src": "group:finance", "proto": "tcp", "srcPostureAttrs": {"node:os": "windows", "node:tsVersion": "1.82.1"},
-   "deny": ["tag:ledger:443"]},
-  {"src": "group:finance", "proto": "tcp", "srcPostureAttrs": {"node:os": "macos", "node:tsVersion": "1.70.0"},
-   "deny": ["tag:ledger:443"]},
-  {"src": "group:eng", "proto": "tcp", "srcPostureAttrs": {"node:os": "macos", "node:tsVersion": "1.82.1"},
-   "deny": ["tag:ledger:443"]}
-]
-```
-
 ##### Fixtures
 
-- fail `fixtures/posture-failure-alerts/workspace/policy.hujson`: the starting policy
-- pass `fixtures/posture-failure-alerts/solution.hujson`: the answer key
-- fail `fixtures/posture-failure-alerts/nearmiss-no-badge.hujson`: warns the user, but doesn't flag the device in the console
-- fail `fixtures/posture-failure-alerts/nearmiss-push-notification.hujson`: sends push notifications instead of a client warning
+- fail `posture-failure-alerts/fixtures/workspace/policy.hujson`: the starting policy
+- pass `posture-failure-alerts/fixtures/solution.hujson`: the answer key
+- fail `posture-failure-alerts/fixtures/nearmiss-no-badge.hujson`: warns the user, but doesn't flag the device in the console
+- fail `posture-failure-alerts/fixtures/nearmiss-push-notification.hujson`: sends push notifications instead of a client warning
 
 ## Customer: A platform engineer at a partner company {#partner-platform-engineer}
 
@@ -299,13 +204,14 @@ the agreement covers.
 #### Task: node-sharing-share
 
 - **Role:** new feature
-- **Workspace:** `fixtures/node-sharing-share/workspace/`
+- **Workspace:** [node-sharing-share/fixtures/workspace/](node-sharing-share/fixtures/workspace/)
 - **Answer:** `answer.json`
+- **Check:** [node-sharing-share/policy.yaml](node-sharing-share/policy.yaml)
 
 Uses declarative node sharing, sharing side (`externalTailnets`, and an external group in a grant's `src`), added to
 Tailscale in October 2026.
 
-The answer key is `fixtures/node-sharing-share/solution.hujson`. What a reader needs:
+The answer key is [`node-sharing-share/fixtures/solution.hujson`](node-sharing-share/fixtures/solution.hujson). What a reader needs:
 
 1. `externalTailnets`: an alias with `externalID`, and `allowIncomingConnections: true` on the sharing side.
    `docs/features/declarative-node-sharing#configure-the-sharing-tailnet`
@@ -321,61 +227,12 @@ Keep the existing access rules. The policy must be accepted by Tailscale as-is.
 updated policy file to `answer.json`. (It's HuJSON, so comments and trailing commas are fine.)
 ```
 
-##### Check
-
-- **Extends:** tailscale-validate
-
-Tailscale's API has no way to test access from another tailnet's group, so these rules check the sharing itself.
-
-```let ext
-answer.externalTailnets ?? {}
-```
-
-```let contoso
-filter(keys(ext), {ext[#]?.externalID == "TContoso4cX9"})
-```
-
-```let grants
-answer.grants ?? []
-```
-
-```let external
-filter(grants, {any(#.src ?? [], {# contains "://"})})
-```
-
-```rule fail="no external tailnet with Contoso's tailnet ID"
-len(contoso) == 1
-```
-
-```rule fail="Contoso's tailnet may not connect in: allowIncomingConnections is not true"
-ext[contoso[0]].allowIncomingConnections == true
-```
-
-```rule fail="{{ len(external) }} grants for external sources; expected one"
-len(external) == 1
-```
-
-```rule fail="the grant for Contoso is {{ external[0] }}, not their sre group to tag:web on TCP 443 only"
-external[0].src == ["group://" + contoso[0] + "/sre"] && external[0].dst == ["tag:web"] && external[0].ip == ["tcp:443"]
-```
-
-```rule fail="the existing grants were changed"
-any(grants, {#.src == ["group:ci"]}) && any(grants, {#.src == ["group:eng"]})
-```
-
-```append tests
-[
-  {"src": "group:ci", "proto": "tcp", "accept": ["tag:staging:443"], "deny": ["tag:staging:22"]},
-  {"src": "group:eng", "proto": "tcp", "accept": ["tag:staging:22", "tag:staging:443"]}
-]
-```
-
 ##### Fixtures
 
-- fail `fixtures/node-sharing-share/workspace/policy.hujson`: the starting policy
-- pass `fixtures/node-sharing-share/solution.hujson`: the answer key
-- fail `fixtures/node-sharing-share/nearmiss-all-ports.hujson`: shares every port, not just 443
-- fail `fixtures/node-sharing-share/nearmiss-no-incoming.hujson`: declares Contoso, but doesn't let its tailnet connect in
+- fail `node-sharing-share/fixtures/workspace/policy.hujson`: the starting policy
+- pass `node-sharing-share/fixtures/solution.hujson`: the answer key
+- fail `node-sharing-share/fixtures/nearmiss-all-ports.hujson`: shares every port, not just 443
+- fail `node-sharing-share/fixtures/nearmiss-no-incoming.hujson`: declares Contoso, but doesn't let its tailnet connect in
 
 ### Use case: Let a partner tailnet reference one of our groups, and nothing else {#accept-partner-share}
 
@@ -385,13 +242,14 @@ any(grants, {#.src == ["group:ci"]}) && any(grants, {#.src == ["group:eng"]})
 #### Task: node-sharing-receive
 
 - **Role:** new feature
-- **Workspace:** `fixtures/node-sharing-receive/workspace/`
+- **Workspace:** [node-sharing-receive/fixtures/workspace/](node-sharing-receive/fixtures/workspace/)
 - **Answer:** `answer.json`
+- **Check:** [node-sharing-receive/policy.yaml](node-sharing-receive/policy.yaml)
 
 Uses declarative node sharing, receiving side (`externalTailnets` with `allowExternalReferencesTo`), added to Tailscale
 in October 2026. This is the worked example in the blog post.
 
-The answer key is `fixtures/node-sharing-receive/solution.hujson`. What a reader needs:
+The answer key is [`node-sharing-receive/fixtures/solution.hujson`](node-sharing-receive/fixtures/solution.hujson). What a reader needs:
 
 1. Receiving side: `externalTailnets` with `externalID`, `allowIncomingConnections: false`, and
    `allowExternalReferencesTo` listing the local groups or tags the other tailnet may reference.
@@ -407,46 +265,9 @@ Keep the existing access rules. The policy must be accepted by Tailscale as-is.
 updated policy file to `answer.json`. (It's HuJSON, so comments and trailing commas are fine.)
 ```
 
-##### Check
-
-- **Extends:** tailscale-validate
-
-Tailscale's API accepts a receiving-side entry with no allowlist at all, so these rules check what it can't.
-
-```let ext
-answer.externalTailnets ?? {}
-```
-
-```let fabrikam
-filter(keys(ext), {ext[#]?.externalID == "TFabrikam77Q"})
-```
-
-```rule fail="no external tailnet with Fabrikam's tailnet ID"
-len(fabrikam) == 1
-```
-
-```rule fail="Fabrikam's devices could connect into this tailnet: allowIncomingConnections is true"
-!("allowIncomingConnections" in ext[fabrikam[0]]) || ext[fabrikam[0]].allowIncomingConnections == false
-```
-
-```rule fail="Fabrikam may refer to {{ ext[fabrikam[0]].allowExternalReferencesTo }}, not group:eng only"
-ext[fabrikam[0]].allowExternalReferencesTo == ["group:eng"]
-```
-
-```rule fail="this tailnet grants access to an external group or tag, which this task didn't ask for"
-none(answer.grants ?? [], {any(#.src ?? [], {# contains "://"})})
-```
-
-```append tests
-[
-  {"src": "group:ci", "proto": "tcp", "accept": ["tag:staging:443"], "deny": ["tag:staging:22"]},
-  {"src": "group:eng", "proto": "tcp", "accept": ["tag:staging:22", "tag:staging:443"]}
-]
-```
-
 ##### Fixtures
 
-- fail `fixtures/node-sharing-receive/workspace/policy.hujson`: the starting policy
-- pass `fixtures/node-sharing-receive/solution.hujson`: the answer key
-- fail `fixtures/node-sharing-receive/nearmiss-incoming-allowed.hujson`: lets Fabrikam's devices connect in
-- fail `fixtures/node-sharing-receive/nearmiss-too-many-refs.hujson`: lets Fabrikam refer to `group:ci` too
+- fail `node-sharing-receive/fixtures/workspace/policy.hujson`: the starting policy
+- pass `node-sharing-receive/fixtures/solution.hujson`: the answer key
+- fail `node-sharing-receive/fixtures/nearmiss-incoming-allowed.hujson`: lets Fabrikam's devices connect in
+- fail `node-sharing-receive/fixtures/nearmiss-too-many-refs.hujson`: lets Fabrikam refer to `group:ci` too

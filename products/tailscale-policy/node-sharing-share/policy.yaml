@@ -1,0 +1,30 @@
+format: ttc-study/1
+extends: ../checks/tailscale-validate.yaml
+description: >
+  Tailscale's API has no way to test access from another tailnet's group, so these rules check the
+  sharing itself.
+
+let:
+  ext: answer.externalTailnets ?? {}
+  contoso: filter(keys(ext), {ext[#]?.externalID == "TContoso4cX9"})
+  grants: answer.grants ?? []
+  external: filter(grants, {any(#.src ?? [], {# contains "://"})})
+
+rules:
+  - expect: len(contoso) == 1
+    fail: no external tailnet with Contoso's tailnet ID
+  - expect: ext[contoso[0]].allowIncomingConnections == true
+    fail: "Contoso's tailnet may not connect in: allowIncomingConnections is not true"
+  - expect: len(external) == 1
+    fail: "{{ len(external) }} grants for external sources; expected one"
+  - expect: >-
+      external[0].src == ["group://" + contoso[0] + "/sre"]
+      && external[0].dst == ["tag:web"] && external[0].ip == ["tcp:443"]
+    fail: "the grant for Contoso is {{ external[0] }}, not their sre group to tag:web on TCP 443 only"
+  - expect: any(grants, {#.src == ["group:ci"]}) && any(grants, {#.src == ["group:eng"]})
+    fail: the existing grants were changed
+
+append:
+  tests:
+    - {src: "group:ci", proto: tcp, accept: ["tag:staging:443"], deny: ["tag:staging:22"]}
+    - {src: "group:eng", proto: tcp, accept: ["tag:staging:22", "tag:staging:443"]}

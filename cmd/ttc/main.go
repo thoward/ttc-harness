@@ -117,7 +117,7 @@ func show(args []string) error {
 		for _, u := range cu.UseCases {
 			fmt.Printf("    use case %s: %s\n      outcome: %s\n", u.ID, u.Description, u.Outcome)
 			for _, t := range u.Tasks {
-				fmt.Printf("      task %s [%s]: %d rules, %d fixtures\n", t.ID, t.Role, len(t.Check.Rules), len(t.Fixtures))
+				fmt.Printf("      task %s [%s]: checks %s, %d fixtures\n", t.ID, t.Role, strings.Join(t.CheckFiles, ", "), len(t.Fixtures))
 			}
 		}
 	}
@@ -147,7 +147,7 @@ func testChecks(args []string) error {
 	}
 	bad, total := 0, 0
 	for _, t := range tasks {
-		if err := t.Check.Preflight(); err != nil {
+		if err := t.Preflight(); err != nil {
 			return fmt.Errorf("%s: %w", t.ID, err)
 		}
 		if len(t.Fixtures) == 0 {
@@ -157,7 +157,7 @@ func testChecks(args []string) error {
 		}
 		for _, f := range t.Fixtures {
 			total++
-			res, err := t.Check.Grade(p.Path(f.File))
+			res, err := t.Grade(p.Path(f.File))
 			if err != nil {
 				return fmt.Errorf("%s %s: %w", t.ID, f.File, err)
 			}
@@ -192,10 +192,10 @@ func checkOne(args []string) error {
 	if err != nil {
 		return err
 	}
-	if err := t.Check.Preflight(); err != nil {
+	if err := t.Preflight(); err != nil {
 		return err
 	}
-	res, err := t.Check.Grade(c.fs.Arg(0))
+	res, err := t.Grade(c.fs.Arg(0))
 	if err != nil {
 		return err
 	}

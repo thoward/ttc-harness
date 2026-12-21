@@ -76,7 +76,9 @@ type Result struct {
 	CheckMessage string `json:"check_message"`
 	TTCTokens    int    `json:"ttc_tokens"`
 	ILF          int    `json:"ilf"`
-	Effort       Effort `json:"effort"`
+	// The most questions the runner answers in a run; questions past it still count toward ILF.
+	MaxHelpRounds int    `json:"max_help_rounds"`
+	Effort        Effort `json:"effort"`
 
 	Answer             *string `json:"answer"`
 	QA                 []QA    `json:"qa"`
@@ -111,7 +113,7 @@ func Preflight(p *product.Product, t *product.Task, docset string) error {
 	if _, err := p.DocsetDir(docset); err != nil {
 		return err
 	}
-	return t.Check.Preflight()
+	return t.Preflight()
 }
 
 func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, docset string) (*Result, error) {
@@ -119,7 +121,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	if err != nil {
 		return nil, err
 	}
-	if err := t.Check.Preflight(); err != nil {
+	if err := t.Preflight(); err != nil {
 		return nil, err
 	}
 	logf := func(string, ...any) {}
@@ -150,7 +152,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	r := &Result{RunID: runID, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
 		Task: t.ID, Role: t.Role, Docset: docset, Backend: cfg.Backend.Name(),
 		ReaderModel: cfg.ReaderModel, ProctorModel: cfg.ProctorModel,
-		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}}
+		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds}
 	proctorPrompt := p.ProctorPrompt(t)
 	if strings.TrimSpace(proctorPrompt) == "" {
 		proctorPrompt = FallbackProctorPrompt
@@ -232,7 +234,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	if raw, err := os.ReadFile(answerPath); err == nil {
 		s := string(raw)
 		r.Answer = &s
-		res, err := t.Check.Grade(answerPath)
+		res, err := t.Grade(answerPath)
 		if err != nil {
 			return nil, fmt.Errorf("check: %w", err)
 		}

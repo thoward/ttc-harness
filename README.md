@@ -37,45 +37,33 @@ Hold the reader, task and proctor fixed and change only the docset, and any chan
 TTC or ILF comes from the docs. Change the reader, its tools or the product instead, and the same
 harness measures those.
 
-## The study document: `product.md`
+## The study format
 
-Each product has one `product.md`, the single source of truth for its study. It's a literate
-Markdown document: prose for people, with headings, labelled bullets and labelled code blocks that
-`ttc` reads. The hierarchy is the 2018 chain:
+A study is written to the **TTC Study Format** ([SPEC.md](SPEC.md)), a normative standard: what
+each file must contain, what a processor must reject, and what a run must do. In brief:
 
-````markdown
-# Product: <name>
-## Docsets                     - **<name>**: <description>
-## Proctor                     ```prompt   (the proctor's system prompt)
-## Check base: <name>          a shared check that tasks can extend
-## Customer: <name> {#id}
-### Use case: <name> {#id}     - **Outcome:** <what this use case produces>
-#### Task: <id>                - **Role:**  - **Workspace:**  - **Answer:**
-                               ```prompt   (exactly what the reader gets as task.md)
-##### Check                    - **Extends:**  - **Parse:**  - **Pass message:**
-                               ```let <name>  ```rule fail="<message>"  ```append <key>
-                               ```http  ```exec
-##### Fixtures                 - pass|fail `<path>`: <why>
-````
+- **`product.md`** is the study, as a Markdown document people read top to bottom. Its structure is
+  the 2018 chain: `# Product:` → `## Customer:` → `### Use case:` (with its **Outcome:**) →
+  `#### Task:`. Each task carries the exact prompt the reader receives, in a `prompt` code block,
+  and links to its check. Heading levels are fixed, the few fields (`- **Outcome:** ...`) come from
+  a closed list, and everything else is prose that `ttc` ignores. That leaves room to make the
+  study's argument (why each task exists, what its answer key is) without making the format guess.
+- **Check files** are YAML, one or more per task, in the task's own directory
+  (`<task-id>/<check>.yaml`). A check parses the answer (`json`, `hujson` or `text`), evaluates
+  `let` and `rules` expressions against it (in [expr](https://expr-lang.org/)), appends hidden data
+  (tests the reader never sees, for example), and can send the result to a live validator over
+  HTTP. A check can `extend` a shared one. For anything that can't express, `exec` runs a command
+  of your own. Checks need no runtime.
+- **Fixtures** prove the checks work: the starting point and plausible wrong answers must fail, and
+  the answer key must pass. They live in `<task-id>/fixtures/`, and `product.md` lists each with
+  its expected verdict. `ttc test-checks` grades every one. A check that passes everything
+  measures nothing.
+- **Docsets** are plain directories, `docsets/<name>/`, named for the date their docs were fetched.
+  `ttc` doesn't care how one was made. An empty directory is a valid docset: the reader gets no
+  docs, which measures what it already knows.
 
-Everything else (other headings, paragraphs, unlabelled code blocks) is prose that `ttc` ignores.
-The full format is documented in [`internal/product/parse.go`](internal/product/parse.go), and
-[`products/tailscale-policy/product.md`](products/tailscale-policy/product.md) is a complete
-example. `ttc show --product <id>` prints what it parsed.
-
-**Checks** need no runtime. A check parses the answer (`json`, `hujson` or `text`), evaluates
-`let` and `rule` expressions against it (in [expr](https://expr-lang.org/)), appends hidden data
-(tests the reader never sees, for example), and can send the result to a live validator over HTTP,
-judging the response with another expression. For anything that can't express, an `exec` check runs
-a command of your own: exit code 0 passes, 1 fails.
-
-**Fixtures** are the files that prove a check works: the starting point and plausible wrong answers
-must fail, and the answer key must pass. `ttc test-checks` grades every fixture and fails if any
-check misjudges one. A check that passes everything measures nothing.
-
-**Docsets** are directories under `products/<id>/docsets/<name>/`. `ttc` doesn't care how one was
-made: mirrored from a live site, edited, written by hand. An empty directory is a valid docset: the
-reader gets no docs, which measures what it already knows.
+[`products/tailscale-policy/`](products/tailscale-policy/) is a complete example, and SPEC.md
+ends with a minimal one. `ttc show --product <id>` validates a study and prints what it parsed.
 
 ## Commands
 
@@ -131,15 +119,18 @@ comparable with current results: see the limitations below.
 ## Layout
 
 ```
+SPEC.md                  the TTC Study Format, version 1
 cmd/ttc/                 the command
 internal/agent/          the reader/proctor interface, and the claude -p backend
-internal/check/          checks: parse, let, rules, append, http, exec
+internal/check/          check files: load, extends, grading
 internal/hujson/         JSON with comments and trailing commas
-internal/product/        product.md: the format and its parser
-internal/study/          a run, a batch, the summary tables; prompts/ holds the reader's prompt
+internal/product/        product.md: parser and validation
+internal/study/          a run, a batch, the summary tables; prompts/ holds the reader's instructions
 products/<id>/
-  product.md             the study: customers, use cases, outcomes, tasks, checks, fixtures
-  fixtures/<task>/       workspace/ (what the reader starts from), solution, near misses
+  product.md             the study: customers, use cases, outcomes, tasks, prompts, fixture lists
+  <task-id>/<check>.yaml the task's checks
+  <task-id>/fixtures/    workspace/ (what the reader starts from), answer key, near misses
+  checks/                shared checks that task checks extend
   docsets/<name>/        the docs a run gives the reader (third-party docs aren't committed)
   tools/                 the product's own tools for making docsets, if any
 results/<id>/            one JSON file per run

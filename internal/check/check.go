@@ -1,4 +1,4 @@
-// Package check grades a reader's answer against a task's check, as declared in product.md.
+// Package check grades a reader's answer against a check file (see SPEC.md, "Check files").
 //
 // A check runs these stages in order, stopping at the first failure:
 //
@@ -9,15 +9,12 @@
 //     for example), so the reader never sees them.
 //  5. http:   send the answer to a live validator, and judge its response with an expression.
 //
-// Or, for anything the built-ins can't express, exec runs a command (from the product directory)
-// with the answer's path as its last argument: exit code 0 passes, 1 fails, anything else is an
-// error, and the first line of output is the message.
+// Or, for anything the built-ins can't express, exec runs a command (from the check file's
+// directory) with the answer's path as its last argument: exit code 0 passes, 1 fails, anything
+// else is an error, and the first line of output is the message.
 //
 // Expressions use github.com/expr-lang/expr. The parsed answer is `answer`; an http pass
 // expression also sees `status` (int), `body` (parsed JSON, or nil) and `text` (raw body).
-//
-// A task's check can name a shared base check in `extends`: the base's let, rules and append come
-// first and the task's are added to them; the task's http, exec and parse replace the base's.
 package check
 
 import (
@@ -39,34 +36,35 @@ import (
 )
 
 type Let struct {
-	Name string `json:"name"`
-	Expr string `json:"expr"`
+	Name string
+	Expr string
 }
 
 type Rule struct {
-	Expect string `json:"expect"`
-	Fail   string `json:"fail"` // may contain {{ expr }} placeholders
+	Expect string `yaml:"expect"`
+	Fail   string `yaml:"fail"` // may contain {{ expr }} placeholders
 }
 
 type HTTP struct {
-	Method  string            `json:"method"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers"` // values may use ${ENV_VAR}
-	Pass    string            `json:"pass"`
-	Fail    string            `json:"fail"`
+	Method  string            `yaml:"method"`
+	URL     string            `yaml:"url"`
+	Headers map[string]string `yaml:"headers"` // values may use ${ENV_VAR}
+	Pass    string            `yaml:"pass"`
+	Fail    string            `yaml:"fail"`
 }
 
 type Spec struct {
-	Extends     string           `json:"extends"`
-	Parse       string           `json:"parse"`
-	Let         []Let            `json:"let"`
-	Rules       []Rule           `json:"rules"`
-	Append      map[string][]any `json:"append"`
-	HTTP        *HTTP            `json:"http"`
-	Exec        []string         `json:"exec"`
-	PassMessage string           `json:"pass_message"`
-
-	Dir string `json:"-"` // where exec runs
+	Name        string // the check file's name without .yaml
+	Path        string // the check file
+	Description string
+	Parse       string
+	Let         []Let
+	Rules       []Rule
+	Append      map[string][]any
+	HTTP        *HTTP
+	Exec        []string
+	PassMessage string
+	Dir         string // where exec runs: the check file's directory
 }
 
 type Result struct {
@@ -74,11 +72,11 @@ type Result struct {
 	Message string `json:"message"`
 }
 
-// Merge returns the task check s layered on top of base (see the package comment).
-func (s Spec) Merge(base Spec) Spec {
+// merge returns s layered on top of base: base's let, rules and append come first; s's parse,
+// http, exec and pass message replace base's when s sets them.
+func (s Spec) merge(base Spec) Spec {
 	m := base
-	m.Extends = ""
-	m.Dir = s.Dir
+	m.Name, m.Path, m.Description, m.Dir = s.Name, s.Path, s.Description, s.Dir
 	if s.Parse != "" {
 		m.Parse = s.Parse
 	}
@@ -103,18 +101,47 @@ func (s Spec) Merge(base Spec) Spec {
 	return m
 }
 
-// Validate compiles every expression, so a typo fails before any run is spent.
-func (s Spec) Validate() error {
+// validate compiles every expression, so a typo fails before any run is spent.
+func (s Spec) validate() error {
 	if len(s.Exec) > 0 {
+		if len(s.Rules) > 0 || len(s.Let) > 0 || s.HTTP != nil || len(s.Append) > 0 {
+			return errors.New("exec can't be combined with let, rules, append or http")
+		}
 		return nil
 	}
 	switch s.Parse {
-	case "", "json", "hujson", "text":
+	case "json", "hujson", "text":
 	default:
-		return fmt.Errorf("unknown parse mode %q", s.Parse)
+		return fmt.Errorf("parse must be json, hujson or text, not %q", s.Parse)
 	}
 	if len(s.Rules) == 0 && s.HTTP == nil {
-		return errors.New("the check has no rules, no http validator and no exec: it would pass anything")
+		return errors.New("the check has no rules, no http and no exec: it would pass anything")
+	}
+	var errs []string
+	compile := func(where, code string) {
+		if _, err := expr.Compile(code, expr.AllowUndefinedVariables()); err != nil {
+			errs = append(errs, fmt.Sprintf("%s: %v", where, err))
+		}
+	}
+	for _, l := range s.Let {
+		compile("let "+l.Name, l.Expr)
+	}
+	for i, r := range s.Rules {
+		if strings.TrimSpace(r.Expect) == "" || strings.TrimSpace(r.Fail) == "" {
+			errs = append(errs, fmt.Sprintf("rule %d needs both expect and fail", i+1))
+			continue
+		}
+		compile(fmt.Sprintf("rule %d", i+1), r.Expect)
+	}
+	if s.HTTP != nil {
+		if s.HTTP.URL == "" || s.HTTP.Pass == "" {
+			errs = append(errs, "http needs a url and a pass expression")
+		} else {
+			compile("http pass", s.HTTP.Pass)
+		}
+	}
+	if len(errs) > 0 {
+		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
 }
@@ -298,9 +325,6 @@ func interpolate(msg string, env map[string]any) string {
 		v, err := eval(strings.TrimSpace(m[2:len(m)-2]), env)
 		if err != nil {
 			return "(" + err.Error() + ")"
-		}
-		if s, ok := v.(string); ok {
-			return s
 		}
 		b, _ := json.Marshal(v)
 		return string(b)

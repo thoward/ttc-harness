@@ -1,7 +1,7 @@
-// Package product loads a product.md: the single source of truth for a study, written as a
-// literate Markdown document (see parse.go for the format). It declares the whole chain from the
-// 2018 method, product -> customers -> use cases (each with its outcome) -> tasks -> checks, plus
-// each task's fixtures and the docsets the study runs against.
+// Package product loads a product: its product.md, the single source of truth for a study, and
+// the check files it links to. The format is defined in SPEC.md. product.md declares the chain
+// from the 2018 method, product -> customers -> use cases (each with its outcome) -> tasks, and
+// each task links to its checks and lists the fixtures that prove those checks work.
 package product
 
 import (
@@ -15,16 +15,16 @@ import (
 	"github.com/thoward/ttc-harness/internal/check"
 )
 
-type Product struct {
-	ID          string
-	Name        string
-	Description string
-	Docsets     []Docset
-	Proctor     string // the proctor's system prompt, for every task
-	CheckBases  map[string]check.Spec
-	Customers   []Customer
+// Format is the format every product document declares (SPEC.md).
+const Format = "ttc-study/1"
 
-	Dir string
+type Product struct {
+	ID        string // the product directory's name
+	Name      string
+	Docsets   []Docset
+	Proctor   string // the proctor's system prompt, for every task
+	Customers []Customer
+	Dir       string
 }
 
 type Docset struct {
@@ -33,10 +33,9 @@ type Docset struct {
 }
 
 type Customer struct {
-	ID          string
-	Name        string
-	Description string
-	UseCases    []UseCase
+	ID       string
+	Name     string
+	UseCases []UseCase
 }
 
 type UseCase struct {
@@ -47,23 +46,22 @@ type UseCase struct {
 }
 
 type Task struct {
-	ID        string
-	Role      string // free text, e.g. "new feature" or "control"; used to group results
-	Summary   string
-	Prompt    string    // what the reader sees, as task.md
-	Workspace string // directory of files the reader starts with
-	Answer    string    // the file the reader writes its answer to
-	Proctor   string   // overrides the product's proctor prompt
-	Check     check.Spec
-	Fixtures  []Fixture
-	Notes     string // the answer key; never shown to the reader or proctor
+	ID         string
+	Role       string // e.g. "new feature" or "control"; results are grouped by it
+	Prompt     string // exactly what the reader gets, as task.md
+	Workspace  string // directory of files the reader starts with, relative to the product
+	Answer     string // the file the reader writes its answer to
+	Proctor    string // overrides the product's proctor prompt
+	CheckFiles []string
+	Checks     []*check.Spec
+	Fixtures   []Fixture
 
 	Customer *Customer
 	UseCase  *UseCase
 }
 
-// Fixture is a file the task's check must grade a known way: the starting point and near misses
-// must fail, and the solution must pass. A check that passes everything measures nothing.
+// Fixture is a file the task's checks must judge a known way: the starting point and near misses
+// must fail, and the answer key must pass. A check that passes everything measures nothing.
 type Fixture struct {
 	File   string
 	Expect string // pass or fail
@@ -72,8 +70,7 @@ type Fixture struct {
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// Load reads and validates products/<id>/product.md under root. The product's id is its
-// directory's name.
+// Load reads and validates <root>/products/<id>/: its product.md and every check file it links to.
 func Load(root, id string) (*Product, error) {
 	path := filepath.Join(root, "products", id, "product.md")
 	raw, err := os.ReadFile(path)
@@ -95,6 +92,18 @@ func Load(root, id string) (*Product, error) {
 func (p *Product) resolve() error {
 	var errs []string
 	fail := func(format string, a ...any) { errs = append(errs, fmt.Sprintf(format, a...)) }
+	if len(p.Customers) == 0 {
+		fail("the product has no customers")
+	}
+	// inTaskDir: a task's own files live in its directory, <task-id>/, next to product.md.
+	inTaskDir := func(t *Task, what, rel string) bool {
+		clean := filepath.ToSlash(filepath.Clean(rel))
+		if !strings.HasPrefix(clean, t.ID+"/") {
+			fail("task %q: %s %s must be inside %s/", t.ID, what, rel, t.ID)
+			return false
+		}
+		return true
+	}
 	seen := map[string]bool{}
 	for ci := range p.Customers {
 		c := &p.Customers[ci]
@@ -104,7 +113,7 @@ func (p *Product) resolve() error {
 		for ui := range c.UseCases {
 			u := &c.UseCases[ui]
 			if u.Outcome == "" {
-				fail("use case %q has no outcome", u.ID)
+				fail("use case %q has no Outcome", u.ID)
 			}
 			if len(u.Tasks) == 0 {
 				fail("use case %q has no tasks", u.ID)
@@ -112,49 +121,43 @@ func (p *Product) resolve() error {
 			for ti := range u.Tasks {
 				t := &u.Tasks[ti]
 				t.Customer, t.UseCase = c, u
-				switch {
-				case !idPattern.MatchString(t.ID):
-					fail("task id %q: use lowercase letters, digits and dashes", t.ID)
-				case seen[t.ID]:
+				if seen[t.ID] {
 					fail("task id %q is used twice", t.ID)
 				}
 				seen[t.ID] = true
 				if strings.TrimSpace(t.Prompt) == "" {
-					fail("task %q has no prompt", t.ID)
+					fail("task %q has no prompt block", t.ID)
 				}
 				if t.Answer == "" {
-					fail("task %q doesn't say which file the answer goes in", t.ID)
+					fail("task %q has no Answer field", t.ID)
 				}
-				if t.Workspace != "" {
+				if t.Workspace != "" && inTaskDir(t, "workspace", t.Workspace) {
 					if st, err := os.Stat(p.Path(t.Workspace)); err != nil || !st.IsDir() {
 						fail("task %q: workspace %s is not a directory", t.ID, t.Workspace)
 					}
 				}
-				if t.Check.Extends != "" {
-					base, ok := p.CheckBases[t.Check.Extends]
-					if !ok {
-						fail("task %q extends unknown check base %q", t.ID, t.Check.Extends)
-					}
-					t.Check = t.Check.Merge(base)
+				if len(t.CheckFiles) == 0 {
+					fail("task %q has no Check field", t.ID)
 				}
-				t.Check.Dir = p.Dir
-				if err := t.Check.Validate(); err != nil {
-					fail("task %q: %v", t.ID, err)
+				for _, cf := range t.CheckFiles {
+					if !inTaskDir(t, "check", cf) {
+						continue
+					}
+					spec, err := check.Load(p.Path(cf), p.Dir)
+					if err != nil {
+						fail("task %q: %v", t.ID, err)
+						continue
+					}
+					t.Checks = append(t.Checks, spec)
 				}
 				for _, f := range t.Fixtures {
-					if f.Expect != "pass" && f.Expect != "fail" {
-						fail("task %q: fixture %s must expect pass or fail", t.ID, f.File)
-					}
-					if _, err := os.Stat(p.Path(f.File)); err != nil {
-						fail("task %q: fixture %s doesn't exist", t.ID, f.File)
+					if inTaskDir(t, "fixture", f.File) {
+						if _, err := os.Stat(p.Path(f.File)); err != nil {
+							fail("task %q: fixture %s doesn't exist", t.ID, f.File)
+						}
 					}
 				}
 			}
-		}
-	}
-	for _, d := range p.Docsets {
-		if !idPattern.MatchString(d.Name) {
-			fail("docset name %q: use lowercase letters, digits and dashes", d.Name)
 		}
 	}
 	if len(errs) > 0 {
@@ -166,7 +169,7 @@ func (p *Product) resolve() error {
 // Path resolves a path relative to the product's directory.
 func (p *Product) Path(rel string) string { return filepath.Join(p.Dir, rel) }
 
-// Tasks lists every task in declaration order.
+// Tasks lists every task in document order.
 func (p *Product) Tasks() []*Task {
 	var out []*Task
 	for ci := range p.Customers {
@@ -189,8 +192,8 @@ func (p *Product) Task(id string) (*Task, error) {
 }
 
 // DocsetDir is where a docset's files live: products/<id>/docsets/<name>/. A docset is just a
-// directory of documentation; how it was made (mirrored, edited, written by hand) is outside the
-// harness. An empty directory is a valid docset: the reader gets no docs at all.
+// directory of documentation; how it was made is outside the harness. An empty directory is a
+// valid docset: the reader gets no docs at all.
 func (p *Product) DocsetDir(name string) (string, error) {
 	declared := false
 	for _, d := range p.Docsets {
@@ -211,4 +214,35 @@ func (p *Product) ProctorPrompt(t *Task) string {
 		return t.Proctor
 	}
 	return p.Proctor
+}
+
+// Preflight reports anything that would make every grading of this task fail regardless of the
+// answer, such as a missing environment variable.
+func (t *Task) Preflight() error {
+	for _, c := range t.Checks {
+		if err := c.Preflight(); err != nil {
+			return fmt.Errorf("check %s: %w", c.Name, err)
+		}
+	}
+	return nil
+}
+
+// Grade runs the task's checks in order. The answer passes only if every check passes; the first
+// failure is the verdict.
+func (t *Task) Grade(answerPath string) (check.Result, error) {
+	var last check.Result
+	for _, c := range t.Checks {
+		res, err := c.Grade(answerPath)
+		if err != nil {
+			return res, fmt.Errorf("check %s: %w", c.Name, err)
+		}
+		if !res.Passed {
+			if len(t.Checks) > 1 {
+				res.Message = c.Name + ": " + res.Message
+			}
+			return res, nil
+		}
+		last = res
+	}
+	return last, nil
 }

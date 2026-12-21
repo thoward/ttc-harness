@@ -1,0 +1,21 @@
+{
+  // Northwind's tailnet policy file.
+  "groups": {
+    "group:eng":         ["alice@example.com", "bob@example.com"],
+    "group:ci":          ["ci-bot@example.com"],
+    "group:ops":         ["olga@example.com"],
+    "group:finance":     ["fran@example.com"],
+    "group:contractors": ["carl@example.com"],
+    "group:staff":       ["alice@example.com", "fran@example.com", "olga@example.com"],
+  },
+  "tagOwners": {
+    "tag:staging": ["group:eng"],
+    "tag:web":     ["group:eng"],
+    "tag:k8s":     ["group:eng"],
+    "tag:db":      ["group:ops"],
+    "tag:ledger":  ["group:finance"],
+  },
+  "grants": [{"src": ["group:eng"], "dst": ["tag:web"], "ip": ["tcp:22", "tcp:443"]}],
+  "ssh": [{"action": "accept", "src": ["group:eng"], "dst": ["tag:web"], "users": ["ubuntu", "root"]}],
+  "sshTests": [{"src": "group:eng", "dst": ["tag:web"], "accept": ["ubuntu"]}],
+}
