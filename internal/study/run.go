@@ -94,7 +94,7 @@ type Result struct {
 	MaxHelpRounds int    `json:"max_help_rounds"`
 	Effort        Effort `json:"effort"`
 
-	// Changes are the files the participant added, modified or deleted, relative to its input, with
+	// Changes are the files the participant added, modified or deleted, relative to its fixtures, with
 	// their final contents; Checks is what each check found, in order, up to the verdict.
 	Changes                 []FileChange   `json:"changes"`
 	Checks                  []check.Record `json:"checks"`
@@ -146,7 +146,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		logf = func(f string, a ...any) { fmt.Fprintf(cfg.Log, "[%s] "+f+"\n", append([]any{runID}, a...)...) }
 	}
 
-	// The sandbox is outside the repo, so the participant can't reach the answer keys or fixtures.
+	// The sandbox is outside the repo, so the participant can't reach the checks.
 	sandbox, err := os.MkdirTemp("", "ttc-"+runID+"-")
 	if err != nil {
 		return nil, err
@@ -159,8 +159,8 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	if err := os.WriteFile(filepath.Join(sandbox, "task.md"), []byte(t.Prompt), 0o644); err != nil {
 		return nil, err
 	}
-	if t.Input != "" {
-		if err := copyTree(p.Path(t.Input), sandbox); err != nil {
+	if t.Fixtures != "" {
+		if err := copyTree(p.Path(t.Fixtures), sandbox); err != nil {
 			return nil, err
 		}
 	}
@@ -246,7 +246,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
-	start0 := p.InputDir(t)
+	start0 := p.FixturesDir(t)
 	changes, err := check.Diff(start0, sandbox)
 	if err != nil {
 		return nil, err
@@ -360,8 +360,8 @@ func treeHash(dir string) string {
 
 func hashTask(p *product.Product, t *product.Task) string {
 	ws := ""
-	if t.Input != "" {
-		ws = treeHash(p.Path(t.Input))
+	if t.Fixtures != "" {
+		ws = treeHash(p.Path(t.Fixtures))
 	}
 	return sha(t.Prompt + "\x00" + ws)
 }

@@ -25,7 +25,7 @@ in a sandbox: a fresh temporary directory outside this
 repo holding the task, the files it starts from, and one **docset**, with tools to read, search and
 write files there and nothing else: no shell, no web, no source code. When the docs don't answer
 something, it asks a **proctor**, which plays the expert a real user would ask: it has its own
-knowledge and the open web, but never sees the answer key. When it's done, it says so; if it can't
+knowledge and the open web, but never sees the checks. When it's done, it says so; if it can't
 do the task, it says why. The task's **checks** then examine what it left behind: not "does it look
 right," but "does it do what was asked."
 
@@ -54,21 +54,18 @@ each file must contain, what a processor must reject, and what a run must do. In
   `#### Task:`. Each task carries the exact prompt the participant receives, in a `prompt` code block,
   and links to its checks. Heading levels are fixed, the few fields (`- **Outcome:** ...`) come from
   a closed list, and everything else is prose that `ttc` ignores. That leaves room to make the
-  study's argument (why each task exists, what its answer key is) without making the format guess.
+  study's argument (why each task exists, what a right answer looks like) without making the format guess.
 - **`<task-id>/checks.yaml`** is the task's *then*, in the sense of a behavior-driven test: given
-  its input fixtures and a docset, when the participant does the task, then these checks hold. It's an
+  its fixtures and a docset, when the participant does the task, then these checks hold. It's an
   ordered list. Each check can do one thing and name the result: `read` a file, take the final
-  `message`, `diff` against the input, bind a `value` (hidden tests, say), compute a `let` expression,
+  `message`, `diff` against the starting state, bind a `value` (hidden tests, say), compute a `let` expression,
   call an `http` endpoint, `exec` a command, or use a plugin. Any check can carry expectations,
   [expr](https://expr-lang.org/) expressions that must hold, each with the message to report if one
   doesn't. Shared checks live in `checks/` and are spliced in with `include`. Checks need no runtime.
 - **Plugins** add actions: any executable, declared in `plugins/<name>/plugin.yaml`, that reads one
   JSON request and writes one JSON result. A check uses one like a built-in (`uses: <name>`).
-- **Fixtures** are the fixed assets a task uses. **Input fixtures** (`<task-id>/fixtures/input/`)
-  set up the starting state. **Output fixtures** (`<task-id>/fixtures/output/<name>/`) are ending
-  states with the outcome the checks must give them: the answer key `competent`, plausible mistakes
-  `wrong`, the unchanged input `no-answer`. `product.md` lists them, and `ttc test-checks`
-  evaluates every one. Checks that pass everything measure nothing.
+- **Fixtures** (`<task-id>/fixtures/`) are the files the participant starts with. To try a task's
+  checks on any directory, as if it were what a participant left behind, run `ttc check`.
 - **Docsets** are plain directories, `docsets/<name>/`, named for the date their docs were fetched.
   `ttc` doesn't care how one was made. An empty directory is a valid docset: the participant gets no
   docs, which measures what it already knows.
@@ -82,8 +79,7 @@ ends with a minimal one. `ttc show --product <id>` validates a study and prints 
 go build -o ttc ./cmd/ttc     # or: go install github.com/thoward/ttc-harness/cmd/ttc@latest
 
 ttc show        --product tailscale-policy
-ttc test-checks --product tailscale-policy
-ttc check       --product tailscale-policy --task node-sharing-receive path/to/end-state/
+ttc check       --product tailscale-policy --task node-sharing-receive path/to/a/directory/
 ttc run         --product tailscale-policy --task node-sharing-receive --docset 2026-12-16
 ttc run         --product tailscale-policy --task all --docset 2026-12-16,2026-12-16-ablated,none --reps 3
 ttc summarize   results/tailscale-policy --runs node-sharing-receive
@@ -113,8 +109,8 @@ never changes a tailnet's policy):
 go run ./products/tailscale-policy/tools/mirror                        # docsets/<today>; ~6 minutes
 go run ./products/tailscale-policy/tools/ablate --docset <that date>   # fails loudly if the docs changed under its edits
 
-# 2. Prove the checks work
-ttc test-checks --product tailscale-policy
+# 2. Check the study parses
+ttc show --product tailscale-policy
 
 # 3. Run the study: 5 tasks x 3 docsets x 3 repetitions
 ttc run --product tailscale-policy --task all --docset <date>,<date>-ablated,none --reps 3
@@ -139,10 +135,9 @@ internal/hujson/         JSON with comments and trailing commas
 internal/product/        product.md: parser and validation
 internal/study/          a run, a batch, the summary tables; prompts/ holds the participant's instructions
 products/<id>/
-  product.md             the study: customers, use cases, outcomes, tasks, prompts, output fixture lists
+  product.md             the study: customers, use cases, outcomes, tasks, prompts
   <task-id>/checks.yaml  the task's checks
-  <task-id>/fixtures/input/   input fixtures: what the participant starts from
-  <task-id>/fixtures/output/  output fixtures: ending states with known outcomes (answer key, near misses)
+  <task-id>/fixtures/    what the participant starts from
   checks/                shared checks that task checks include
   plugins/<name>/        plugins: plugin.yaml and the program
   docsets/<name>/        the docs a run gives the participant (third-party docs aren't committed)
@@ -167,7 +162,7 @@ results/<id>/            one JSON file per run
   training cutoff, and why the `none` docset exists.
 - **A check is only as good as what it can see.** Tailscale's validate API can't see everything a
   task requires (which groups another tailnet may reference, say), so those checks add their own
-  expectations, and the output fixtures test those too.
+  expectations.
 - **Participants have files, not a product.** A participant can read and write files, so a task's
   outcome has to show up in files or in its final message. Tasks whose outcome is a change to a
   running system need an environment for the participant to work in; the plugin protocol reserves

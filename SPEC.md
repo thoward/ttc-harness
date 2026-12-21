@@ -21,7 +21,8 @@ A study has three kinds of file:
   product, its customers, their use cases and outcomes, and the tasks that test those outcomes,
   including the exact prompt each task gives the participant;
 - **checks files** (YAML): for each task, what must be true once the participant is done;
-- **fixtures**, **docsets** and **plugins**: plain files and directories that those refer to.
+- **fixtures** (the files a task starts with), **docsets** and **plugins**: plain files and
+  directories that those refer to.
 
 A task reads like a behavior-driven test. *Given* a starting state and a docset, *when* the
 participant does the task, *then* its checks hold. The product document states the given and the
@@ -59,14 +60,13 @@ directory.
 **Task**: a concrete exercise, given to a participant, whose ending state shows whether the outcome happened.
 **Participant**: the person or agent doing the task.
 **Proctor**: the expert the participant may ask for help. Each question is one ILF.
-**Starting state**: what the participant begins with: the task, its input fixtures and a docset.
+**Starting state**: what the participant begins with: the task, its fixtures and a docset.
 **Ending state**: what a run leaves behind: the participant's working directory, and its final
 message. The participant may have added, changed or removed anything in it.
 **Check**: one entry in a task's checks file: an optional action that examines the ending state
 (or the results of earlier checks) and names its result, and optional expectations about it.
 Checks compare the ending state, the actual, with what it should be, the expected.
-**Fixture**: a fixed asset a test uses. **Input fixtures** set up the starting state. **Output
-fixtures** are ending states with known outcomes, used to test a task's checks.
+**Fixtures**: the files a task's starting state is set up from.
 **Plugin**: an external program that provides an action.
 **Docset**: a directory of documentation, the only documentation a participant is given in a run.
 **Run**: one participant doing one task with one docset.
@@ -80,8 +80,7 @@ contains:
 |---|---|---|
 | `product.md` | REQUIRED | the product document (section 5) |
 | `<task-id>/checks.yaml` | REQUIRED, one per task | the task's checks file (section 6) |
-| `<task-id>/fixtures/input/` | OPTIONAL | the task's input fixtures: the files the participant starts with |
-| `<task-id>/fixtures/output/<name>/` | RECOMMENDED | the task's output fixtures, one directory each (section 8) |
+| `<task-id>/fixtures/` | OPTIONAL | the task's fixtures: the files the participant starts with (section 8) |
 | `checks/` | OPTIONAL | checks files that task checks files include |
 | `plugins/<name>/` | OPTIONAL | plugins (section 7) |
 | `docsets/<name>/` | REQUIRED, one per declared docset | the docset's files (section 9) |
@@ -97,8 +96,8 @@ include checks files anywhere in the product directory.
 
 A product document is CommonMark. Its headings MUST be ATX headings (`#` to `######`); setext
 headings (underlined with `=` or `-`) MUST NOT be used. Processors read four kinds of element:
-**structural headings** (5.2), **fields** (5.3), **prompt blocks** (5.4) and **output fixture lists**
-(5.5). Everything else is **prose** (5.6).
+**structural headings** (5.2), **fields** (5.3) and **prompt blocks** (5.4). Everything else is
+**prose** (5.5).
 
 A section is a heading and everything after it up to the next heading of the same or a higher
 level (fewer `#`), as in ordinary Markdown.
@@ -118,11 +117,10 @@ structural heading intervenes. Prose headings may intervene.
 | `Customer: <name>` | 2 | Product | one or more |
 | `Use case: <name>` | 3 | Customer | one or more per customer |
 | `Task: <task-id>` | 4 | Use case | one or more per use case |
-| `Output fixtures` | 5 | Task | at most one per task |
 | `Proctor` | 5 | Task | at most one per task |
 
 The labels (`Product:`, `Docset:`, `Customer:`, `Use case:`, `Task:`) and the bare titles
-(`Docsets`, `Proctor`, `Output fixtures`) are case-sensitive and reserved: a heading using one in any
+(`Docsets`, `Proctor`) are case-sensitive and reserved: a heading using one in any
 other position MUST be rejected.
 
 - A docset's `<name>` MUST be an identifier, unique within the product. Naming a docset for the
@@ -156,7 +154,7 @@ with a name not listed for its section, MUST be rejected. This reserves the form
 | Product | `Format` | REQUIRED | `ttc-study/1` |
 | Use case | `Outcome` | REQUIRED | prose: the outcome |
 | Task | `Checks` | REQUIRED | the path to the task's checks file, as a Markdown link (`[text](path)`) or a code span |
-| Task | `Input` | OPTIONAL | a path (link or code span) to the task's input fixtures: a directory of files the participant starts with |
+| Task | `Fixtures` | OPTIONAL | a path (link or code span) to the task's fixtures: a directory of files the participant starts with |
 | Task | `Role` | OPTIONAL | a short label, such as `new feature` or `control`, by which results are grouped |
 
 A task has no field for its answer. What the participant should produce, and where, is part of the
@@ -181,27 +179,14 @@ rejected. Code blocks with any other info string, or none, are prose.
 A task's prompt SHOULD NOT reveal anything about the study: not the task's identifier, its role,
 the docset, or that a study is taking place. The participant must meet exactly what a real user would.
 
-### 5.5 Output fixture lists
-
-Every list item directly in an `Output fixtures` section MUST have this form:
-
-```markdown
-- competent `<path>/`: <why>
-- wrong `<path>/`: <why>
-- no-answer `<path>/`: <why>
-```
-
-The first word is the outcome the task's checks must reach for that ending state (section 8). The
-path is a directory. The `<why>` is prose, and SHOULD say what makes the ending state right or
-wrong. The input fixtures MAY be listed too, as an ending state in which nothing changed.
-
-### 5.6 Prose
+### 5.5 Prose
 
 Any other heading, paragraph, list item, table, block quote, link or code block is prose. Prose
 has no effect on a run, and processors MUST NOT interpret it. Prose is where a study makes its
-argument: why each task exists, what its answer key is and what a participant needs to know to reach it.
+argument: why each task exists, what a right answer looks like and what a participant needs to know
+to reach it.
 
-The product document is never shown to the participant or the proctor, so it MAY contain answer keys.
+The product document is never shown to the participant or the proctor, so it MAY describe the answers.
 
 ## 6. Checks files
 
@@ -242,7 +227,7 @@ The actions:
 |---|---|---|
 | `read` | a path relative to the working directory, which MUST NOT leave it | the file's content, parsed as `parse` says |
 | `message` | `final` | the participant's final message, parsed as `parse` says |
-| `diff` | `input` | a list of the files that differ between the task's input fixtures and the ending state, each `{path, change}`, `change` being `added`, `modified` or `deleted`, sorted by path |
+| `diff` | `start` | a list of the files that differ between the starting state (the task's fixtures) and the ending state, each `{path, change}`, `change` being `added`, `modified` or `deleted`, sorted by path |
 | `value` | any YAML value | that value: data the participant never sees, such as hidden tests |
 | `let` | an expression | its value |
 | `http` | a mapping (6.7) | `{status, body, text}` |
@@ -333,7 +318,7 @@ a response.
 `exec` runs a command in the ending state's working directory. If the command's name contains a `/`
 and isn't absolute, it is relative to the checks file's directory; otherwise it is found on the
 `PATH`. The environment adds `TTC_WORKDIR` (the working directory), `TTC_START` (the task's
-input fixtures) and `TTC_MESSAGE` (the final message). The exit status is part of the result, not a
+fixtures) and `TTC_MESSAGE` (the final message). The exit status is part of the result, not a
 verdict: an expectation decides what it means. A command that can't be started is an error in the
 study.
 
@@ -367,7 +352,7 @@ JSON object to its standard input:
 | `options` | the check's `with` mapping |
 | `values` | every name bound so far, and its value |
 | `workdir` | the ending state's working directory |
-| `start` | the task's input fixtures directory, or empty |
+| `start` | the task's fixtures directory, or empty |
 | `message` | the participant's final message |
 
 The plugin writes one JSON object to its standard output: `{"value": <any>}`, whose value becomes
@@ -380,27 +365,9 @@ works in. A processor MUST reject a plugin whose `hooks` don't include the one i
 
 ## 8. Fixtures
 
-A fixture is a fixed asset a test uses.
-
-**Input fixtures** set up the starting state: the directory named by a task's `Input` field, whose
-contents are copied into the participant's working directory (10.1).
-
-**Output fixtures** are ending states with the outcome the task's checks must reach for them. Each
-is a directory that stands in for the participant's working directory at the end of a run. A file
-named `.message` in it, if present, is the participant's final message, and is not part of the
-ending state. An output fixture is evaluated exactly as a run's ending state is (6.5), against the
-task's input fixtures.
-
-A task SHOULD have, at least:
-
-- its input fixtures, unchanged, which SHOULD be `no-answer` (doing nothing isn't an attempt) and
-  MUST NOT be `competent`;
-- an answer key, which MUST be `competent`;
-- one or more near misses, plausible wrong answers, which MUST be `wrong`.
-
-A processor that tests fixtures MUST evaluate each output fixture and report any whose outcome
-differs from the one declared. A task with no output fixtures SHOULD be reported, since nothing
-shows its checks work.
+A task's fixtures are the files its starting state is set up from: the directory named by its
+`Fixtures` field, whose contents are copied into the participant's working directory (10.1).
+`diff: start` compares the ending state with them.
 
 ## 9. Docsets
 
@@ -417,7 +384,7 @@ This section specifies what a conforming runner does with a study. It exists so 
 different runners mean the same thing.
 
 Sections 10.1 to 10.3 describe a runner for agent participants. A study of people follows the same
-protocol by other means: the participant gets the same `task.md`, input fixtures and docset, asks the
+protocol by other means: the participant gets the same `task.md`, fixtures and docset, asks the
 proctor when stuck, says when they're done or giving up, and is measured as 10.4 describes.
 
 ### 10.1 The participant's working directory
@@ -426,7 +393,7 @@ For each run, a runner MUST create a new working directory, outside the product 
 directory containing it, holding exactly:
 
 - `task.md`: the task's prompt (5.4);
-- the contents of the task's `Input` directory, if it has one, at the top level;
+- the contents of the task's `Fixtures` directory, if it has one, at the top level;
 - `docs/`: a copy of the docset, without its dotfiles (9).
 
 The participant MUST be able to read, search and write files in its working directory, and MUST NOT be
@@ -443,7 +410,7 @@ questions it answers in a run; it MUST record the limit, and MUST count question
 
 The proctor receives the proctor prompt (5.4) as its system prompt and the question as its message.
 It MAY use its own knowledge and the web. It MUST NOT have access to the product directory or the
-participant's working directory, so it can't see answer keys, checks or fixtures.
+participant's working directory, so it can't see the checks.
 
 ### 10.3 Ending a run
 
@@ -491,7 +458,7 @@ A runner MUST write one JSON object per run, with at least these members:
 | `competent` | boolean |
 | `check_message` | the outcome's message |
 | `checks` | each check evaluated, in order: its id (or position), whether it was met, and its message if not |
-| `changes` | the files that differ from the input fixtures (as `diff` reports them), with the content of each added or modified file |
+| `changes` | the files that differ from the starting state (as `diff` reports them), with the content of each added or modified file |
 | `final_participant_message` | the participant's final message |
 | `ttc_seconds` | TTC (10.4) |
 | `help_seconds` | the part of TTC spent waiting for the proctor |
@@ -501,7 +468,7 @@ A runner MUST write one JSON object per run, with at least these members:
 | `qa` | the questions and answers, in order |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reported using |
-| `inputs` | SHA-256 of the docset, the task (prompt and input fixtures), the participant instructions, and the proctor prompt |
+| `inputs` | SHA-256 of the docset, the task (prompt and fixtures), the participant instructions, and the proctor prompt |
 | `transcript` | every tool call the participant made, and each question and answer |
 
 `docs_chars_read` counts the characters returned to the participant by reads and searches of `docs/`.
@@ -549,17 +516,11 @@ You're an expert on Widgets. Answer the colleague's question directly.
 #### Task: set-size
 
 - **Checks:** [set-size/checks.yaml](set-size/checks.yaml)
-- **Input:** [set-size/fixtures/input/](set-size/fixtures/input/)
+- **Fixtures:** [set-size/fixtures/](set-size/fixtures/)
 
 ```prompt
 Make the widget size 3. Its configuration is `widget.json`.
 ```
-
-##### Output fixtures
-
-- no-answer `set-size/fixtures/input/`: the starting configuration, unchanged
-- competent `set-size/fixtures/output/solution/`: size 3
-- wrong `set-size/fixtures/output/nearmiss-string/`: size "3", a string
 ````
 
 `products/widgets/set-size/checks.yaml`:
@@ -568,7 +529,7 @@ Make the widget size 3. Its configuration is `widget.json`.
 format: ttc-study/1
 checks:
   - id: changes
-    diff: input
+    diff: start
     required: true
   - id: widget
     read: widget.json
@@ -578,5 +539,4 @@ checks:
         else: 'the size is {{ widget.size }}, not 3'
 ```
 
-Each fixture directory holds a `widget.json`: `{"size": 1}` in the input,
-`{"size": 3}` in `solution`, `{"size": "3"}` in `nearmiss-string`.
+`products/widgets/set-size/fixtures/widget.json`: `{"size": 1}`.

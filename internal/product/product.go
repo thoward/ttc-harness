@@ -1,8 +1,7 @@
 // Package product loads a product: its product.md, the single source of truth for a study, and
 // the check files it links to. The format is defined in SPEC.md. product.md declares the chain
 // from the 2018 method, product -> customers -> use cases (each with its outcome) -> tasks, and
-// each task links to its input fixtures and its checks, and lists the output fixtures that prove
-// those checks work.
+// each task links to its fixtures (the files it starts with) and its checks.
 package product
 
 import (
@@ -50,24 +49,13 @@ type Task struct {
 	ID         string
 	Role       string // e.g. "new feature" or "control"; results are grouped by it
 	Prompt     string // exactly what the participant gets, as task.md
-	Input      string // the input fixtures: the directory the participant starts with, relative to the product
+	Fixtures   string // the directory of files the participant starts with, relative to the product
 	Proctor    string // overrides the product's proctor prompt
 	ChecksFile string // the task's checks file, relative to the product
 	Checks     *check.Suite
-	Outputs    []OutputFixture
 
 	Customer *Customer
 	UseCase  *UseCase
-}
-
-// OutputFixture is an ending state with a known outcome, used to test the task's checks: a
-// directory standing in for the participant's working directory at the end of a run (with its
-// final message, if any, in .message). The answer key must be competent, near misses wrong, and
-// the unchanged input no answer. Checks that pass everything measure nothing.
-type OutputFixture struct {
-	File   string // a directory, relative to the product
-	Expect string // competent, wrong or no-answer
-	Why    string
 }
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
@@ -130,9 +118,9 @@ func (p *Product) resolve() error {
 				if strings.TrimSpace(t.Prompt) == "" {
 					fail("task %q has no prompt block", t.ID)
 				}
-				if t.Input != "" && inTaskDir(t, "input", t.Input) {
-					if st, err := os.Stat(p.Path(t.Input)); err != nil || !st.IsDir() {
-						fail("task %q: input %s is not a directory", t.ID, t.Input)
+				if t.Fixtures != "" && inTaskDir(t, "fixtures", t.Fixtures) {
+					if st, err := os.Stat(p.Path(t.Fixtures)); err != nil || !st.IsDir() {
+						fail("task %q: fixtures %s is not a directory", t.ID, t.Fixtures)
 					}
 				}
 				if t.ChecksFile == "" {
@@ -144,13 +132,7 @@ func (p *Product) resolve() error {
 					}
 					t.Checks = suite
 				}
-				for _, f := range t.Outputs {
-					if inTaskDir(t, "output fixture", f.File) {
-						if st, err := os.Stat(p.Path(f.File)); err != nil || !st.IsDir() {
-							fail("task %q: output fixture %s isn't a directory", t.ID, f.File)
-						}
-					}
-				}
+
 			}
 		}
 	}
@@ -214,19 +196,18 @@ func (p *Product) ProctorPrompt(t *Task) string {
 // answer, such as a missing environment variable.
 func (t *Task) Preflight() error { return t.Checks.Preflight() }
 
-// InputDir is the absolute path of the task's input fixtures, or "" if it has none.
-func (p *Product) InputDir(t *Task) string {
-	if t.Input == "" {
+// FixturesDir is the absolute path of the task's fixtures, or "" if it has none.
+func (p *Product) FixturesDir(t *Task) string {
+	if t.Fixtures == "" {
 		return ""
 	}
-	return p.Path(t.Input)
+	return p.Path(t.Fixtures)
 }
 
 // Evaluate runs the task's checks against an end state.
 func (t *Task) Evaluate(ctx check.Context) (check.Verdict, error) { return t.Checks.Evaluate(ctx) }
 
-// EvaluateFixture runs the task's checks against an output fixture (an ending-state directory).
-func (p *Product) EvaluateFixture(t *Task, dir string) (check.Verdict, error) {
-	msg, _ := os.ReadFile(filepath.Join(dir, ".message"))
-	return t.Evaluate(check.Context{Dir: dir, Start: p.InputDir(t), Message: string(msg)})
+// EvaluateDir runs the task's checks against a directory, as if it were a run's ending state.
+func (p *Product) EvaluateDir(t *Task, dir, message string) (check.Verdict, error) {
+	return t.Evaluate(check.Context{Dir: dir, Start: p.FixturesDir(t), Message: message})
 }

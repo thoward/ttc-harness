@@ -28,8 +28,8 @@ const usage = `ttc: measure whether documentation gets a participant to a verifi
 
 Usage:
   ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
-  ttc test-checks --product <id> [--task <ids>]      evaluate every output fixture: each must get its declared outcome
-  ttc check       --product <id> --task <id> <dir>   evaluate one end state (a directory; .message is the final message)
+  ttc check       --product <id> --task <id> [--message <file>] <dir>
+                  run a task's checks against a directory, as if it were a run's ending state
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
                   [--out results/<product>] [--participant-model M] [--proctor-model M]
   ttc summarize   <results-dir> [--runs <task>]      Markdown tables of the results
@@ -49,8 +49,6 @@ func main() {
 	switch cmd {
 	case "show":
 		err = show(args)
-	case "test-checks":
-		err = testChecks(args)
 	case "check":
 		err = checkOne(args)
 	case "run":
@@ -117,7 +115,7 @@ func show(args []string) error {
 		for _, u := range cu.UseCases {
 			fmt.Printf("    use case %s: %s\n      outcome: %s\n", u.ID, u.Description, u.Outcome)
 			for _, t := range u.Tasks {
-				fmt.Printf("      task %s [%s]: %d checks in %s, %d output fixtures\n", t.ID, t.Role, len(t.Checks.Checks), t.ChecksFile, len(t.Outputs))
+				fmt.Printf("      task %s [%s]: %d checks in %s\n", t.ID, t.Role, len(t.Checks.Checks), t.ChecksFile)
 			}
 		}
 	}
@@ -133,54 +131,21 @@ func show(args []string) error {
 	return nil
 }
 
-func testChecks(args []string) error {
-	c := newFlags("test-checks")
-	taskSpec := c.fs.String("task", "all", "task ids")
-	c.fs.Parse(args)
-	p, err := c.load()
-	if err != nil {
-		return err
-	}
-	tasks, err := pickTasks(p, *taskSpec)
-	if err != nil {
-		return err
-	}
-	bad, total := 0, 0
-	for _, t := range tasks {
-		if err := t.Preflight(); err != nil {
-			return fmt.Errorf("%s: %w", t.ID, err)
-		}
-		if len(t.Outputs) == 0 {
-			fmt.Printf("BAD %-24s has no output fixtures: nothing shows its checks work\n", t.ID)
-			bad++
-			continue
-		}
-		for _, f := range t.Outputs {
-			total++
-			v, err := p.EvaluateFixture(t, p.Path(f.File))
-			if err != nil {
-				return fmt.Errorf("%s %s: %w", t.ID, f.File, err)
-			}
-			mark := "ok "
-			if v.Outcome != f.Expect {
-				mark, bad = "BAD", bad+1
-			}
-			fmt.Printf("%s %-24s expect %-9s %-44s %s: %.100s\n", mark, t.ID, f.Expect, f.File, v.Outcome, v.Message)
-		}
-	}
-	if bad > 0 {
-		return fmt.Errorf("%d of %d output fixtures misbehave", bad, total)
-	}
-	fmt.Printf("all %d output fixtures behave\n", total)
-	return nil
-}
-
 func checkOne(args []string) error {
 	c := newFlags("check")
 	taskID := c.fs.String("task", "", "task id")
+	msgFile := c.fs.String("message", "", "a file holding the participant's final message")
 	c.fs.Parse(args)
 	if c.fs.NArg() != 1 {
-		return fmt.Errorf("usage: ttc check --product <id> --task <id> <end-state-dir>")
+		return fmt.Errorf("usage: ttc check --product <id> --task <id> [--message <file>] <dir>")
+	}
+	message := ""
+	if *msgFile != "" {
+		b, err := os.ReadFile(*msgFile)
+		if err != nil {
+			return err
+		}
+		message = string(b)
 	}
 	p, err := c.load()
 	if err != nil {
@@ -193,7 +158,7 @@ func checkOne(args []string) error {
 	if err := t.Preflight(); err != nil {
 		return err
 	}
-	v, err := p.EvaluateFixture(t, c.fs.Arg(0))
+	v, err := p.EvaluateDir(t, c.fs.Arg(0), message)
 	if err != nil {
 		return err
 	}

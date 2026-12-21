@@ -1,8 +1,8 @@
 // Package check loads and evaluates a task's checks file (SPEC.md, section 6).
 //
-// A checks file is the "then" of a task: given its input fixtures and a docset, when the
+// A checks file is the "then" of a task: given its fixtures and a docset, when the
 // participant has done the task, then these checks hold. It's an ordered list. Each check may do
-// one thing (read a file, take the final message, diff against the input, bind a value, evaluate an
+// one thing (read a file, take the final message, diff against the starting state, bind a value, evaluate an
 // expression, call an HTTP endpoint, run a command, or use a plugin) and binds its result to its
 // id, and each may carry expectations: expressions that must be true. The first unmet expectation
 // makes the answer wrong.
@@ -45,7 +45,7 @@ type Check struct {
 	// The action: at most one is set.
 	Read     string
 	Message  string // "final"
-	Diff     string // "input"
+	Diff     string // "start"
 	Value    any
 	HasValue bool
 	Let      string
@@ -237,8 +237,8 @@ func (s *Suite) validate(root string) error {
 				fail(`message must be "final"`)
 			}
 		case "diff":
-			if c.Diff != "input" {
-				fail(`diff must be "input"`)
+			if c.Diff != "start" {
+				fail(`diff must be "start"`)
 			}
 		case "let":
 			compile("let", c.Let)
