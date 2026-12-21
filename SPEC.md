@@ -384,8 +384,10 @@ This section specifies what a conforming runner does with a study. It exists so 
 different runners mean the same thing.
 
 Sections 10.1 to 10.3 describe a runner for agent participants. A study of people follows the same
-protocol by other means: the participant gets the same `task.md`, fixtures and docset, asks the
-proctor when stuck, says when they're done or giving up, and is measured as 10.4 describes.
+protocol by other means: the participant gets the same working directory (10.1), asks the proctor
+when stuck, says when they're done or giving up (by writing `stuck.txt`, or having the runner write
+it, with their reason), and is measured as 10.4 describes. The confinement in 10.1 becomes an
+instruction: a person is asked to work only from the docs. A person MAY proctor, in place of a model.
 
 ### 10.1 The participant's working directory
 
@@ -425,7 +427,8 @@ runner's instructions MUST tell the participant both ways to end. The ending sta
 
 ### 10.4 Measures
 
-**TTC** is wall-clock time from the participant receiving the task to the end of the run, including
+**TTC** is wall-clock time from the participant receiving the task to the end of the run (for a
+person, from when they say they're ready, having read the runner's instructions), including
 time spent waiting for help, as in a study of people. Participants work at different speeds, and so
 do machines: TTC is compared between docsets with the participant held fixed, and a runner MUST
 record anything it controls that affects it (such as how many runs execute at once). The time spent
@@ -436,7 +439,9 @@ waiting for the proctor's answers MUST also be recorded separately (`help_second
 **Effort** is the participant's work, counted rather than timed, so it doesn't depend on speed:
 
 - **Steps**: the participant's actions, such as reading a page, searching, or writing a file. For
-  an agent, its tool calls. REQUIRED.
+  an agent, its tool calls. REQUIRED where the runner can observe them, as it can an agent's; a
+  runner that can't (a person working in their own tools, say) MUST NOT report a count it didn't
+  observe as zero effort.
 - **Tokens**: for an agent, every input token its model processed (cached or not) plus every
   output token, across the run. REQUIRED for agents whose backend reports them.
 - **Docs read**: how much documentation the participant took in (10.5). RECOMMENDED.
@@ -453,6 +458,7 @@ A runner MUST write one JSON object per run, with at least these members:
 | Member | Value |
 |---|---|
 | `run_id` | unique per run |
+| `participant` | `agent` or `human` |
 | `product`, `customer`, `use_case`, `task`, `role`, `docset` | identifiers (and role label) from the study |
 | `outcome` | `competent`, `wrong` or `no-answer` |
 | `competent` | boolean |
@@ -472,7 +478,8 @@ A runner MUST write one JSON object per run, with at least these members:
 | `transcript` | every tool call the participant made, and each question and answer |
 
 `docs_chars_read` counts the characters returned to the participant by reads and searches of `docs/`.
-A runner MAY add members.
+A runner MAY add members. A result about a person MUST NOT name them; a runner MAY record a
+pseudonym.
 
 ## 11. Conformance and versioning
 

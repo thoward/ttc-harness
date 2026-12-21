@@ -51,7 +51,8 @@ the proctor are the same each time, so the differences come from the docs.
 You'll test the docs of "Widgets," a made-up product. Because it's made up, the participant can't
 already know it; whatever it gets right, it learned from the docs.
 
-A study is a directory under `products/`. Make one:
+A study is a directory under `products/`. (`ttc init` writes this whole study for you, with
+today's date as the docset's name, if you'd rather read it than type it.) Make one:
 
 ```sh
 mkdir -p my-studies/products/widgets && cd my-studies
@@ -220,7 +221,7 @@ ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3
 ```
 
 ```
-6 runs -> results/widgets
+batch 20270105T142233Z: 6 runs -> results/widgets/20270105T142233Z
 set-size                 2027-01-05         rep 2  competent  TTC=   6s ILF=0 steps= 5 tokens= 23k  widgets__set-size__2027-01-05__f7002a90
 set-size                 2027-01-05         rep 1  competent  TTC=   6s ILF=0 steps= 5 tokens= 23k  widgets__set-size__2027-01-05__8c42d545
 set-size                 2027-01-05         rep 3  competent  TTC=   5s ILF=0 steps= 5 tokens= 23k  widgets__set-size__2027-01-05__5e98ac13
@@ -263,7 +264,9 @@ What the columns mean:
 - **TTC** (Time to Competency): how long a run took, including waiting for the expert.
 - **Steps** and **tokens**: how much work the participant did, counted rather than timed.
 
-Every run's full record is in `results/widgets/<run-id>.json`: what each check found, the files the
+Each `ttc run` is a batch, with its own directory under `results/widgets/`, so later runs don't mix
+with these; `ttc summarize results/widgets` reads them all, a row per batch. Every run's full record
+is in `results/widgets/<batch>/<run-id>.json`: what each check found, the files the
 participant changed, every question and answer, and every step. [Reading results](results.md)
 explains it all.
 

@@ -11,7 +11,9 @@ The first release: `ttc` as a single binary, replacing the earlier Python harnes
 
 ### Added
 
-- `ttc show`, `ttc check`, `ttc run`, `ttc summarize` and `ttc version`.
+- `ttc init`, `ttc mirror`, `ttc show`, `ttc check`, `ttc run`, `ttc summarize` and `ttc version`.
+- `ttc init` creates a starter study to edit.
+- `ttc mirror` makes a docset from a docs website, preferring the site's own Markdown pages.
 - The TTC Study Format, version 1 (`ttc-study/1`), specified in `SPEC.md`:
   - a study document, `product.md`: customers, use cases and their outcomes, and tasks, each with the
     exact prompt the participant receives;
@@ -29,11 +31,21 @@ The first release: `ttc` as a single binary, replacing the earlier Python harnes
 - A result file per run with the outcome, what each check found, the files the participant changed,
   every question and answer, a full transcript, the models used, and SHA-256 fingerprints of every
   input.
-- A Claude Code CLI backend, confining the participant to its working directory with file tools only,
-  behind an interface that other backends can implement.
+- Batches: each `ttc run` writes its results to a directory of their own, with a `batch.json`
+  describing it; `--batch` names a batch or adds to one. `ttc summarize` compares batches.
+- Backends: the Claude Code CLI (the default), the Claude API, and OpenAI-compatible APIs (OpenAI,
+  Gemini, Groq, Ollama and others), chosen with `provider:model`. Every backend confines the
+  participant to its working directory with file tools only.
+- People as participants: `ttc run --participant human` runs a task with a person at the terminal,
+  timed and graded like an agent, with a model or a person answering their questions.
 - An example study of Tailscale's policy-file docs: five tasks checked against Tailscale's live
   validate API, three docsets, and 45 runs of results.
 - Documentation: getting started, writing checks, commands, and reading results.
+
+### Planned
+
+- Live environments: tasks that start from, and change, a running system.
+- Statistics: confidence ranges, and whether two docsets really differ.
 
 ### Changed, compared with the Python harness
 

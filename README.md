@@ -21,9 +21,10 @@ curl -fsSL "https://github.com/thoward/ttc-harness/releases/latest/download/ttc_
 sudo mv ttc /usr/local/bin/
 ```
 
-For Windows, and other details, see [Getting started](docs/getting-started.md#install-ttc). `ttc` runs
-its agents with the [Claude Code CLI](https://claude.com/claude-code), which must be installed and
-logged in.
+For Windows, and other details, see [Getting started](docs/getting-started.md#install-ttc). By
+default `ttc` runs its agents with the [Claude Code CLI](https://claude.com/claude-code), which must
+be installed and logged in; it can also run models through the Claude API and OpenAI-compatible
+APIs ([other models](docs/commands.md#other-models)).
 
 ## How it works
 
@@ -49,6 +50,7 @@ format is specified in [SPEC.md](SPEC.md). With the small study from
 [Getting started](docs/getting-started.md):
 
 ```sh
+ttc init                                            # create the starter study
 ttc show      --product widgets                     # validate a study
 ttc run       --product widgets --task all --docset 2027-01-05,none --reps 3
 ttc summarize results/widgets
@@ -58,6 +60,9 @@ ttc summarize results/widgets
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | set-size / 2027-01-05 | 3/3 | 0 | 0 | 0 | 6 | 5.0 | 23 | 0.4 |
 | set-size / none | 0/3 | 0 | 3 | 3 | 22 | 7.7 | 43 | 0.1 |
+
+`ttc mirror` makes a docset from a docs website, and people can take part too, at the terminal, for
+a study whose results compare directly with agents' ([people](docs/commands.md#people-as-participants)).
 
 ## Documentation
 
@@ -92,6 +97,13 @@ docs. Its results are in [`results/tailscale-policy/`](results/tailscale-policy/
   try your checks on a few wrong answers with `ttc check` before running a study.
 - **Participants work with files.** A task's outcome has to show up in files or in the participant's
   final message. Tasks that change a running system aren't supported yet.
+
+## Planned
+
+- **Live environments.** Tasks whose starting state is a running system (a service, a database, a
+  cloud account) that the participant changes, with checks that inspect it afterward.
+- **Statistics.** Confidence ranges for each measure, and a test of whether two docsets really
+  differ, so small samples aren't over-read.
 
 ## Contributing
 

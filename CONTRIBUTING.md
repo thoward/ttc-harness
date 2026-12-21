@@ -22,13 +22,16 @@ as the one in [Getting started](docs/getting-started.md).
 
 ```
 cmd/ttc/                 the command line: flags and output
+  starter/               the study ttc init writes (embedded in the binary)
 internal/product/        loads a study: parses product.md, resolves and validates its files
 internal/check/          checks files: loading, include, evaluation, plugins
 internal/hujson/         JSON with comments and trailing commas
-internal/study/          a run, a batch of runs, and the summary tables
-  prompts/participant.md the participant's instructions (embedded in the binary)
+internal/study/          a run, a batch of runs, people's sessions, and the summary tables
+  prompts/participant.md an agent participant's instructions (embedded in the binary)
+  prompts/human.md       a person's instructions
   prompts/proctor.md     the proctor's instructions, if a study doesn't give its own
-internal/agent/          runs the participant and proctor; the Claude Code CLI backend
+internal/agent/          runs the participant and proctor: the backends, and ttc's own file tools
+internal/mirror/         ttc mirror: a docs website to a docset
 SPEC.md                  the TTC Study Format: what a study must contain and what a run must do
 products/                example studies
 results/                 example studies' results
@@ -57,18 +60,36 @@ JSON request on standard input and one JSON response on standard output.
    an empty working directory, so it can't see the study) and resumes the participant with the
    answer;
 4. records TTC, effort, the transcript and the changed files, then evaluates the task's checks;
-5. writes the result, and deletes the working directory.
+5. writes the result to its batch's directory, and deletes the working directory.
+
+With a person as the participant (`Config.Human`, `human.go`), step 1 makes the directory where they
+can find it and keeps it, and steps 2 and 3 are a terminal session: their questions go to the
+proctor, or to a person proctoring, and `done` or `stuck` ends it. Everything after is the same.
 
 `Batch` runs many of these, a few at a time, after a preflight check that every run's needs are met.
-`Summarize` builds the tables.
+`StartBatch` (`manifest.go`) makes the batch's directory and `batch.json`. `Summarize` builds the
+tables.
 
 **Agents** (`internal/agent`). The participant and proctor run behind a small interface, `Backend`,
-with capabilities (`read`, `search`, `write`, `web`) rather than any backend's tool names. The one
-backend, `ClaudeCLI`, runs `claude -p` with `--tools` limited to the tools for the requested
+with capabilities (`read`, `search`, `write`, `web`) rather than any backend's tool names.
+`Backends.For` turns a `provider:model` into a backend, one per provider, so a session continues
+on the backend that started it. `ClaudeCLI` runs `claude -p` with `--tools` limited to the tools for the requested
 capabilities, `--strict-mcp-config` and `--setting-sources ""` (so nothing configured on the machine
 changes what the agent can do), and `--output-format stream-json`, from which it reads the steps, the
 final message, token usage and the models that answered. Follow-up turns use `--resume`. Token
 counts include cached input, so they measure what the model processed, not whether a cache was warm.
+
+`Anthropic` (the Claude API, through the official Go SDK) and `OpenAICompatible` (raw HTTP to any
+chat-completions API) run the tool loop themselves, with `ttc`'s own file tools (`files.go`):
+`read_file`, `list_files`, `search_files` and `write_file`, each refusing any path outside the
+working directory, including through `..` and symlinks. `Anthropic` gives the proctor Anthropic's
+server-side web search and fetch tools; OpenAI-compatible services have no standard web tools, so
+they can't proctor. Sessions are kept in memory, and the conversation only ever grows: earlier turns
+are sent back unchanged. Their tests run against fake servers (`httptest`), so they spend nothing.
+
+**Mirroring** (`internal/mirror`). Pages come from the sitemap, or by following links; each is the
+site's `.md` version if it serves one, or else the page's `<main>` (or `<article>`, or `<body>`)
+converted with html-to-markdown. Its test is a fake site.
 
 ## Making changes
 
@@ -86,9 +107,11 @@ comparable. Treat it like changing a study, and say so in the changelog.
 `Action()` and `validate()`, implement it in `act()` in `evaluate.go`, and add tests to
 `check_test.go`. Then document it in `SPEC.md` section 6 and `docs/writing-checks.md`.
 
-**Adding a backend.** Implement `agent.Backend`: map each `Capability` to the backend's tools, confine
-file tools to `Request.Dir`, and report every tool call as a `Step`, along with the usage and the models
-that answered. Then add a way to choose it in `cmd/ttc`.
+**Adding a backend.** Implement `agent.Backend`: map each `Capability` to the backend's tools (or use
+the file tools in `files.go`), confine file tools to `Request.Dir`, and report every tool call as a
+`Step`, along with the usage and the models that answered. Then give it a provider name in
+`Backends.For`. If its tools have other names than the CLI's, `participantPrompt` in
+`internal/study/human.go` names them in the participant's instructions.
 
 ## The Tailscale example
 

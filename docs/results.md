@@ -1,7 +1,8 @@
 # Reading results
 
-`ttc run` writes one JSON file per run, `results/<product>/<run-id>.json`. `ttc summarize` turns a
-directory of them into tables. This page explains both, and how to compare docsets fairly.
+`ttc run` writes one JSON file per run, `results/<product>/<batch>/<run-id>.json`, beside the
+batch's `batch.json` ([batches](commands.md#ttc-run)). `ttc summarize` turns a directory of them
+into tables. This page explains both, and how to compare docsets fairly.
 
 ## The measures
 
@@ -13,6 +14,9 @@ directory of them into tables. This page explains both, and how to compare docse
 | **Steps** | the participant's actions: each file read, search or write | How much work it took, independent of speed. |
 | **Tokens** | everything the participant's model read and wrote, across the run | Also how much work it took, for an agent. |
 | **Docs read** | characters of documentation the participant read | How much of the docs it needed. |
+
+`ttc` can count an agent's steps, tokens and docs read, but not a person's, so for people the
+summary shows `–`, and those fields in their results are 0.
 
 The outcomes:
 
@@ -43,7 +47,8 @@ ttc summarize results/widgets
 There's a row for each task with each docset. ILF is the total across that row's runs, and the
 other measures are means. If the study gives tasks roles (in the Tailscale study, `new feature` and
 `control`), a second table groups the rows by role. `--runs <task>` adds a table with one row per run
-of that task.
+of that task. Results from more than one batch get a row per batch, and people's results a row of
+their own.
 
 ## Comparing docsets
 
@@ -70,6 +75,10 @@ Each result is a JSON object. Its fields:
 | Field | Value |
 |---|---|
 | `run_id` | `<product>__<task>__<docset>__<random>` |
+| `batch_id` | the batch the run was part of |
+| `ttc_version` | the version of `ttc` that made it |
+| `participant` | `agent` or `human` |
+| `participant_id` | a person's pseudonym, if given |
 | `product`, `customer`, `use_case`, `task`, `role`, `docset` | which part of the study the run was |
 | `outcome` | `competent`, `wrong` or `no-answer` |
 | `competent` | `true` if the outcome is `competent` |
@@ -84,7 +93,7 @@ Each result is a JSON object. Its fields:
 | `effort` | `steps`, `tokens`, `input_tokens`, `output_tokens`, `turns` (model responses), `docs_chars_read` |
 | `qa` | each question the participant asked, and the proctor's answer |
 | `transcript` | everything the participant did, in order (below) |
-| `backend` | how the agents were run: `claude-cli` |
+| `backend`, `proctor_backend` | how the participant and the proctor were run: `claude-cli`, `anthropic`, `gemini` and so on, or `human` |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reports actually answering |
 | `proctor_tokens` | the proctor's tokens; not part of the measures |
@@ -95,7 +104,7 @@ Each result is a JSON object. Its fields:
 
 Each `transcript` entry is one of:
 
-- a tool call: `tool` (the backend's name for it, such as `Read`), `kind` (`read`, `search` or
+- a tool call: `tool` (the backend's name for it, such as `Read` or `read_file`), `kind` (`read`, `search` or
   `write`), the `path` it acted on, its `input`, and `result_chars`, the size of what it got back;
 - something the participant said: `said`;
 - a question and its answer: `asked` and `expert`.

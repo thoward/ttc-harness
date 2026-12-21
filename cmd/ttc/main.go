@@ -27,16 +27,21 @@ var version = "dev"
 const usage = `ttc: measure whether documentation gets a participant to a verified outcome.
 
 Usage:
-  ttc init        [--product widgets]                 create a starter study to edit
-  ttc mirror      --product <id> [--name <docset>] <docs-url>   make a docset from a docs website
-  ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
+  ttc init        [--product widgets]
+                  create a starter study to edit
+  ttc mirror      --product <id> [--name <docset>] <docs-url>
+                  make a docset from a docs website
+  ttc show        --product <id>
+                  the product's customers, use cases, tasks and docsets
   ttc check       --product <id> --task <id> [--message <file>] <dir>
                   run a task's checks against a directory, as if it were a run's ending state
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
-                  [--out results/<product>] [--participant-model M] [--proctor-model M]
-                  each run of ttc run is a batch, with its own directory under --out
-  ttc summarize   <results-dir>... [--runs <task>]   Markdown tables of the results; give two
-                                                     batches' directories to compare them
+                  [--out results/<product>] [--batch <name>]
+                  [--participant-model [provider:]model] [--proctor-model [provider:]model]
+                  [--participant human [--participant-id <pseudonym>] [--proctor human]]
+                  run tasks; each ttc run is a batch, with its own directory under --out
+  ttc summarize   <results-dir>... [--runs <task>]
+                  Markdown tables of the results; batches are kept apart, to compare them
   ttc version
 
 <ids> and <names> are comma-separated. Products live in <root>/products/<id>/product.md;
