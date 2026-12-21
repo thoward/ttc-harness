@@ -11,6 +11,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -53,6 +54,7 @@ type Config struct {
 	Log              io.Writer
 	Concurrency      int    // runs executing at once; recorded, since it can affect TTC
 	Human            *Human // set when the participant is a person, not a model
+	NoProctor        bool   // no one answers questions: the participant has only the docs
 }
 
 // Human is a person taking part, at a terminal.
@@ -211,7 +213,9 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	r.Inputs.Docset = treeHash(docsDir)
 	r.Inputs.Task = hashTask(p, t)
 	r.Inputs.ProctorPrompt = sha(proctorPrompt)
-	if cfg.Human != nil && cfg.Human.HumanProctor {
+	if cfg.NoProctor {
+		r.ProctorBackend, r.ProctorModel, r.Inputs.ProctorPrompt = "none", "", ""
+	} else if cfg.Human != nil && cfg.Human.HumanProctor {
 		r.ProctorBackend, r.ProctorModel, r.Inputs.ProctorPrompt = "human", "", ""
 	} else {
 		proctor, _, err := cfg.Backends.For(cfg.ProctorModel)
@@ -221,6 +225,9 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		r.ProctorBackend = proctor.Name()
 	}
 	ask := func(question string) (string, error) {
+		if cfg.NoProctor {
+			return "", errNoProctor
+		}
 		helpStart := time.Now()
 		defer func() { r.HelpSeconds += time.Since(helpStart).Seconds() }()
 		if cfg.Human != nil && cfg.Human.HumanProctor {
@@ -239,8 +246,9 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	var start time.Time
 	if cfg.Human != nil {
 		r.Participant, r.ParticipantID, r.Backend, r.ParticipantModel = "human", cfg.Human.ID, "human", ""
-		prompt := strings.ReplaceAll(HumanPrompt, "{{DIR}}", sandbox)
-		r.Inputs.ParticipantPrompt = sha(HumanPrompt)
+		instructions := humanPrompt(cfg.NoProctor)
+		prompt := strings.ReplaceAll(instructions, "{{DIR}}", sandbox)
+		r.Inputs.ParticipantPrompt = sha(instructions)
 		if start, err = cfg.Human.session(ctx, r, sandbox, prompt, ask); err != nil {
 			return nil, err
 		}
@@ -272,7 +280,7 @@ func runAgent(ctx context.Context, cfg Config, r *Result, sandbox string, ask fu
 		return time.Time{}, usage, err
 	}
 	r.Backend = participant.Name()
-	system := participantPrompt(participant.Name())
+	system := participantPrompt(participant.Name(), cfg.NoProctor)
 	r.Inputs.ParticipantPrompt = sha(system)
 	logf("starting participant (docset=%s, model=%s)", r.Docset, cfg.ParticipantModel)
 	start := time.Now()
@@ -310,6 +318,12 @@ func runAgent(ctx context.Context, cfg Config, r *Result, sandbox string, ask fu
 		}
 		logf("participant asked: %.120s", question)
 		answer, err := ask(question)
+		if errors.Is(err, errNoProctor) {
+			r.QA = append(r.QA, QA{Question: question, Note: noProctorNote})
+			r.Transcript = append(r.Transcript, agent.Step{Asked: question})
+			prompt = noProctorReply
+			continue
+		}
 		if err != nil {
 			return start, usage, err
 		}

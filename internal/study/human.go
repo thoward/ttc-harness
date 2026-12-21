@@ -13,14 +13,55 @@ import (
 	"github.com/thoward/ttc-harness/internal/agent"
 )
 
+// errNoProctor is what asking returns in a run with no proctor.
+var errNoProctor = errors.New("this run has no proctor")
+
+const (
+	noProctorNote  = "not answered: this run has no proctor"
+	noProctorReply = "No one can answer: this run has no expert. Carry on from the documentation, or, if you can't do the task, write why to stuck.txt."
+)
+
 // participantPrompt is the agent participant's system prompt, naming the tools its backend gives it.
-// For the Claude Code CLI it is ParticipantPrompt exactly, so results stay comparable with earlier ones.
-func participantPrompt(backend string) string {
+// For the Claude Code CLI with a proctor it is ParticipantPrompt exactly, so results stay comparable
+// with earlier ones. With no proctor, it says there's no one to ask.
+func participantPrompt(backend string, noProctor bool) string {
+	prompt := ParticipantPrompt
+	if noProctor {
+		prompt = mustReplace(prompt,
+			"- If the documentation doesn't tell you something you need, don't guess: ask. Write your question\n  to `question.txt` and end your turn. An expert colleague will answer it, and you'll continue from\n  there. Their answers are as reliable as the documentation: use them.\n",
+			"- There's no one to ask: the documentation is all you have. If it doesn't tell you something you\n  need, don't guess.\n",
+			"If you can't do the task, even with the expert's help, write why",
+			"If you can't do the task from the documentation, write why")
+	}
 	if backend == "claude-cli" {
-		return ParticipantPrompt
+		return prompt
 	}
 	return strings.NewReplacer("Read, Grep and Glob,", "read_file, search_files and list_files,",
-		"and Write, to save", "and write_file, to save").Replace(ParticipantPrompt)
+		"and Write, to save", "and write_file, to save").Replace(prompt)
+}
+
+// humanPrompt is a person's instructions; with no proctor, they say there's no one to ask.
+func humanPrompt(noProctor bool) string {
+	if !noProctor {
+		return HumanPrompt
+	}
+	return mustReplace(HumanPrompt,
+		"If the docs don't tell you something you need, ask here, at the > prompt: type your question and\npress Enter. An expert will answer, and their answers are as reliable as the docs. Each question\ncounts, so ask when you need to, not to check.\n",
+		"There's no one to ask in this session: the docs are all you have.\n",
+		"If you can't do it, even with the expert's help, type stuck",
+		"If you can't do it from the docs, type stuck")
+}
+
+// mustReplace replaces each old with its new, and panics if one isn't there: the prompts are
+// embedded, so a mismatch is a bug, caught by the tests.
+func mustReplace(s string, pairs ...string) string {
+	for i := 0; i < len(pairs); i += 2 {
+		if !strings.Contains(s, pairs[i]) {
+			panic("prompt text not found: " + pairs[i])
+		}
+		s = strings.Replace(s, pairs[i], pairs[i+1], 1)
+	}
+	return s
 }
 
 // lines reads the terminal a line at a time, in the background, so a run can still be interrupted.
@@ -105,6 +146,12 @@ func (h *Human) session(ctx context.Context, r *Result, dir, instructions string
 		}
 		fmt.Fprintln(h.Out, "Asking the expert…")
 		answer, err := ask(line)
+		if errors.Is(err, errNoProctor) {
+			r.QA = append(r.QA, QA{Question: line, Note: noProctorNote})
+			r.Transcript = append(r.Transcript, agent.Step{Asked: line})
+			fmt.Fprintf(h.Out, "%s\n", noProctorReply)
+			continue
+		}
 		if err != nil {
 			return start, err
 		}

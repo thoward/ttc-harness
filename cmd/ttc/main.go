@@ -38,7 +38,7 @@ Usage:
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
                   [--out results/<product>] [--batch <name>]
                   [--participant-model [provider:]model] [--proctor-model [provider:]model]
-                  [--participant human [--participant-id <pseudonym>] [--proctor human]]
+                  [--proctor none] [--participant human [--participant-id <pseudonym>] [--proctor human]]
                   run tasks; each ttc run is a batch, with its own directory under --out
   ttc summarize   <results-dir>... [--runs <task>]
                   Markdown tables of the results; batches are kept apart, to compare them
@@ -204,15 +204,18 @@ func run(args []string) error {
 	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model, as [provider:]model; claude-cli or anthropic, since it searches the web")
 	participant := c.fs.String("participant", "agent", "agent (a model), or human (a person, at this terminal)")
 	participantID := c.fs.String("participant-id", "", "with --participant human: a pseudonym to record, such as p07 (not a name)")
-	proctor := c.fs.String("proctor", "agent", "with --participant human: agent (the proctor model), or human (a person answers, at this terminal)")
+	proctor := c.fs.String("proctor", "agent", "agent (the proctor model), none (no one answers: the participant has only the docs), or, with --participant human, human (a person answers, at this terminal)")
 	workdir := c.fs.String("workdir", "ttc-work", "with --participant human: where to make their working directory")
 	batch := c.fs.String("batch", "", "add to this batch, or start one with this name, instead of a new batch named for the time")
 	c.fs.Parse(args)
 	if *taskSpec == "" || *docsets == "" {
 		return fmt.Errorf("--task and --docset are required")
 	}
-	if *participant != "agent" && *participant != "human" || *proctor != "agent" && *proctor != "human" {
-		return fmt.Errorf("--participant and --proctor are agent or human")
+	if *participant != "agent" && *participant != "human" {
+		return fmt.Errorf("--participant is agent or human")
+	}
+	if *proctor != "agent" && *proctor != "human" && *proctor != "none" {
+		return fmt.Errorf("--proctor is agent, human or none")
 	}
 	human := *participant == "human"
 	if !human && (*participantID != "" || *proctor == "human") {
@@ -246,8 +249,8 @@ func run(args []string) error {
 	} else if _, _, err := backends.For(*participantModel); err != nil {
 		return err
 	}
-	if *proctor == "human" {
-		*proctorModel = "human"
+	if *proctor == "human" || *proctor == "none" {
+		*proctorModel = *proctor
 	} else if be, _, err := backends.For(*proctorModel); err != nil {
 		return err
 	} else if _, ok := be.(*agent.OpenAICompatible); ok {
@@ -263,7 +266,7 @@ func run(args []string) error {
 		return err
 	}
 	cfg := study.Config{Backends: backends, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
-		OutDir: dir, BatchID: m.BatchID, Version: version, Log: os.Stdout}
+		OutDir: dir, BatchID: m.BatchID, Version: version, Log: os.Stdout, NoProctor: *proctor == "none"}
 	if human {
 		cfg.Human = &study.Human{In: os.Stdin, Out: os.Stdout, ID: *participantID, Workdir: *workdir, HumanProctor: *proctor == "human"}
 	}

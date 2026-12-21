@@ -44,10 +44,10 @@ func TestHumanSession(t *testing.T) {
 }
 
 func TestParticipantPrompt(t *testing.T) {
-	if participantPrompt("claude-cli") != ParticipantPrompt {
+	if participantPrompt("claude-cli", false) != ParticipantPrompt {
 		t.Fatal("the CLI's prompt changed")
 	}
-	api := participantPrompt("anthropic")
+	api := participantPrompt("anthropic", false)
 	if !strings.Contains(api, "read_file, search_files and list_files, to explore") || !strings.Contains(api, "and write_file, to save") {
 		t.Fatalf("tool names not replaced:\n%s", api)
 	}
@@ -74,5 +74,16 @@ func TestNamedBatch(t *testing.T) {
 	}
 	if _, err := StartBatch(root, &Manifest{BatchID: "../x", Product: "p"}); err == nil {
 		t.Error("a batch name with a slash was accepted")
+	}
+}
+
+func TestNoProctorPrompts(t *testing.T) {
+	for _, p := range []string{participantPrompt("claude-cli", true), participantPrompt("anthropic", true), humanPrompt(true)} {
+		if strings.Contains(p, "expert") || strings.Contains(p, "question.txt") || !strings.Contains(p, "stuck") {
+			t.Errorf("no-proctor prompt still offers help, or lost stuck:\n%s", p)
+		}
+	}
+	if humanPrompt(false) != HumanPrompt {
+		t.Error("the human prompt changed")
 	}
 }
