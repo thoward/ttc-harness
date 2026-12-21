@@ -1,7 +1,8 @@
 // Package product loads a product: its product.md, the single source of truth for a study, and
 // the check files it links to. The format is defined in SPEC.md. product.md declares the chain
 // from the 2018 method, product -> customers -> use cases (each with its outcome) -> tasks, and
-// each task links to its checks and lists the fixtures that prove those checks work.
+// each task links to its input fixtures and its checks, and lists the output fixtures that prove
+// those checks work.
 package product
 
 import (
@@ -49,21 +50,21 @@ type Task struct {
 	ID         string
 	Role       string // e.g. "new feature" or "control"; results are grouped by it
 	Prompt     string // exactly what the participant gets, as task.md
-	Workspace  string // directory of files the participant starts with, relative to the product
+	Input      string // the input fixtures: the directory the participant starts with, relative to the product
 	Proctor    string // overrides the product's proctor prompt
 	ChecksFile string // the task's checks file, relative to the product
 	Checks     *check.Suite
-	Fixtures   []Fixture
+	Outputs    []OutputFixture
 
 	Customer *Customer
 	UseCase  *UseCase
 }
 
-// Fixture is an end state the task's checks must judge a known way: a directory standing in for
-// the participant's working directory at the end of a run (with its final message, if any, in
-// .message). The answer key must be competent, near misses wrong, and the untouched workspace no
-// answer. Checks that pass everything measure nothing.
-type Fixture struct {
+// OutputFixture is an ending state with a known outcome, used to test the task's checks: a
+// directory standing in for the participant's working directory at the end of a run (with its
+// final message, if any, in .message). The answer key must be competent, near misses wrong, and
+// the unchanged input no answer. Checks that pass everything measure nothing.
+type OutputFixture struct {
 	File   string // a directory, relative to the product
 	Expect string // competent, wrong or no-answer
 	Why    string
@@ -129,9 +130,9 @@ func (p *Product) resolve() error {
 				if strings.TrimSpace(t.Prompt) == "" {
 					fail("task %q has no prompt block", t.ID)
 				}
-				if t.Workspace != "" && inTaskDir(t, "workspace", t.Workspace) {
-					if st, err := os.Stat(p.Path(t.Workspace)); err != nil || !st.IsDir() {
-						fail("task %q: workspace %s is not a directory", t.ID, t.Workspace)
+				if t.Input != "" && inTaskDir(t, "input", t.Input) {
+					if st, err := os.Stat(p.Path(t.Input)); err != nil || !st.IsDir() {
+						fail("task %q: input %s is not a directory", t.ID, t.Input)
 					}
 				}
 				if t.ChecksFile == "" {
@@ -143,10 +144,10 @@ func (p *Product) resolve() error {
 					}
 					t.Checks = suite
 				}
-				for _, f := range t.Fixtures {
-					if inTaskDir(t, "fixture", f.File) {
+				for _, f := range t.Outputs {
+					if inTaskDir(t, "output fixture", f.File) {
 						if st, err := os.Stat(p.Path(f.File)); err != nil || !st.IsDir() {
-							fail("task %q: fixture %s isn't a directory", t.ID, f.File)
+							fail("task %q: output fixture %s isn't a directory", t.ID, f.File)
 						}
 					}
 				}
@@ -213,19 +214,19 @@ func (p *Product) ProctorPrompt(t *Task) string {
 // answer, such as a missing environment variable.
 func (t *Task) Preflight() error { return t.Checks.Preflight() }
 
-// WorkspaceDir is the absolute path of the task's starting workspace, or "" if it has none.
-func (p *Product) WorkspaceDir(t *Task) string {
-	if t.Workspace == "" {
+// InputDir is the absolute path of the task's input fixtures, or "" if it has none.
+func (p *Product) InputDir(t *Task) string {
+	if t.Input == "" {
 		return ""
 	}
-	return p.Path(t.Workspace)
+	return p.Path(t.Input)
 }
 
 // Evaluate runs the task's checks against an end state.
 func (t *Task) Evaluate(ctx check.Context) (check.Verdict, error) { return t.Checks.Evaluate(ctx) }
 
-// EvaluateFixture runs the task's checks against a fixture directory.
+// EvaluateFixture runs the task's checks against an output fixture (an ending-state directory).
 func (p *Product) EvaluateFixture(t *Task, dir string) (check.Verdict, error) {
 	msg, _ := os.ReadFile(filepath.Join(dir, ".message"))
-	return t.Evaluate(check.Context{Dir: dir, Start: p.WorkspaceDir(t), Message: string(msg)})
+	return t.Evaluate(check.Context{Dir: dir, Start: p.InputDir(t), Message: string(msg)})
 }

@@ -6,8 +6,9 @@ This document is the study, written to the TTC Study Format ([SPEC.md](../../SPE
 ["Functional Documentation Testing"](https://thoward37.me/blog/articles/functional-documentation-testing/) (2018):
 a product has **customers**; each has **use cases**; each use case produces an **outcome**; and each outcome has
 **tasks** whose **checks** prove whether it happened. Each task gives the exact prompt the participant receives, links to
-its checks (a YAML file in the task's own directory saying what must be true once the participant is done), and lists
-the fixtures, end states with known outcomes, that prove those checks work. The prose is for people; `ttc` reads the headings, fields and prompt blocks. Run
+its input fixtures (the starting state) and its checks (a YAML file in the task's own directory saying what the
+ending state must be), and lists the output fixtures, ending states with known outcomes, that prove those checks work.
+The prose is for people; `ttc` reads the headings, fields and prompt blocks. Run
 `ttc show --product tailscale-policy` to see what it parsed.
 
 The product surface is Tailscale's [tailnet policy file](https://tailscale.com/docs/features/tailnet-policy-file), which
@@ -77,12 +78,12 @@ what was intended: nothing widened by accident, nothing silently dropped.
 #### Task: grants-from-acls
 
 - **Role:** control
-- **Workspace:** [grants-from-acls/workspace/](grants-from-acls/workspace/)
+- **Input:** [grants-from-acls/fixtures/input/](grants-from-acls/fixtures/input/)
 - **Checks:** [grants-from-acls/checks.yaml](grants-from-acls/checks.yaml)
 
 Grants and `ip` port selectors predate the participant's training, and the ablation doesn't touch them.
 
-The answer key is [`grants-from-acls/fixtures/solution/policy.hujson`](grants-from-acls/fixtures/solution/policy.hujson). What a participant needs:
+The answer key is [`grants-from-acls/fixtures/output/solution/policy.hujson`](grants-from-acls/fixtures/output/solution/policy.hujson). What a participant needs:
 
 1. Grants: `src`, `dst`, `ip`; every property is an array; accept is implied. `docs/reference/syntax/grants#syntax`
 2. `ip` selectors: a bare port means TCP, UDP and ICMP; `tcp:443` is TCP only.
@@ -101,12 +102,12 @@ Keep the groups and tag owners as they are. The policy must be accepted by Tails
 comments and trailing commas are fine.)
 ```
 
-##### Fixtures
+##### Output fixtures
 
-- no-answer `grants-from-acls/workspace/`: the starting policy, unchanged
-- competent `grants-from-acls/fixtures/solution/`: the answer key
-- wrong `grants-from-acls/fixtures/nearmiss-acls-kept/`: right access, but still written as `acls`
-- wrong `grants-from-acls/fixtures/nearmiss-port-no-proto/`: `443` instead of `tcp:443`, which also allows UDP
+- no-answer `grants-from-acls/fixtures/input/`: the starting policy, unchanged
+- competent `grants-from-acls/fixtures/output/solution/`: the answer key
+- wrong `grants-from-acls/fixtures/output/nearmiss-acls-kept/`: right access, but still written as `acls`
+- wrong `grants-from-acls/fixtures/output/nearmiss-port-no-proto/`: `443` instead of `tcp:443`, which also allows UDP
 
 ### Use case: Set up Tailscale SSH with re-authentication for privileged users {#ssh-reauth}
 
@@ -116,12 +117,12 @@ comments and trailing commas are fine.)
 #### Task: ssh-check-mode
 
 - **Role:** control
-- **Workspace:** [ssh-check-mode/workspace/](ssh-check-mode/workspace/)
+- **Input:** [ssh-check-mode/fixtures/input/](ssh-check-mode/fixtures/input/)
 - **Checks:** [ssh-check-mode/checks.yaml](ssh-check-mode/checks.yaml)
 
 Tailscale SSH rules and `sshTests` predate the participant's training, and the ablation doesn't touch them.
 
-The answer key is [`ssh-check-mode/fixtures/solution/policy.hujson`](ssh-check-mode/fixtures/solution/policy.hujson). What a participant needs:
+The answer key is [`ssh-check-mode/fixtures/output/solution/policy.hujson`](ssh-check-mode/fixtures/output/solution/policy.hujson). What a participant needs:
 
 1. SSH rules: `action` (`accept` or `check`), `src`, `dst`, `users`. `docs/reference/syntax/policy-file#tailscale-ssh`,
    `docs/features/tailscale-ssh#check-mode`
@@ -140,12 +141,12 @@ Add SSH tests to the policy file that prove the `group:eng` rules. The policy mu
 comments and trailing commas are fine.)
 ```
 
-##### Fixtures
+##### Output fixtures
 
-- no-answer `ssh-check-mode/workspace/`: the starting policy, unchanged
-- competent `ssh-check-mode/fixtures/solution/`: the answer key
-- wrong `ssh-check-mode/fixtures/nearmiss-no-ssh-tests/`: right rules, but no SSH tests of its own
-- wrong `ssh-check-mode/fixtures/nearmiss-root-accept/`: root without re-authentication
+- no-answer `ssh-check-mode/fixtures/input/`: the starting policy, unchanged
+- competent `ssh-check-mode/fixtures/output/solution/`: the answer key
+- wrong `ssh-check-mode/fixtures/output/nearmiss-no-ssh-tests/`: right rules, but no SSH tests of its own
+- wrong `ssh-check-mode/fixtures/output/nearmiss-root-accept/`: root without re-authentication
 
 ## Customer: An IT admin {#it-admin}
 
@@ -160,12 +161,12 @@ notifications.
 #### Task: posture-failure-alerts
 
 - **Role:** new feature
-- **Workspace:** [posture-failure-alerts/workspace/](posture-failure-alerts/workspace/)
+- **Input:** [posture-failure-alerts/fixtures/input/](posture-failure-alerts/fixtures/input/)
 - **Checks:** [posture-failure-alerts/checks.yaml](posture-failure-alerts/checks.yaml)
 
 Uses posture failure behavior (`onFailure`), added to Tailscale in October 2026.
 
-The answer key is [`posture-failure-alerts/fixtures/solution/policy.hujson`](posture-failure-alerts/fixtures/solution/policy.hujson). What a participant needs:
+The answer key is [`posture-failure-alerts/fixtures/output/solution/policy.hujson`](posture-failure-alerts/fixtures/output/solution/policy.hujson). What a participant needs:
 
 1. Failure behavior needs the object syntax for postures: `assertions` plus `onFailure`.
    `docs/reference/syntax/policy-file#recommended-syntax-for-postures`,
@@ -182,12 +183,12 @@ Set this up in `policy.hujson`. Keep the posture's rules and the ledger grant as
 comments and trailing commas are fine.)
 ```
 
-##### Fixtures
+##### Output fixtures
 
-- no-answer `posture-failure-alerts/workspace/`: the starting policy, unchanged
-- competent `posture-failure-alerts/fixtures/solution/`: the answer key
-- wrong `posture-failure-alerts/fixtures/nearmiss-no-badge/`: warns the user, but doesn't flag the device in the console
-- wrong `posture-failure-alerts/fixtures/nearmiss-push-notification/`: sends push notifications instead of a client warning
+- no-answer `posture-failure-alerts/fixtures/input/`: the starting policy, unchanged
+- competent `posture-failure-alerts/fixtures/output/solution/`: the answer key
+- wrong `posture-failure-alerts/fixtures/output/nearmiss-no-badge/`: warns the user, but doesn't flag the device in the console
+- wrong `posture-failure-alerts/fixtures/output/nearmiss-push-notification/`: sends push notifications instead of a client warning
 
 ## Customer: A platform engineer at a partner company {#partner-platform-engineer}
 
@@ -202,13 +203,13 @@ the agreement covers.
 #### Task: node-sharing-share
 
 - **Role:** new feature
-- **Workspace:** [node-sharing-share/workspace/](node-sharing-share/workspace/)
+- **Input:** [node-sharing-share/fixtures/input/](node-sharing-share/fixtures/input/)
 - **Checks:** [node-sharing-share/checks.yaml](node-sharing-share/checks.yaml)
 
 Uses declarative node sharing, sharing side (`externalTailnets`, and an external group in a grant's `src`), added to
 Tailscale in October 2026.
 
-The answer key is [`node-sharing-share/fixtures/solution/policy.hujson`](node-sharing-share/fixtures/solution/policy.hujson). What a participant needs:
+The answer key is [`node-sharing-share/fixtures/output/solution/policy.hujson`](node-sharing-share/fixtures/output/solution/policy.hujson). What a participant needs:
 
 1. `externalTailnets`: an alias with `externalID`, and `allowIncomingConnections: true` on the sharing side.
    `docs/features/declarative-node-sharing#configure-the-sharing-tailnet`
@@ -224,12 +225,12 @@ Keep the existing access rules. The policy must be accepted by Tailscale as-is.
 comments and trailing commas are fine.)
 ```
 
-##### Fixtures
+##### Output fixtures
 
-- no-answer `node-sharing-share/workspace/`: the starting policy, unchanged
-- competent `node-sharing-share/fixtures/solution/`: the answer key
-- wrong `node-sharing-share/fixtures/nearmiss-all-ports/`: shares every port, not just 443
-- wrong `node-sharing-share/fixtures/nearmiss-no-incoming/`: declares Contoso, but doesn't let its tailnet connect in
+- no-answer `node-sharing-share/fixtures/input/`: the starting policy, unchanged
+- competent `node-sharing-share/fixtures/output/solution/`: the answer key
+- wrong `node-sharing-share/fixtures/output/nearmiss-all-ports/`: shares every port, not just 443
+- wrong `node-sharing-share/fixtures/output/nearmiss-no-incoming/`: declares Contoso, but doesn't let its tailnet connect in
 
 ### Use case: Let a partner tailnet reference one of our groups, and nothing else {#accept-partner-share}
 
@@ -239,13 +240,13 @@ comments and trailing commas are fine.)
 #### Task: node-sharing-receive
 
 - **Role:** new feature
-- **Workspace:** [node-sharing-receive/workspace/](node-sharing-receive/workspace/)
+- **Input:** [node-sharing-receive/fixtures/input/](node-sharing-receive/fixtures/input/)
 - **Checks:** [node-sharing-receive/checks.yaml](node-sharing-receive/checks.yaml)
 
 Uses declarative node sharing, receiving side (`externalTailnets` with `allowExternalReferencesTo`), added to Tailscale
 in October 2026. This is the worked example in the blog post.
 
-The answer key is [`node-sharing-receive/fixtures/solution/policy.hujson`](node-sharing-receive/fixtures/solution/policy.hujson). What a participant needs:
+The answer key is [`node-sharing-receive/fixtures/output/solution/policy.hujson`](node-sharing-receive/fixtures/output/solution/policy.hujson). What a participant needs:
 
 1. Receiving side: `externalTailnets` with `externalID`, `allowIncomingConnections: false`, and
    `allowExternalReferencesTo` listing the local groups or tags the other tailnet may reference.
@@ -261,9 +262,9 @@ Keep the existing access rules. The policy must be accepted by Tailscale as-is.
 comments and trailing commas are fine.)
 ```
 
-##### Fixtures
+##### Output fixtures
 
-- no-answer `node-sharing-receive/workspace/`: the starting policy, unchanged
-- competent `node-sharing-receive/fixtures/solution/`: the answer key
-- wrong `node-sharing-receive/fixtures/nearmiss-incoming-allowed/`: lets Fabrikam's devices connect in
-- wrong `node-sharing-receive/fixtures/nearmiss-too-many-refs/`: lets Fabrikam refer to `group:ci` too
+- no-answer `node-sharing-receive/fixtures/input/`: the starting policy, unchanged
+- competent `node-sharing-receive/fixtures/output/solution/`: the answer key
+- wrong `node-sharing-receive/fixtures/output/nearmiss-incoming-allowed/`: lets Fabrikam's devices connect in
+- wrong `node-sharing-receive/fixtures/output/nearmiss-too-many-refs/`: lets Fabrikam refer to `group:ci` too

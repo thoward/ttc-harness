@@ -24,7 +24,7 @@ import (
 // Context is the end state the checks examine.
 type Context struct {
 	Dir     string // the participant's working directory at the end of the run
-	Start   string // the task's workspace, as the participant got it ("" if it had none)
+	Start   string // the task's input fixtures, as the participant got them ("" if none)
 	Message string // the participant's final message
 }
 
@@ -132,7 +132,7 @@ func (c *Check) act(ctx Context, env map[string]any) (val any, outcome, msg stri
 			return nil, "", "", err
 		}
 		if len(changes) == 0 {
-			return nothing("the participant changed nothing in the workspace")
+			return nothing("the participant changed nothing")
 		}
 		list := make([]any, len(changes))
 		for i, ch := range changes {
@@ -270,13 +270,13 @@ func (c *Check) doExec(ctx Context, env map[string]any) (any, string, string, er
 	return map[string]any{"exit": code, "stdout": out, "stderr": stderr.String()}, "", "", nil
 }
 
-// Change is one file that differs between the starting workspace and the end state.
+// Change is one file that differs between the input and the ending state.
 type Change struct {
 	Path   string `json:"path"`
 	Change string `json:"change"` // added, modified or deleted
 }
 
-// Diff compares the end state with the starting workspace, ignoring the runner's files and
+// Diff compares the ending state with the input, ignoring the runner's files and
 // top-level dotfiles.
 func Diff(start, end string) ([]Change, error) {
 	a, err := snapshot(start)

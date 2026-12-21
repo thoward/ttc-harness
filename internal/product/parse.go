@@ -8,9 +8,9 @@ package product
 //	## Proctor                       one ```prompt block
 //	## Customer: <name> {#id}
 //	### Use case: <name> {#id}       - **Outcome:** <the outcome>
-//	#### Task: <id>                  - **Checks:**  [- **Role:**  - **Workspace:**]
+//	#### Task: <id>                  - **Checks:**  [- **Role:**  - **Input:**]
 //	                                 one ```prompt block: exactly what the participant gets as task.md
-//	##### Fixtures                   - competent|wrong|no-answer `<dir>/`: <why>
+//	##### Output fixtures            - competent|wrong|no-answer `<dir>/`: <why>
 //	##### Proctor                    one ```prompt block overriding the product's, for this task
 //
 // Structural headings have fixed levels. Any other heading, paragraph, list item or code block is
@@ -38,22 +38,22 @@ var structure = map[string]struct {
 	level  int
 	parent string
 }{
-	"product":      {1, ""},
-	"docsets":      {2, "product"},
-	"docset":       {3, "docsets"},
-	"proctor":      {2, "product"},
-	"customer":     {2, "product"},
-	"use case":     {3, "customer"},
-	"task":         {4, "use case"},
-	"fixtures":     {5, "task"},
-	"task proctor": {5, "task"},
+	"product":         {1, ""},
+	"docsets":         {2, "product"},
+	"docset":          {3, "docsets"},
+	"proctor":         {2, "product"},
+	"customer":        {2, "product"},
+	"use case":        {3, "customer"},
+	"task":            {4, "use case"},
+	"output fixtures": {5, "task"},
+	"task proctor":    {5, "task"},
 }
 
 // The fields each section may have. Anything else that looks like a field is an error.
 var fields = map[string]map[string]bool{
 	"product":  {"format": true},
 	"use case": {"outcome": true},
-	"task":     {"role": true, "workspace": true, "checks": true},
+	"task":     {"role": true, "input": true, "checks": true},
 }
 
 type section struct {
@@ -175,8 +175,8 @@ func (ps *parser) heading(level int, text string) {
 		switch text {
 		case "Docsets":
 			kind = "docsets"
-		case "Fixtures":
-			kind = "fixtures"
+		case "Output fixtures":
+			kind = "output fixtures"
 		case "Proctor":
 			kind = "proctor"
 			if parent == "task" {
@@ -239,13 +239,13 @@ func describe(kind string) string {
 
 func (ps *parser) listItem(text string) {
 	s := ps.structural()
-	if s.kind == "fixtures" {
+	if s.kind == "output fixtures" {
 		m := fixtureRe.FindStringSubmatch(text)
 		if m == nil {
 			ps.fail("a fixture reads: - competent|wrong|no-answer `<dir>/`: <why>")
 			return
 		}
-		ps.task.Fixtures = append(ps.task.Fixtures, Fixture{Expect: m[1], File: m[2], Why: m[3]})
+		ps.task.Outputs = append(ps.task.Outputs, OutputFixture{Expect: m[1], File: m[2], Why: m[3]})
 		return
 	}
 	m := fieldRe.FindStringSubmatch(text)
@@ -268,8 +268,8 @@ func (ps *parser) listItem(text string) {
 		ps.usecase.Outcome = value
 	case "task/role":
 		ps.task.Role = value
-	case "task/workspace":
-		ps.task.Workspace = linkTarget(value)
+	case "task/input":
+		ps.task.Input = linkTarget(value)
 	case "task/checks":
 		if len(linkRe.FindAllString(value, -1)) != 1 {
 			ps.fail("a Checks field names one checks file, as a link or `path`")

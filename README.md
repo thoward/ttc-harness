@@ -56,18 +56,19 @@ each file must contain, what a processor must reject, and what a run must do. In
   a closed list, and everything else is prose that `ttc` ignores. That leaves room to make the
   study's argument (why each task exists, what its answer key is) without making the format guess.
 - **`<task-id>/checks.yaml`** is the task's *then*, in the sense of a behavior-driven test: given
-  the workspace and a docset, when the participant does the task, then these checks hold. It's an
+  its input fixtures and a docset, when the participant does the task, then these checks hold. It's an
   ordered list. Each check can do one thing and name the result: `read` a file, take the final
-  `message`, `diff` the workspace, bind a `value` (hidden tests, say), compute a `let` expression,
+  `message`, `diff` against the input, bind a `value` (hidden tests, say), compute a `let` expression,
   call an `http` endpoint, `exec` a command, or use a plugin. Any check can carry expectations,
   [expr](https://expr-lang.org/) expressions that must hold, each with the message to report if one
   doesn't. Shared checks live in `checks/` and are spliced in with `include`. Checks need no runtime.
 - **Plugins** add actions: any executable, declared in `plugins/<name>/plugin.yaml`, that reads one
   JSON request and writes one JSON result. A check uses one like a built-in (`uses: <name>`).
-- **Fixtures** prove the checks work. Each is an end state, a directory standing in for the
-  participant's working directory when it's done, with the outcome it must get: the answer key
-  `competent`, plausible mistakes `wrong`, the untouched workspace `no-answer`. `product.md` lists
-  them, and `ttc test-checks` evaluates every one. Checks that pass everything measure nothing.
+- **Fixtures** are the fixed assets a task uses. **Input fixtures** (`<task-id>/fixtures/input/`)
+  set up the starting state. **Output fixtures** (`<task-id>/fixtures/output/<name>/`) are ending
+  states with the outcome the checks must give them: the answer key `competent`, plausible mistakes
+  `wrong`, the unchanged input `no-answer`. `product.md` lists them, and `ttc test-checks`
+  evaluates every one. Checks that pass everything measure nothing.
 - **Docsets** are plain directories, `docsets/<name>/`, named for the date their docs were fetched.
   `ttc` doesn't care how one was made. An empty directory is a valid docset: the participant gets no
   docs, which measures what it already knows.
@@ -138,10 +139,10 @@ internal/hujson/         JSON with comments and trailing commas
 internal/product/        product.md: parser and validation
 internal/study/          a run, a batch, the summary tables; prompts/ holds the participant's instructions
 products/<id>/
-  product.md             the study: customers, use cases, outcomes, tasks, prompts, fixture lists
+  product.md             the study: customers, use cases, outcomes, tasks, prompts, output fixture lists
   <task-id>/checks.yaml  the task's checks
-  <task-id>/workspace/   what the participant starts from
-  <task-id>/fixtures/    end states with known outcomes: the answer key, near misses
+  <task-id>/fixtures/input/   input fixtures: what the participant starts from
+  <task-id>/fixtures/output/  output fixtures: ending states with known outcomes (answer key, near misses)
   checks/                shared checks that task checks include
   plugins/<name>/        plugins: plugin.yaml and the program
   docsets/<name>/        the docs a run gives the participant (third-party docs aren't committed)
@@ -166,7 +167,7 @@ results/<id>/            one JSON file per run
   training cutoff, and why the `none` docset exists.
 - **A check is only as good as what it can see.** Tailscale's validate API can't see everything a
   task requires (which groups another tailnet may reference, say), so those checks add their own
-  expectations, and the fixtures test those too.
+  expectations, and the output fixtures test those too.
 - **Participants have files, not a product.** A participant can read and write files, so a task's
   outcome has to show up in files or in its final message. Tasks whose outcome is a change to a
   running system need an environment for the participant to work in; the plugin protocol reserves

@@ -28,7 +28,7 @@ const usage = `ttc: measure whether documentation gets a participant to a verifi
 
 Usage:
   ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
-  ttc test-checks --product <id> [--task <ids>]      evaluate every fixture: each must get its declared outcome
+  ttc test-checks --product <id> [--task <ids>]      evaluate every output fixture: each must get its declared outcome
   ttc check       --product <id> --task <id> <dir>   evaluate one end state (a directory; .message is the final message)
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
                   [--out results/<product>] [--participant-model M] [--proctor-model M]
@@ -117,7 +117,7 @@ func show(args []string) error {
 		for _, u := range cu.UseCases {
 			fmt.Printf("    use case %s: %s\n      outcome: %s\n", u.ID, u.Description, u.Outcome)
 			for _, t := range u.Tasks {
-				fmt.Printf("      task %s [%s]: %d checks in %s, %d fixtures\n", t.ID, t.Role, len(t.Checks.Checks), t.ChecksFile, len(t.Fixtures))
+				fmt.Printf("      task %s [%s]: %d checks in %s, %d output fixtures\n", t.ID, t.Role, len(t.Checks.Checks), t.ChecksFile, len(t.Outputs))
 			}
 		}
 	}
@@ -150,12 +150,12 @@ func testChecks(args []string) error {
 		if err := t.Preflight(); err != nil {
 			return fmt.Errorf("%s: %w", t.ID, err)
 		}
-		if len(t.Fixtures) == 0 {
-			fmt.Printf("BAD %-24s has no fixtures: nothing shows its checks work\n", t.ID)
+		if len(t.Outputs) == 0 {
+			fmt.Printf("BAD %-24s has no output fixtures: nothing shows its checks work\n", t.ID)
 			bad++
 			continue
 		}
-		for _, f := range t.Fixtures {
+		for _, f := range t.Outputs {
 			total++
 			v, err := p.EvaluateFixture(t, p.Path(f.File))
 			if err != nil {
@@ -169,9 +169,9 @@ func testChecks(args []string) error {
 		}
 	}
 	if bad > 0 {
-		return fmt.Errorf("%d of %d fixtures misbehave", bad, total)
+		return fmt.Errorf("%d of %d output fixtures misbehave", bad, total)
 	}
-	fmt.Printf("all %d fixtures behave\n", total)
+	fmt.Printf("all %d output fixtures behave\n", total)
 	return nil
 }
 

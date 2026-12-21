@@ -43,7 +43,7 @@ func TestEvaluate(t *testing.T) {
 
 	s := suite(t, root, `
   - id: changes
-    diff: workspace
+    diff: input
     required: true
     expect:
       - that: 'map(changes, #.path + " " + #.change) == ["added.yaml added", "gone.txt deleted", "notes.txt modified"]'

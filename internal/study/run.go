@@ -94,7 +94,7 @@ type Result struct {
 	MaxHelpRounds int    `json:"max_help_rounds"`
 	Effort        Effort `json:"effort"`
 
-	// Changes are the files the participant added, modified or deleted in its workspace, with
+	// Changes are the files the participant added, modified or deleted, relative to its input, with
 	// their final contents; Checks is what each check found, in order, up to the verdict.
 	Changes                 []FileChange   `json:"changes"`
 	Checks                  []check.Record `json:"checks"`
@@ -159,8 +159,8 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	if err := os.WriteFile(filepath.Join(sandbox, "task.md"), []byte(t.Prompt), 0o644); err != nil {
 		return nil, err
 	}
-	if t.Workspace != "" {
-		if err := copyTree(p.Path(t.Workspace), sandbox); err != nil {
+	if t.Input != "" {
+		if err := copyTree(p.Path(t.Input), sandbox); err != nil {
 			return nil, err
 		}
 	}
@@ -246,7 +246,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
-	start0 := p.WorkspaceDir(t)
+	start0 := p.InputDir(t)
 	changes, err := check.Diff(start0, sandbox)
 	if err != nil {
 		return nil, err
@@ -360,8 +360,8 @@ func treeHash(dir string) string {
 
 func hashTask(p *product.Product, t *product.Task) string {
 	ws := ""
-	if t.Workspace != "" {
-		ws = treeHash(p.Path(t.Workspace))
+	if t.Input != "" {
+		ws = treeHash(p.Path(t.Input))
 	}
 	return sha(t.Prompt + "\x00" + ws)
 }

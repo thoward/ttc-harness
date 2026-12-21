@@ -17,7 +17,7 @@ const sample = "# Product: Widgets\n\n- **Format:** ttc-study/1\n\nProse is igno
 	"- **Checks:** [checks](make-widget/checks.yaml)\n\nNotes for people.\n\n" +
 	"````prompt\nMake a widget. Example:\n```json\n{\"size\": 3}\n```\n````\n\n" +
 	"```json\n{\"this\": \"is prose\"}\n```\n\n" +
-	"##### Fixtures\n\n- competent `make-widget/good/`: right size\n- wrong `make-widget/bad/`: wrong size\n"
+	"##### Output fixtures\n\n- competent `make-widget/good/`: right size\n- wrong `make-widget/bad/`: wrong size\n"
 
 const sizeCheck = `format: ttc-study/1
 checks:
@@ -61,8 +61,8 @@ func TestParse(t *testing.T) {
 	if !strings.Contains(task.Prompt, "```json") {
 		t.Fatalf("a longer fence should keep the inner one: %q", task.Prompt)
 	}
-	if len(task.Fixtures) != 2 || task.Fixtures[1].Expect != "wrong" || task.Fixtures[1].Why != "wrong size" {
-		t.Fatalf("fixtures: %#v", task.Fixtures)
+	if len(task.Outputs) != 2 || task.Outputs[1].Expect != "wrong" || task.Outputs[1].Why != "wrong size" {
+		t.Fatalf("outputs: %#v", task.Outputs)
 	}
 }
 
@@ -90,7 +90,7 @@ func TestLoadAndGrade(t *testing.T) {
 	if cs := task.Checks.Checks; len(cs) != 2 || cs[0].ID != "widget" || cs[1].ID != "size" {
 		t.Fatalf("include not spliced in: %#v", cs)
 	}
-	for _, f := range task.Fixtures {
+	for _, f := range task.Outputs {
 		v, err := p.EvaluateFixture(task, p.Path(f.File))
 		if err != nil {
 			t.Fatal(err)
@@ -115,12 +115,12 @@ func TestRejects(t *testing.T) {
 		"two task prompts":         head + "## Customer: C\n### Use case: U\n#### Task: t\n```prompt\na\n```\n```prompt\nb\n```\n",
 		"prompt in a use case":     head + "## Customer: C\n### Use case: U\n```prompt\na\n```\n",
 		"empty task proctor":       head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Proctor\n",
-		"bad fixture":              head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Fixtures\n- pass `x`: y\n",
+		"bad fixture":              head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Output fixtures\n- pass `x`: y\n",
 		"two checks files":         head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Checks:** `a.yaml`, `b.yaml`\n",
 		"answer field (removed)":   head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Answer:** `a.json`\n",
 		"unclosed block":           head + "```prompt\nhi\n",
 		"no docsets":               "# Product: X\n- **Format:** ttc-study/1\n## Proctor\n```prompt\np\n```\n",
-		"reserved title misplaced": head + "## Customer: C\n### Fixtures\n",
+		"reserved title misplaced": head + "## Customer: C\n### Output fixtures\n",
 	} {
 		if _, err := parse(src); err == nil {
 			t.Errorf("%s: want an error", name)
