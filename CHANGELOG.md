@@ -5,7 +5,9 @@ All notable changes to `ttc` are recorded here. The format follows
 [semantic versioning](https://semver.org/). Until 1.0, a minor version may change the study format
 or the result format; each entry says when it does.
 
-## [Unreleased]
+## [0.2.0] - 2026-12-21
+
+The study format is unchanged. In results, `proctor_backend` may now be `none`.
 
 ### Added
 
