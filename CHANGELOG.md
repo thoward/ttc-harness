@@ -15,8 +15,6 @@ or the result format; each entry says when it does.
 
 ### Fixed
 
-- The OpenAI-compatible backend sends each of the model's messages back unchanged, as Gemini's
-  thinking models require.
 - Release notes: GoReleaser now uses this changelog's section for the release.
 
 ## [0.1.0] - 2026-12-20
