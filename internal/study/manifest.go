@@ -18,7 +18,6 @@ type Manifest struct {
 	Docsets          []string `json:"docsets"`
 	Reps             int      `json:"reps"`
 	Parallel         int      `json:"parallel"`
-	Backend          string   `json:"backend"`
 	ParticipantModel string   `json:"participant_model"`
 	ProctorModel     string   `json:"proctor_model"`
 	StartedAt        string   `json:"started_at"`

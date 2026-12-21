@@ -37,7 +37,8 @@ const (
 )
 
 type Config struct {
-	Backend          agent.Backend
+	// Models are given as provider:model (a bare name means the Claude Code CLI); Backends runs them.
+	Backends         *agent.Backends
 	ParticipantModel string
 	ProctorModel     string
 	OutDir           string // the batch's directory, where result files go
@@ -105,7 +106,8 @@ type Result struct {
 	QA                      []QA           `json:"qa"`
 	FinalParticipantMessage string         `json:"final_participant_message"`
 
-	Backend                   string   `json:"backend"`
+	Backend                   string   `json:"backend"` // the participant's
+	ProctorBackend            string   `json:"proctor_backend"`
 	ParticipantModel          string   `json:"participant_model"`
 	ParticipantModelsReported []string `json:"participant_models_reported"`
 	ProctorModel              string   `json:"proctor_model"`
@@ -169,8 +171,16 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
+	participant, participantModel, err := cfg.Backends.For(cfg.ParticipantModel)
+	if err != nil {
+		return nil, err
+	}
+	proctor, _, err := cfg.Backends.For(cfg.ProctorModel)
+	if err != nil {
+		return nil, err
+	}
 	r := &Result{RunID: runID, BatchID: cfg.BatchID, TTCVersion: cfg.Version, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
-		Task: t.ID, Role: t.Role, Docset: docset, Backend: cfg.Backend.Name(),
+		Task: t.ID, Role: t.Role, Docset: docset, Backend: participant.Name(), ProctorBackend: proctor.Name(),
 		ParticipantModel: cfg.ParticipantModel, ProctorModel: cfg.ProctorModel,
 		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds,
 		ConcurrentRuns: max(cfg.Concurrency, 1)}
@@ -192,7 +202,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	questionPath := filepath.Join(sandbox, "question.txt")
 
 	for round := 0; ; round++ {
-		resp, err := cfg.Backend.Run(ctx, agent.Request{Model: cfg.ParticipantModel, SystemPrompt: ParticipantPrompt,
+		resp, err := participant.Run(ctx, agent.Request{Model: participantModel, SystemPrompt: ParticipantPrompt,
 			Prompt: prompt, Dir: sandbox, Resume: session, Timeout: CallTimeout,
 			Capabilities: []agent.Capability{agent.ReadFiles, agent.SearchFiles, agent.WriteFiles}})
 		if err != nil {
@@ -294,7 +304,11 @@ func askProctor(ctx context.Context, cfg Config, system, question string) (*agen
 		return nil, err
 	}
 	defer os.RemoveAll(dir)
-	return cfg.Backend.Run(ctx, agent.Request{Model: cfg.ProctorModel, SystemPrompt: system, Prompt: question,
+	proctor, model, err := cfg.Backends.For(cfg.ProctorModel)
+	if err != nil {
+		return nil, err
+	}
+	return proctor.Run(ctx, agent.Request{Model: model, SystemPrompt: system, Prompt: question,
 		Dir: dir, Capabilities: []agent.Capability{agent.Web}, Timeout: CallTimeout})
 }
 

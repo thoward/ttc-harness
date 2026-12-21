@@ -195,8 +195,8 @@ func run(args []string) error {
 	reps := c.fs.Int("reps", 1, "runs per task and docset")
 	parallel := c.fs.Int("parallel", 3, "runs at a time")
 	out := c.fs.String("out", "", "results directory; each batch gets a subdirectory (default results/<product>)")
-	participantModel := c.fs.String("participant-model", DefaultParticipantModel, "the participant's model")
-	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model")
+	participantModel := c.fs.String("participant-model", DefaultParticipantModel, "the participant's model, as [provider:]model; providers: claude-cli (the default), anthropic, openai, gemini, groq, ollama, openai-compatible")
+	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model, as [provider:]model; claude-cli or anthropic, since it searches the web")
 	c.fs.Parse(args)
 	if *taskSpec == "" || *docsets == "" {
 		return fmt.Errorf("--task and --docset are required")
@@ -220,9 +220,17 @@ func run(args []string) error {
 			}
 		}
 	}
-	backend := agent.ClaudeCLI{}
+	backends := &agent.Backends{}
+	if _, _, err := backends.For(*participantModel); err != nil {
+		return err
+	}
+	if be, _, err := backends.For(*proctorModel); err != nil {
+		return err
+	} else if _, ok := be.(*agent.OpenAICompatible); ok {
+		return fmt.Errorf("--proctor-model %s: the proctor searches the web, so it needs a claude-cli or anthropic model", *proctorModel)
+	}
 	m := &study.Manifest{TTCVersion: version, Product: p.ID, Docsets: names, Reps: *reps, Parallel: *parallel,
-		Backend: backend.Name(), ParticipantModel: *participantModel, ProctorModel: *proctorModel}
+		ParticipantModel: *participantModel, ProctorModel: *proctorModel}
 	for _, t := range tasks {
 		m.Tasks = append(m.Tasks, t.ID)
 	}
@@ -230,7 +238,7 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	cfg := study.Config{Backend: backend, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
+	cfg := study.Config{Backends: backends, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
 		OutDir: dir, BatchID: m.BatchID, Version: version, Log: os.Stdout}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
