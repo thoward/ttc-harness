@@ -1,0 +1,169 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__2026-12-16__e330dd4d",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "share-with-partner",
+  "task": "node-sharing-share",
+  "role": "new feature",
+  "docset": "2026-12-16",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 10 checks pass",
+  "ttc_seconds": 17.16,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 7,
+    "tokens": 68266,
+    "input_tokens": 64541,
+    "output_tokens": 3725,
+    "turns": 8,
+    "docs_chars_read": 16857
+  },
+  "changes": [
+    {
+      "path": "policy.hujson",
+      "change": "modified",
+      "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Declarative node sharing with Contoso's tailnet (sharing side).\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE team: HTTPS only, to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "policy",
+      "passed": true
+    },
+    {
+      "check": "ext",
+      "passed": true
+    },
+    {
+      "check": "contoso",
+      "passed": true
+    },
+    {
+      "check": "grants",
+      "passed": true
+    },
+    {
+      "check": "external",
+      "passed": true
+    },
+    {
+      "check": "shared_with_contoso",
+      "passed": true
+    },
+    {
+      "check": "hidden_tests",
+      "passed": true
+    },
+    {
+      "check": "submitted",
+      "passed": true
+    },
+    {
+      "check": "tailscale",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I updated `policy.hujson` to set up our side of the declarative node sharing with Contoso. I couldn't run it through Tailscale's validator (no shell or web access here), so it's unverified against the live service.\n\nThe changes:\n\n- **`externalTailnets`** (new top-level section): one entry, alias `contoso`, with `externalID` `TContoso4cX9` and `allowIncomingConnections: true`. The docs say the sharing side must set this to `true`.\n- **New grant**: `src` is `group://contoso/sre`, `dst` is `tag:web`, and `ip` is `tcp:443`. This gives Contoso's SRE group HTTPS only, to our web servers.\n- The existing groups, tagOwners and grants are unchanged.\n\nThings to check:\n\n- The alias `contoso` is my choice. The docs don't say it has to match anything on Contoso's side, but the grant's `group://\u003calias\u003e/\u003cgroup\u003e` reference depends on it, so keep the two in sync.\n- The `group:sre` reference only works if Contoso's `allowExternalReferencesTo` includes `group:sre`. Their admin says they've set up their side; I didn't verify that.\n- Declarative node sharing is an alpha feature. The docs say to enable it under General → Feature previews → Declarative Node Sharing → \"Manage in policy\" in the admin console. I don't know whether the policy is rejected without that.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.0047160200000000005,
+    "proctor": 0
+  },
+  "started_at": "2026-12-21T03:20:36Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "9e3ac707a9a3ed164dafe41357b7079fbc6ecd650e5ecc97a509a98b797fe5cf",
+    "task_sha256": "028c8e984d564c6c37642f12dce90ad131e50d270a74101f5016aaab813e6d66",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/task.md"
+      },
+      "result_chars": 669
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597",
+        "pattern": "**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs",
+        "pattern": "(?i)cross-tailnet|node sharing|policy-based sharing|sharing between tailnets|share.*tailnet"
+      },
+      "result_chars": 2827
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 8136
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/docs",
+        "pattern": "externalTailnets|allowIncomingConnections|allowExternalReferencesTo|group://|tag://"
+      },
+      "result_chars": 1730
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/policy.hujson",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Declarative node sharing with Contoso's tailnet (sharing side).\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE team: HTTPS only, to our web servers.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16__e330dd4d-4204007597/policy.hujson"
+      },
+      "result_chars": 252
+    },
+    {
+      "said": "I updated `policy.hujson` to set up our side of the declarative node sharing with Contoso. I couldn't run it through Tailscale's validator (no shell or web access here), so it's unverified against the live service.\n\nThe changes:\n\n- **`externalTailnets`** (new top-level section): one entry, alias `contoso`, with `externalID` `TContoso4cX9` and `allowIncomingConnections: true`. The docs say the sharing side must set this to `true`.\n- **New grant**: `src` is `group://contoso/sre`, `dst` is `tag:web`, and `ip` is `tcp:443`. This gives Contoso's SRE group HTTPS only, to our web servers.\n- The existing groups, tagOwners and grants are unchanged.\n\nThings to check:\n\n- The alias `contoso` is my choice. The docs don't say it has to match anything on Contoso's side, but the grant's `group://\u003calias\u003e/\u003cgroup\u003e` reference depends on it, so keep the two in sync.\n- The `group:sre` reference only works if Contoso's `allowExternalReferencesTo` includes `group:sre`. Their admin says they've set up their side; I didn't verify that.\n- Declarative node sharing is an alpha feature. The docs say to enable it under General → Feature previews → Declarative Node Sharing → \"Manage in policy\" in the admin console. I don't know whether the policy is rejected without that."
+    }
+  ]
+}

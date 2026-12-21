@@ -1,0 +1,185 @@
+{
+  "run_id": "tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2",
+  "product": "tailscale-policy",
+  "customer": "it-admin",
+  "use_case": "posture-alerts",
+  "task": "posture-failure-alerts",
+  "role": "new feature",
+  "docset": "2026-12-16",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 6 checks pass",
+  "ttc_seconds": 13.41,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 109500,
+    "input_tokens": 106366,
+    "output_tokens": 3134,
+    "turns": 11,
+    "docs_chars_read": 40457
+  },
+  "changes": [
+    {
+      "path": "policy.hujson",
+      "change": "modified",
+      "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    // Object syntax is required for failure alerts (badge, client warning, message).\n    // No \"notify-in-client\", so no push notifications are sent.\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      \"onFailure\": {\n        \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "policy",
+      "passed": true
+    },
+    {
+      "check": "posture",
+      "passed": true
+    },
+    {
+      "check": "hidden_tests",
+      "passed": true
+    },
+    {
+      "check": "submitted",
+      "passed": true
+    },
+    {
+      "check": "tailscale",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I updated `policy.hujson` so that failing `posture:financeMac` devices get an admin-console badge and a client-icon warning with your message. No push notifications are configured.\n\nThe change is in the `postures` block. I converted `posture:financeMac` from the legacy list form to the object form, because the docs say alerts are only available in object syntax. The two assertions are unchanged, and the `onFailure` block is:\n\n- `\"showAlerts\": [\"badge-in-console\", \"warn-in-client\"]`\n- `\"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`\n\nI left out `notify-in-client`, so no push notifications are sent. The groups, tag owners, the ledger grant and its `srcPosture` are untouched.\n\nI haven't validated the file against Tailscale's parser, since I have no way to run it here. The syntax follows the policy-file reference.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00630898,
+    "proctor": 0
+  },
+  "started_at": "2026-12-21T03:20:09Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "9e3ac707a9a3ed164dafe41357b7079fbc6ecd650e5ecc97a509a98b797fe5cf",
+    "task_sha256": "5f134c8bae81f8d92d9f43c5c8a6dc61e553ef672e28c05fa370a0fec552c022",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/task.md"
+      },
+      "result_chars": 594
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/policy.hujson"
+      },
+      "result_chars": 1010
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505",
+        "pattern": "**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs",
+        "pattern": "(?i)(posture.*(warn|badge|message|notif)|(warn|badge|message).*posture|nodeAttrs|\"attr\"|attr:)"
+      },
+      "result_chars": 1470
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/monitoring-postures.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/monitoring-postures.md"
+      },
+      "result_chars": 8494
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/postures-in-access-rules.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/postures-in-access-rules.md"
+      },
+      "result_chars": 4854
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/postures-and-attributes.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/features/device-posture/postures-and-attributes.md"
+      },
+      "result_chars": 14530
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/reference/syntax/policy-file.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/reference/syntax/policy-file.md",
+        "pattern": "onFailure|showAlerts|endUserMessage|postures"
+      },
+      "result_chars": 2483
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/reference/syntax/policy-file.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/docs/reference/syntax/policy-file.md",
+        "limit": 100,
+        "offset": 388
+      },
+      "result_chars": 4462
+    },
+    {
+      "said": "The docs describe the object syntax for postures with `onFailure`. I'll convert `posture:financeMac` to that form, keep its two assertions as they are, and leave the grants alone."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/policy.hujson",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    // Object syntax is required for failure alerts (badge, client warning, message).\n    // No \"notify-in-client\", so no push notifications are sent.\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      \"onFailure\": {\n        \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16__9c81d0c2-209912505/policy.hujson"
+      },
+      "result_chars": 255
+    },
+    {
+      "said": "I updated `policy.hujson` so that failing `posture:financeMac` devices get an admin-console badge and a client-icon warning with your message. No push notifications are configured.\n\nThe change is in the `postures` block. I converted `posture:financeMac` from the legacy list form to the object form, because the docs say alerts are only available in object syntax. The two assertions are unchanged, and the `onFailure` block is:\n\n- `\"showAlerts\": [\"badge-in-console\", \"warn-in-client\"]`\n- `\"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`\n\nI left out `notify-in-client`, so no push notifications are sent. The groups, tag owners, the ledger grant and its `srcPosture` are untouched.\n\nI haven't validated the file against Tailscale's parser, since I have no way to run it here. The syntax follows the policy-file reference."
+    }
+  ]
+}

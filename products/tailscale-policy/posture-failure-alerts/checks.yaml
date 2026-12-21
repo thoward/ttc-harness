@@ -1,0 +1,46 @@
+format: ttc-study/1
+description: >
+  Tailscale's API accepts a posture with no failure behavior at all, so these checks test what it
+  can't. Expectations run in order and stop at the first that fails, so later ones can rely on
+  earlier ones (here, that the posture is an object). The hidden tests make sure the posture still
+  gates the ledger: a compliant Mac gets in; Windows, an old client, or the wrong group doesn't.
+checks:
+  - include: ../checks/policy-edited.yaml
+
+  - id: posture
+    let: (policy.postures ?? {})["posture:financeMac"]
+    expect:
+      - that: len(policy.postures ?? {}) > 0
+        else: the policy has no 'postures' section
+      - that: type(posture) == "map"
+        else: posture:financeMac is not in the object syntax, so it can't have failure behavior
+      - that: sort(posture.assertions ?? []) == ["node:os == 'macos'", "node:tsVersion >= '1.80'"]
+        else: posture:financeMac's assertions changed
+      - that: sort(posture.onFailure?.showAlerts ?? []) == ["badge-in-console", "warn-in-client"]
+        else: "posture:financeMac's alerts are {{ posture.onFailure?.showAlerts }}, not a client warning and a console badge only"
+      - that: 'trim(posture.onFailure?.endUserMessage ?? "") == "Update macOS and Tailscale, then reconnect. Questions: #it-help"'
+        else: posture:financeMac's message to the user is not the one asked for
+
+  - id: hidden_tests
+    value:
+      - src: "group:finance"
+        proto: tcp
+        srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.82.1"}
+        accept: ["tag:ledger:443"]
+        deny: ["tag:ledger:22"]
+      - src: "group:finance"
+        proto: tcp
+        srcPostureAttrs: {"node:os": windows, "node:tsVersion": "1.82.1"}
+        deny: ["tag:ledger:443"]
+      - src: "group:finance"
+        proto: tcp
+        srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.70.0"}
+        deny: ["tag:ledger:443"]
+      - src: "group:eng"
+        proto: tcp
+        srcPostureAttrs: {"node:os": macos, "node:tsVersion": "1.82.1"}
+        deny: ["tag:ledger:443"]
+  - id: submitted
+    let: set(policy, "tests", concat(policy.tests ?? [], hidden_tests))
+
+  - include: ../checks/tailscale-accepts.yaml

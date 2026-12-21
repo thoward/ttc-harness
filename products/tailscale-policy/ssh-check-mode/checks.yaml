@@ -1,0 +1,20 @@
+format: ttc-study/1
+description: >
+  The policy must carry SSH tests of its own, and the hidden SSH tests prove the rules: engineers
+  as ubuntu directly, as root only after re-authenticating, contractors not at all.
+checks:
+  - include: ../checks/policy-edited.yaml
+
+  - id: has_own_ssh_tests
+    expect:
+      - that: len(policy.sshTests ?? []) > 0
+        else: the policy has no 'sshTests' section
+
+  - id: hidden_tests
+    value:
+      - {src: "group:eng", dst: ["tag:web"], accept: [ubuntu], check: [root]}
+      - {src: "group:contractors", dst: ["tag:web"], deny: [ubuntu, root]}
+  - id: submitted
+    let: set(policy, "sshTests", concat(policy.sshTests ?? [], hidden_tests))
+
+  - include: ../checks/tailscale-accepts.yaml

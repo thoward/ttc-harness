@@ -1,0 +1,24 @@
+format: ttc-study/1
+description: >
+  The policy must be written as grants, and the hidden tests probe exact ports and protocols,
+  including UDP 443, which a bare "443" selector would allow.
+checks:
+  - include: ../checks/policy-edited.yaml
+
+  - id: written_as_grants
+    expect:
+      - that: '!("acls" in policy)'
+        else: the policy still has an 'acls' section
+      - that: len(policy.grants ?? []) > 0
+        else: the policy has no 'grants' section
+
+  - id: hidden_tests
+    value:
+      - {src: "group:ci", proto: tcp, accept: ["tag:staging:443"], deny: ["tag:staging:22", "tag:staging:80"]}
+      - {src: "group:ci", proto: udp, deny: ["tag:staging:443"]}
+      - {src: "group:eng", proto: tcp, accept: ["tag:staging:22", "tag:staging:443"], deny: ["tag:staging:80"]}
+      - {src: "group:ops", deny: ["tag:staging:443", "tag:staging:22"]}
+  - id: submitted
+    let: set(policy, "tests", concat(policy.tests ?? [], hidden_tests))
+
+  - include: ../checks/tailscale-accepts.yaml

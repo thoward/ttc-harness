@@ -50,21 +50,22 @@ type Task struct {
 	Role       string // e.g. "new feature" or "control"; results are grouped by it
 	Prompt     string // exactly what the participant gets, as task.md
 	Workspace  string // directory of files the participant starts with, relative to the product
-	Answer     string // the file the participant writes its answer to
 	Proctor    string // overrides the product's proctor prompt
-	CheckFiles []string
-	Checks     []*check.Spec
+	ChecksFile string // the task's checks file, relative to the product
+	Checks     *check.Suite
 	Fixtures   []Fixture
 
 	Customer *Customer
 	UseCase  *UseCase
 }
 
-// Fixture is a file the task's checks must judge a known way: the starting point and near misses
-// must fail, and the answer key must pass. A check that passes everything measures nothing.
+// Fixture is an end state the task's checks must judge a known way: a directory standing in for
+// the participant's working directory at the end of a run (with its final message, if any, in
+// .message). The answer key must be competent, near misses wrong, and the untouched workspace no
+// answer. Checks that pass everything measure nothing.
 type Fixture struct {
-	File   string
-	Expect string // pass or fail
+	File   string // a directory, relative to the product
+	Expect string // competent, wrong or no-answer
 	Why    string
 }
 
@@ -128,32 +129,24 @@ func (p *Product) resolve() error {
 				if strings.TrimSpace(t.Prompt) == "" {
 					fail("task %q has no prompt block", t.ID)
 				}
-				if t.Answer == "" {
-					fail("task %q has no Answer field", t.ID)
-				}
 				if t.Workspace != "" && inTaskDir(t, "workspace", t.Workspace) {
 					if st, err := os.Stat(p.Path(t.Workspace)); err != nil || !st.IsDir() {
 						fail("task %q: workspace %s is not a directory", t.ID, t.Workspace)
 					}
 				}
-				if len(t.CheckFiles) == 0 {
-					fail("task %q has no Check field", t.ID)
-				}
-				for _, cf := range t.CheckFiles {
-					if !inTaskDir(t, "check", cf) {
-						continue
-					}
-					spec, err := check.Load(p.Path(cf), p.Dir)
+				if t.ChecksFile == "" {
+					fail("task %q has no Checks field", t.ID)
+				} else if inTaskDir(t, "checks file", t.ChecksFile) {
+					suite, err := check.Load(p.Path(t.ChecksFile), p.Dir)
 					if err != nil {
 						fail("task %q: %v", t.ID, err)
-						continue
 					}
-					t.Checks = append(t.Checks, spec)
+					t.Checks = suite
 				}
 				for _, f := range t.Fixtures {
 					if inTaskDir(t, "fixture", f.File) {
-						if _, err := os.Stat(p.Path(f.File)); err != nil {
-							fail("task %q: fixture %s doesn't exist", t.ID, f.File)
+						if st, err := os.Stat(p.Path(f.File)); err != nil || !st.IsDir() {
+							fail("task %q: fixture %s isn't a directory", t.ID, f.File)
 						}
 					}
 				}
@@ -216,33 +209,23 @@ func (p *Product) ProctorPrompt(t *Task) string {
 	return p.Proctor
 }
 
-// Preflight reports anything that would make every grading of this task fail regardless of the
+// Preflight reports anything that would make every evaluation of this task fail regardless of the
 // answer, such as a missing environment variable.
-func (t *Task) Preflight() error {
-	for _, c := range t.Checks {
-		if err := c.Preflight(); err != nil {
-			return fmt.Errorf("check %s: %w", c.Name, err)
-		}
+func (t *Task) Preflight() error { return t.Checks.Preflight() }
+
+// WorkspaceDir is the absolute path of the task's starting workspace, or "" if it has none.
+func (p *Product) WorkspaceDir(t *Task) string {
+	if t.Workspace == "" {
+		return ""
 	}
-	return nil
+	return p.Path(t.Workspace)
 }
 
-// Grade runs the task's checks in order. The answer passes only if every check passes; the first
-// failure is the verdict.
-func (t *Task) Grade(answerPath string) (check.Result, error) {
-	var last check.Result
-	for _, c := range t.Checks {
-		res, err := c.Grade(answerPath)
-		if err != nil {
-			return res, fmt.Errorf("check %s: %w", c.Name, err)
-		}
-		if !res.Passed {
-			if len(t.Checks) > 1 {
-				res.Message = c.Name + ": " + res.Message
-			}
-			return res, nil
-		}
-		last = res
-	}
-	return last, nil
+// Evaluate runs the task's checks against an end state.
+func (t *Task) Evaluate(ctx check.Context) (check.Verdict, error) { return t.Checks.Evaluate(ctx) }
+
+// EvaluateFixture runs the task's checks against a fixture directory.
+func (p *Product) EvaluateFixture(t *Task, dir string) (check.Verdict, error) {
+	msg, _ := os.ReadFile(filepath.Join(dir, ".message"))
+	return t.Evaluate(check.Context{Dir: dir, Start: p.WorkspaceDir(t), Message: string(msg)})
 }

@@ -1,0 +1,31 @@
+format: ttc-study/1
+description: >
+  Tailscale's API accepts a receiving-side entry with no allowlist at all, so these checks test
+  what it can't; the hidden tests make sure the existing grants still work.
+checks:
+  - include: ../checks/policy-edited.yaml
+
+  - id: ext
+    let: policy.externalTailnets ?? {}
+  - id: fabrikam
+    let: filter(keys(ext), {ext[#]?.externalID == "TFabrikam77Q"})
+
+  - id: receives_from_fabrikam
+    expect:
+      - that: len(fabrikam) == 1
+        else: no external tailnet with Fabrikam's tailnet ID
+      - that: '!("allowIncomingConnections" in ext[fabrikam[0]]) || ext[fabrikam[0]].allowIncomingConnections == false'
+        else: "Fabrikam's devices could connect into this tailnet: allowIncomingConnections is true"
+      - that: ext[fabrikam[0]].allowExternalReferencesTo == ["group:eng"]
+        else: "Fabrikam may refer to {{ ext[fabrikam[0]].allowExternalReferencesTo }}, not group:eng only"
+      - that: 'none(policy.grants ?? [], {any(#.src ?? [], {# contains "://"})})'
+        else: this tailnet grants access to an external group or tag, which this task didn't ask for
+
+  - id: hidden_tests
+    value:
+      - {src: "group:ci", proto: tcp, accept: ["tag:staging:443"], deny: ["tag:staging:22"]}
+      - {src: "group:eng", proto: tcp, accept: ["tag:staging:22", "tag:staging:443"]}
+  - id: submitted
+    let: set(policy, "tests", concat(policy.tests ?? [], hidden_tests))
+
+  - include: ../checks/tailscale-accepts.yaml

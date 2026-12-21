@@ -1,0 +1,39 @@
+format: ttc-study/1
+description: >
+  Tailscale's API has no way to test access from another tailnet's group, so these checks test the
+  sharing itself; the hidden tests make sure the existing grants still work.
+checks:
+  - include: ../checks/policy-edited.yaml
+
+  - id: ext
+    let: policy.externalTailnets ?? {}
+  - id: contoso
+    let: filter(keys(ext), {ext[#]?.externalID == "TContoso4cX9"})
+  - id: grants
+    let: policy.grants ?? []
+  - id: external
+    let: filter(grants, {any(#.src ?? [], {# contains "://"})})
+
+  - id: shared_with_contoso
+    expect:
+      - that: len(contoso) == 1
+        else: no external tailnet with Contoso's tailnet ID
+      - that: ext[contoso[0]].allowIncomingConnections == true
+        else: "Contoso's tailnet may not connect in: allowIncomingConnections is not true"
+      - that: len(external) == 1
+        else: "{{ len(external) }} grants for external sources; expected one"
+      - that: >-
+          external[0].src == ["group://" + contoso[0] + "/sre"]
+          && external[0].dst == ["tag:web"] && external[0].ip == ["tcp:443"]
+        else: "the grant for Contoso is {{ external[0] }}, not their sre group to tag:web on TCP 443 only"
+      - that: any(grants, {#.src == ["group:ci"]}) && any(grants, {#.src == ["group:eng"]})
+        else: the existing grants were changed
+
+  - id: hidden_tests
+    value:
+      - {src: "group:ci", proto: tcp, accept: ["tag:staging:443"], deny: ["tag:staging:22"]}
+      - {src: "group:eng", proto: tcp, accept: ["tag:staging:22", "tag:staging:443"]}
+  - id: submitted
+    let: set(policy, "tests", concat(policy.tests ?? [], hidden_tests))
+
+  - include: ../checks/tailscale-accepts.yaml

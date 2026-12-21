@@ -20,14 +20,18 @@ A study has three kinds of file:
 - a **product document** (`product.md`): Markdown that people read top to bottom. It declares the
   product, its customers, their use cases and outcomes, and the tasks that test those outcomes,
   including the exact prompt each task gives the participant;
-- **check files** (YAML): how each task's answer is graded;
-- **fixtures** and **docsets**: plain files and directories that those two refer to.
+- **checks files** (YAML): for each task, what must be true once the participant is done;
+- **fixtures**, **docsets** and **plugins**: plain files and directories that those refer to.
+
+A task reads like a behavior-driven test. *Given* a starting workspace and a docset, *when* the
+participant does the task, *then* its checks hold. The product document states the given and the
+when, in prose and in the prompt; the checks file states the then.
 
 The format sits between two failure modes. Free-form Markdown is pleasant to write but forces a
 processor to guess, and guesses break. A fully structured format is easy to process but hides the
 argument a study makes. So the product document is Markdown with a small, fixed set of structural
 elements, and everything else in it is prose; the checks, which are configuration rather than
-argument, are YAML.
+argument, are YAML. What the built-in checks can't express, plugins can (section 7).
 
 ## 2. Conventions
 
@@ -52,11 +56,14 @@ directory.
 **Customer**: a kind of person the product serves.
 **Use case**: something a customer needs to do with the product.
 **Outcome**: the observable result of a use case done correctly.
-**Task**: a concrete exercise, given to a participant, whose answer shows whether the outcome happened.
+**Task**: a concrete exercise, given to a participant, whose end state shows whether the outcome happened.
 **Participant**: the person or agent doing the task.
 **Proctor**: the expert the participant may ask for help. Each question is one ILF.
-**Check**: an automated test of a task's answer.
-**Fixture**: a file with a known correct verdict, used to test a check.
+**End state**: what a run leaves behind: the participant's working directory, and its final message.
+**Check**: one entry in a task's checks file: an optional action that examines the end state (or
+the results of earlier checks) and names its result, and optional expectations about it.
+**Fixture**: an end state with a known outcome, used to test a task's checks.
+**Plugin**: an external program that provides an action.
 **Docset**: a directory of documentation, the only documentation a participant is given in a run.
 **Run**: one participant doing one task with one docset.
 
@@ -68,14 +75,17 @@ contains:
 | Path | Requirement | Contents |
 |---|---|---|
 | `product.md` | REQUIRED | the product document (section 5) |
-| `<task-id>/` | REQUIRED, one per task | that task's check files, and its fixtures |
-| `<task-id>/fixtures/` | RECOMMENDED | the task's fixtures, and its workspace if it has one |
-| `docsets/<name>/` | REQUIRED, one per declared docset | the docset's files (section 8) |
-| anything else | OPTIONAL | for example, shared check files or tools; processors MUST ignore it unless referenced |
+| `<task-id>/checks.yaml` | REQUIRED, one per task | the task's checks file (section 6) |
+| `<task-id>/workspace/` | OPTIONAL | the files the participant starts with |
+| `<task-id>/fixtures/<name>/` | RECOMMENDED | the task's fixtures, one directory each (section 8) |
+| `checks/` | OPTIONAL | checks files that task checks files include |
+| `plugins/<name>/` | OPTIONAL | plugins (section 7) |
+| `docsets/<name>/` | REQUIRED, one per declared docset | the docset's files (section 9) |
+| anything else | OPTIONAL | for example, tools; processors MUST ignore it unless referenced |
 
-A task's own check files, workspace and fixtures MUST be inside its directory, `<task-id>/`. A
-check file MAY extend a shared check file anywhere in the product directory; `checks/` is
-RECOMMENDED for those.
+A task's checks file, workspace and fixtures MUST be inside its directory, `<task-id>/`. The paths
+above for them are RECOMMENDED; the product document names the actual ones. A checks file MAY
+include checks files anywhere in the product directory.
 
 ## 5. Product documents
 
@@ -141,12 +151,12 @@ with a name not listed for its section, MUST be rejected. This reserves the form
 |---|---|---|---|
 | Product | `Format` | REQUIRED | `ttc-study/1` |
 | Use case | `Outcome` | REQUIRED | prose: the outcome |
-| Task | `Answer` | REQUIRED | a file name: where the participant writes its answer, relative to its working directory |
-| Task | `Check` | REQUIRED, repeatable | one or more paths to check files, each a Markdown link (`[text](path)`) or a code span |
+| Task | `Checks` | REQUIRED | the path to the task's checks file, as a Markdown link (`[text](path)`) or a code span |
 | Task | `Workspace` | OPTIONAL | a path (link or code span) to a directory of files the participant starts with |
 | Task | `Role` | OPTIONAL | a short label, such as `new feature` or `control`, by which results are grouped |
 
-A task's checks run in the order they're listed (6.4).
+A task has no field for its answer. What the participant should produce, and where, is part of the
+task's prompt, as it would be for a real user; what counts as done is in its checks file.
 
 ### 5.4 Prompt blocks
 
@@ -172,12 +182,13 @@ the docset, or that a study is taking place. The participant must meet exactly w
 Every list item directly in a `Fixtures` section MUST have this form:
 
 ```markdown
-- pass `<path>`: <why>
-- fail `<path>`: <why>
+- competent `<path>/`: <why>
+- wrong `<path>/`: <why>
+- no-answer `<path>/`: <why>
 ```
 
-`pass` or `fail` is the verdict the task's checks must reach for that file (section 7). The
-`<why>` is prose, and SHOULD say what makes the file right or wrong.
+The first word is the outcome the task's checks must reach for that end state (section 8). The
+path is a directory. The `<why>` is prose, and SHOULD say what makes the end state right or wrong.
 
 ### 5.6 Prose
 
@@ -187,123 +198,199 @@ argument: why each task exists, what its answer key is and what a participant ne
 
 The product document is never shown to the participant or the proctor, so it MAY contain answer keys.
 
-## 6. Check files
+## 6. Checks files
 
 ### 6.1 Basis
 
-A check file is a YAML 1.2 file containing one mapping. It SHOULD have the extension `.yaml` and a
-name that says what it checks. Its keys:
+A checks file is a YAML 1.2 file containing one mapping:
 
 | Key | Requirement | Value |
 |---|---|---|
 | `format` | REQUIRED | `ttc-study/1` |
 | `description` | OPTIONAL | prose |
-| `extends` | OPTIONAL | a path to another check file, relative to this file's directory |
-| `parse` | REQUIRED, unless `exec` is given or an extended file gives it | `json`, `hujson` or `text` |
-| `let` | OPTIONAL | a mapping of identifier to expression, in order |
-| `rules` | OPTIONAL | a list of mappings, each with `expect` (an expression) and `fail` (a message) |
-| `append` | OPTIONAL | a mapping of key to list |
-| `http` | OPTIONAL | a mapping: `method`, `url`, `headers`, `pass`, `fail` (6.6) |
-| `exec` | OPTIONAL | a list of strings: a command and its arguments (6.7) |
-| `pass_message` | OPTIONAL | the message reported when the answer passes |
+| `checks` | REQUIRED | a non-empty list of checks (6.2) and includes (6.3) |
 
-A processor MUST reject a check file with any other key. A check file MUST have at least one of
-`rules`, `http` or `exec` after `extends` is resolved: a check that tests nothing passes anything.
-`exec` MUST NOT be combined with `let`, `rules`, `append` or `http`.
+A processor MUST reject a checks file with any other key, and any check with a key not listed in
+6.2.
 
-Expressions often contain `: `, `#`, quotes or a leading `!`, which YAML treats specially. Quoting
-expressions with single quotes, or writing them as block scalars (`>-`), is RECOMMENDED.
+Expressions often contain `: `, ` #`, quotes or a leading `!`, which YAML treats specially (` #`
+begins a comment). Quoting expressions with single quotes, or writing them as block scalars
+(`>-`), is RECOMMENDED.
 
-### 6.2 Extends
+### 6.2 Checks
 
-A check file that `extends` another is the other with this one layered on top: the base's `let`
-entries, `rules` and `append` lists come first and this file's are added after them; this file's
-`parse`, `http`, `exec` and `pass_message` replace the base's where given. A base MAY itself
-extend another. A cycle MUST be rejected.
+A check is a mapping with at most one **action** key, and these others:
 
-### 6.3 Expressions
+| Key | Requirement | Value |
+|---|---|---|
+| `id` | REQUIRED with an action, OPTIONAL without | a name matching `^[a-z_][a-z0-9_]*$`, unique in the task: the action's result is bound to it |
+| `description` | OPTIONAL | prose |
+| `expect` | REQUIRED without an action, OPTIONAL with one | a list of expectations, each a mapping of `that` (an expression) and `else` (a message) |
+| `parse` | OPTIONAL, with `read`, `message` or `exec` only | `json`, `hujson`, `yaml` or `text` (the default) |
+| `required` | OPTIONAL, with `read`, `message` or `diff` only | boolean, default false (6.5) |
+| `stdin` | OPTIONAL, with `exec` only | an expression; its value is the command's input |
+| `with` | OPTIONAL, with `uses` only | a mapping of options for the plugin |
+
+The actions:
+
+| Action | Value | Result |
+|---|---|---|
+| `read` | a path relative to the working directory, which MUST NOT leave it | the file's content, parsed as `parse` says |
+| `message` | `final` | the participant's final message, parsed as `parse` says |
+| `diff` | `workspace` | a list of the files that differ between the task's workspace and the end state, each `{path, change}`, `change` being `added`, `modified` or `deleted`, sorted by path |
+| `value` | any YAML value | that value: data the participant never sees, such as hidden tests |
+| `let` | an expression | its value |
+| `http` | a mapping (6.7) | `{status, body, text}` |
+| `exec` | a list of strings: a command and its arguments (6.8) | `{exit, stdout, stderr}`, `stdout` parsed as `parse` says |
+| `uses` | a plugin's name (section 7) | the value the plugin returns |
+
+`diff` ignores the runner's files (10.1: `task.md`, `docs/`, `question.txt`, `stuck.txt`) and any
+top-level name beginning with `.`. `hujson` is JSON extended with `//` and `/* */` comments and
+trailing commas.
+
+A check that does nothing, with neither an action nor expectations, MUST be rejected.
+
+### 6.3 Includes
+
+An entry of the form `- include: <path>`, with no other key, is replaced by the checks of the file
+at `<path>` (relative to the including file's directory), in order. An included file is a checks
+file in its own right (it declares `format`), and MAY include others. A cycle, or a path outside
+the product directory, MUST be rejected. Ids MUST be unique across the task's checks after includes
+are resolved.
+
+An included file can use the names bound before its include. Such a file SHOULD say in its
+`description` which names it expects and which it binds.
+
+### 6.4 Expressions
 
 Expressions are written in the [expr language](https://expr-lang.org/docs/language-definition),
-version 1.18. These variables are defined:
+version 1.18, with one added function: `set(map, key, value)`, a copy of `map` with `key` set to
+`value`. The variables an expression can use are the ids of the checks before it, and of its own
+check if that has an action, each bound to its action's result. A check without an action binds
+nothing.
 
-| Variable | Where | Value |
-|---|---|---|
-| `answer` | everywhere | the parsed answer: for `json` and `hujson`, the JSON value; for `text`, a string |
-| each `let` name | after its definition | its expression's value |
-| `status` | `http.pass` | the HTTP status code |
-| `body` | `http.pass` | the response body parsed as JSON, or nil |
-| `text` | `http.pass` | the response body as a string |
+A processor SHOULD reject a checks file containing an expression that doesn't compile.
 
-A processor SHOULD reject a check file containing an expression that doesn't compile.
-
-A `fail` message MAY contain placeholders, `{{ <expression> }}`, which are replaced by the
+An `else` message MAY contain placeholders, `{{ <expression> }}`, which are replaced by the
 expression's value, written as JSON (so a string appears in quotes).
 
-### 6.4 Grading
+### 6.5 Evaluation
 
-To grade an answer file against one check, a processor MUST do the following, in order, stopping
-at the first failure:
+To evaluate a task's checks against an end state, a processor MUST do the following:
 
-1. **Parse.** Read the file as `parse` says. `hujson` is JSON extended with `//` and `/* */`
-   comments and trailing commas. If the file doesn't exist or doesn't parse, the answer fails.
-2. **Let.** Evaluate each `let` expression in order, binding its name.
-3. **Rules.** Evaluate each rule's `expect`. Unless the result is the boolean `true`, the answer
-   fails, with that rule's `fail` message.
-4. **Append.** For each `append` key, add the list's items to the end of the answer's top-level
-   list of that name, creating it if absent. If the answer isn't an object, it fails. Appended data
-   is how a check adds tests the participant never sees.
-5. **HTTP.** If `http` is given, send it (6.6).
+1. If the working directory contains `stuck.txt`, the outcome is `no-answer` (the participant gave
+   up), with the file's content as the reason. Stop.
+2. Otherwise, for each check in order:
+   1. Perform its action and bind the result to its id. If the action finds nothing (a `read`
+      file that doesn't exist, an empty `message`, a `diff` with no changes), the outcome is
+      `no-answer` if the check is `required`, and `wrong` otherwise. If a `read`, `message` or
+      `exec` result doesn't parse, or a `let`, `stdin` or `http` request expression fails, the
+      outcome is `wrong`. Stop.
+   2. Evaluate each expectation's `that` in order. Unless the result is the boolean `true`, the
+      outcome is `wrong`, with that expectation's `else` message. Stop.
+3. If every check is met, the outcome is `competent`.
 
-If every step succeeds, the answer passes, with `pass_message`.
+If evaluating an expression fails with an error (because the end state has an unexpected shape,
+say), the outcome is `wrong`, and the message SHOULD include the error. An error in the study
+itself, as distinct from the participant's work (an unreachable endpoint, a crashing plugin), MUST
+be reported as an error, not as an outcome.
 
-If evaluating an expression fails with an error (for example, because the answer has an unexpected
-shape), the answer fails, and the message SHOULD include the error. An error in the check itself,
-as distinct from the answer (an unreachable validator, say), MUST be reported as an error, not as a
-verdict on the answer.
+`required` marks what counts as an attempt. A task in which the participant edits a file
+SHOULD begin with a required `diff`, so that a participant who changes nothing has made no
+attempt rather than a wrong one.
 
-A task with several checks passes only if each passes, run in the order the `Check` field lists
-them. The first failure is the verdict.
-
-### 6.5 Preflight
+### 6.6 Preflight
 
 Before any run, a processor MUST verify that everything a task's checks need from the environment
-is present (6.6), and MUST NOT start a run if it isn't. A run whose check can't be graded is wasted.
+is present (6.7), and MUST NOT start a run if it isn't. A run whose checks can't be evaluated is
+wasted.
 
-### 6.6 HTTP
+### 6.7 HTTP
 
-`http` sends the answer, as JSON, after the append step, to a live validator:
+`http` sends a request and binds the response:
 
-- `method`: OPTIONAL, default `POST`.
+- `method`: OPTIONAL; the default is `POST` if there is a body, `GET` if not.
 - `url`: REQUIRED.
-- `headers`: OPTIONAL, a mapping of header name to value. In a value, `${NAME}` is replaced by the
-  environment variable `NAME`. Secrets MUST be supplied this way, never written in the file.
-- `pass`: REQUIRED, an expression over `status`, `body` and `text`. The answer passes if it is
-  `true`.
-- `fail`: OPTIONAL, the message when it isn't; the processor appends the status and response body.
+- `headers`: OPTIONAL, a mapping of header name to value.
+- `json`: OPTIONAL, an expression whose value is sent as the JSON body.
+- `text`: OPTIONAL, an expression whose value is sent as a plain-text body. At most one of `json`
+  and `text` is allowed.
+
+In `url` and header values, `${NAME}` is replaced by the environment variable `NAME`. Secrets MUST
+be supplied this way, never written in the file. The result's `body` is the response parsed as
+JSON, or null; `text` is the response as a string.
 
 A processor SHOULD retry a request that fails without a response, and MUST NOT retry one that got
 a response.
 
-### 6.7 Exec
+### 6.8 Exec
 
-`exec` runs a command, from the check file's directory, with the answer file's absolute path
-appended as its last argument. Exit status 0 means the answer passes and 1 that it fails; anything
-else is an error in the check. The first line of the command's output is the message. Exec makes a
-study depend on whatever the command needs; built-in checks are RECOMMENDED where they suffice.
+`exec` runs a command in the end state's working directory. If the command's name contains a `/`
+and isn't absolute, it is relative to the checks file's directory; otherwise it is found on the
+`PATH`. The environment adds `TTC_WORKDIR` (the working directory), `TTC_START` (the task's
+workspace) and `TTC_MESSAGE` (the final message). The exit status is part of the result, not a
+verdict: an expectation decides what it means. A command that can't be started is an error in the
+study.
 
-## 7. Fixtures
+`exec` makes a study depend on whatever the command needs. Built-in actions are RECOMMENDED where
+they suffice, and a plugin where they don't and the logic is reused.
 
-A fixture is a file listed in a task's `Fixtures` section with the verdict the task's checks must
-reach for it. A task SHOULD have, at least:
+## 7. Plugins
 
-- its workspace's starting file, which MUST fail (doing nothing isn't doing the task);
-- an answer key, which MUST pass;
-- one or more near misses, plausible wrong answers, which MUST fail.
+A plugin provides an action that the built-ins don't. It is a directory, `plugins/<name>/`, in the
+product directory, where `<name>` is an identifier, holding `plugin.yaml`:
 
-A processor that tests fixtures MUST grade each one and report any whose verdict differs from the
-one declared. A task with no fixtures SHOULD be reported, since nothing shows its check works.
+| Key | Requirement | Value |
+|---|---|---|
+| `format` | REQUIRED | `ttc-plugin/1` |
+| `name` | REQUIRED | the directory's name |
+| `description` | OPTIONAL | prose |
+| `hooks` | REQUIRED | the hooks it implements; in this version, `check` |
+| `command` | REQUIRED | a list of strings: the program and its arguments. A name containing a `/` that isn't absolute is relative to the plugin's directory |
+| `options` | OPTIONAL | the option names it accepts in `with` |
 
-## 8. Docsets
+A check uses a plugin with `uses: <name>`. A processor MUST reject a `with` key the plugin doesn't
+list in `options`, and a `uses` naming no plugin.
+
+To perform the action, a processor runs the command from the plugin's directory and writes one
+JSON object to its standard input:
+
+| Member | Value |
+|---|---|
+| `protocol` | `ttc-plugin/1` |
+| `hook` | `check` |
+| `options` | the check's `with` mapping |
+| `values` | every name bound so far, and its value |
+| `workdir` | the end state's working directory |
+| `start` | the task's workspace directory, or empty |
+| `message` | the participant's final message |
+
+The plugin writes one JSON object to its standard output: `{"value": <any>}`, whose value becomes
+the check's result, or `{"error": "<message>"}`, an error in the study. A non-zero exit status is
+also an error in the study. A plugin reports what it found; expectations in the checks file decide
+whether that's right, so a reader of the checks file can see what's required.
+
+Later versions will add hooks, for example to set up and tear down an environment the participant
+works in. A processor MUST reject a plugin whose `hooks` don't include the one it's used for.
+
+## 8. Fixtures
+
+A fixture is an end state with the outcome the task's checks must reach for it: a directory that
+stands in for the participant's working directory at the end of a run. A file named `.message` in
+it, if present, is the participant's final message, and is not part of the end state. A fixture
+is evaluated exactly as a run's end state is (6.5), against the task's workspace.
+
+A task SHOULD have, at least:
+
+- its workspace, unchanged, which SHOULD be `no-answer` (doing nothing isn't an attempt) and MUST
+  NOT be `competent`;
+- an answer key, which MUST be `competent`;
+- one or more near misses, plausible wrong answers, which MUST be `wrong`.
+
+A processor that tests fixtures MUST evaluate each one and report any whose outcome differs from
+the one declared. A task with no fixtures SHOULD be reported, since nothing shows its checks work.
+
+## 9. Docsets
 
 A docset is the directory `docsets/<name>/`. Its files, at any depth, are the documentation; files
 and directories whose names begin with `.` are not part of the docset, and MAY hold notes about it
@@ -312,47 +399,52 @@ documentation, which measures what the participant already knows.
 
 How a docset is made is outside this format. Its `Docset:` section says how (5.2).
 
-## 9. Runs
+## 10. Runs
 
 This section specifies what a conforming runner does with a study. It exists so that results from
 different runners mean the same thing.
 
-Sections 9.1 and 9.2 describe a runner for agent participants. A study of people follows the same
+Sections 10.1 to 10.3 describe a runner for agent participants. A study of people follows the same
 protocol by other means: the participant gets the same `task.md`, workspace and docset, asks the
-proctor when stuck, and is measured as 9.3 describes.
+proctor when stuck, says when they're done or giving up, and is measured as 10.4 describes.
 
-### 9.1 The participant's working directory
+### 10.1 The participant's working directory
 
 For each run, a runner MUST create a new working directory, outside the product directory and any
 directory containing it, holding exactly:
 
 - `task.md`: the task's prompt (5.4);
 - the contents of the task's `Workspace` directory, if it has one, at the top level;
-- `docs/`: a copy of the docset, without its dotfiles (8).
+- `docs/`: a copy of the docset, without its dotfiles (9).
 
 The participant MUST be able to read, search and write files in its working directory, and MUST NOT be
 able to read anything outside it, run commands, or reach the network. The runner's own instructions
 to the participant (its system prompt) are part of the runner; they MUST NOT conflict with this
-protocol, and every result MUST record their SHA-256 (9.4).
+protocol, and every result MUST record their SHA-256 (10.5).
 
-### 9.2 Help
+### 10.2 Help
 
 When the participant can't find something in the docs, it writes its question to `question.txt` and
-stops. The runner removes the file, asks the proctor, and resumes the participant with the answer. Each
-question is one ILF, whether or not it's answered. A runner MAY limit the number of questions it
-answers in a run; it MUST record the limit, and MUST count questions past it.
+ends its turn. The runner removes the file, asks the proctor, and resumes the participant with the
+answer. Each question is one ILF, whether or not it's answered. A runner MAY limit the number of
+questions it answers in a run; it MUST record the limit, and MUST count questions past it.
 
 The proctor receives the proctor prompt (5.4) as its system prompt and the question as its message.
 It MAY use its own knowledge and the web. It MUST NOT have access to the product directory or the
 participant's working directory, so it can't see answer keys, checks or fixtures.
 
-### 9.3 Outcome and measures
+### 10.3 Ending a run
 
-The run ends when the participant stops without a pending question. Its **outcome** is:
+The run ends when the participant ends its turn without a pending question. Either it has done the
+task, and says so in its final message, or it can't, and has written why to `stuck.txt`. The
+runner's instructions MUST tell the participant both ways to end. The end state is then evaluated
+(6.5), and its outcome is the run's:
 
-- `competent`: the answer file exists and the task's checks pass;
-- `wrong`: the answer file exists and a check fails;
-- `no-answer`: there is no answer file.
+- `competent`: every check is met;
+- `wrong`: a check isn't;
+- `no-answer`: the participant gave up, or a required check found nothing.
+
+### 10.4 Measures
 
 **TTC** is wall-clock time from the participant receiving the task to the end of the run, including
 time spent waiting for help, as in a study of people. Participants work at different speeds, and so
@@ -360,7 +452,7 @@ do machines: TTC is compared between docsets with the participant held fixed, an
 record anything it controls that affects it (such as how many runs execute at once). The time spent
 waiting for the proctor's answers MUST also be recorded separately (`help_seconds`).
 
-**ILF** is the number of questions the participant asked (9.2).
+**ILF** is the number of questions the participant asked (10.2).
 
 **Effort** is the participant's work, counted rather than timed, so it doesn't depend on speed:
 
@@ -368,14 +460,14 @@ waiting for the proctor's answers MUST also be recorded separately (`help_second
   an agent, its tool calls. REQUIRED.
 - **Tokens**: for an agent, every input token its model processed (cached or not) plus every
   output token, across the run. REQUIRED for agents whose backend reports them.
-- **Docs read**: how much documentation the participant took in (9.4). RECOMMENDED.
+- **Docs read**: how much documentation the participant took in (10.5). RECOMMENDED.
 
 The proctor's own steps and tokens are not part of the participant's effort. ILF measures the help;
 counting the proctor's work as well would count the help twice. (TTC does include the time the
 participant spends waiting for an answer, as it always has with people; `help_seconds` lets a
 reader of the results take it out.)
 
-### 9.4 Results
+### 10.5 Results
 
 A runner MUST write one JSON object per run, with at least these members:
 
@@ -385,29 +477,32 @@ A runner MUST write one JSON object per run, with at least these members:
 | `product`, `customer`, `use_case`, `task`, `role`, `docset` | identifiers (and role label) from the study |
 | `outcome` | `competent`, `wrong` or `no-answer` |
 | `competent` | boolean |
-| `check_message` | the verdict's message |
-| `ttc_seconds` | TTC (9.3) |
+| `check_message` | the outcome's message |
+| `checks` | each check evaluated, in order: its id (or position), whether it was met, and its message if not |
+| `changes` | the files that differ from the workspace (as `diff` reports them), with the content of each added or modified file |
+| `final_participant_message` | the participant's final message |
+| `ttc_seconds` | TTC (10.4) |
 | `help_seconds` | the part of TTC spent waiting for the proctor |
 | `concurrent_runs` | how many runs were executing at once |
 | `ilf` | the number of questions |
 | `effort` | an object: `steps`, `tokens`, `input_tokens`, `output_tokens`, `turns`, `docs_chars_read` |
 | `qa` | the questions and answers, in order |
-| `answer` | the answer file's content, or null |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reported using |
-| `inputs` | SHA-256 of the docset, the task (prompt, answer file name and workspace), the participant instructions, and the proctor prompt |
+| `inputs` | SHA-256 of the docset, the task (prompt and workspace), the participant instructions, and the proctor prompt |
 | `transcript` | every tool call the participant made, and each question and answer |
 
 `docs_chars_read` counts the characters returned to the participant by reads and searches of `docs/`.
 A runner MAY add members.
 
-## 10. Conformance and versioning
+## 11. Conformance and versioning
 
 A study conforms to `ttc-study/1` if its product document declares `- **Format:** ttc-study/1`,
-every check file declares `format: ttc-study/1`, and every file satisfies the requirements here.
+every checks file declares `format: ttc-study/1`, every plugin declares `format: ttc-plugin/1`, and
+every file satisfies the requirements here.
 
 A processor conforms if it accepts every conforming study, rejects studies as this document
-requires, and, if it runs studies, follows section 9.
+requires, and, if it runs studies, follows section 10.
 
 A future version that changes the meaning of a conforming study will have a new identifier. A
 processor MUST reject a study whose format it doesn't implement.
@@ -441,25 +536,35 @@ You're an expert on Widgets. Answer the colleague's question directly.
 
 #### Task: set-size
 
-- **Answer:** `answer.json`
-- **Check:** [set-size/size.yaml](set-size/size.yaml)
+- **Checks:** [set-size/checks.yaml](set-size/checks.yaml)
+- **Workspace:** [set-size/workspace/](set-size/workspace/)
 
 ```prompt
-Write a widget configuration that makes the widget size 3, to `answer.json`.
+Make the widget size 3. Its configuration is `widget.json`.
 ```
 
 ##### Fixtures
 
-- pass `set-size/fixtures/solution.json`: size 3
-- fail `set-size/fixtures/nearmiss-string.json`: size "3", a string
+- no-answer `set-size/workspace/`: the starting configuration, unchanged
+- competent `set-size/fixtures/solution/`: size 3
+- wrong `set-size/fixtures/nearmiss-string/`: size "3", a string
 ````
 
-`products/widgets/set-size/size.yaml`:
+`products/widgets/set-size/checks.yaml`:
 
 ```yaml
 format: ttc-study/1
-parse: json
-rules:
-  - expect: 'answer.size == 3'
-    fail: 'the size is {{ answer.size }}, not 3'
+checks:
+  - id: changes
+    diff: workspace
+    required: true
+  - id: widget
+    read: widget.json
+    parse: json
+    expect:
+      - that: 'widget.size == 3'
+        else: 'the size is {{ widget.size }}, not 3'
 ```
+
+Each fixture directory, like the workspace, holds a `widget.json`: `{"size": 1}` in the workspace,
+`{"size": 3}` in `solution`, `{"size": "3"}` in `nearmiss-string`.

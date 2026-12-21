@@ -8,9 +8,9 @@ package product
 //	## Proctor                       one ```prompt block
 //	## Customer: <name> {#id}
 //	### Use case: <name> {#id}       - **Outcome:** <the outcome>
-//	#### Task: <id>                  - **Answer:**  - **Check:** (one or more)  [- **Role:**  - **Workspace:**]
+//	#### Task: <id>                  - **Checks:**  [- **Role:**  - **Workspace:**]
 //	                                 one ```prompt block: exactly what the participant gets as task.md
-//	##### Fixtures                   - pass|fail `<path>`: <why>
+//	##### Fixtures                   - competent|wrong|no-answer `<dir>/`: <why>
 //	##### Proctor                    one ```prompt block overriding the product's, for this task
 //
 // Structural headings have fixed levels. Any other heading, paragraph, list item or code block is
@@ -29,7 +29,7 @@ var (
 	fenceRe    = regexp.MustCompile("^(`{3,}|~{3,})\\s*(.*)$")
 	listItemRe = regexp.MustCompile(`^[-*+]\s+(.*)$`)
 	fieldRe    = regexp.MustCompile(`^\*\*([^*]+?):\*\*\s*(.*)$`)
-	fixtureRe  = regexp.MustCompile("^(pass|fail)\\s+`([^`]+)`\\s*:\\s*(.*)$")
+	fixtureRe  = regexp.MustCompile("^(competent|wrong|no-answer)\\s+`([^`]+)`\\s*:\\s*(.*)$")
 	linkRe     = regexp.MustCompile(`\[[^\]]*\]\(([^)\s]+)\)|` + "`([^`]+)`")
 )
 
@@ -53,7 +53,7 @@ var structure = map[string]struct {
 var fields = map[string]map[string]bool{
 	"product":  {"format": true},
 	"use case": {"outcome": true},
-	"task":     {"role": true, "answer": true, "workspace": true, "check": true},
+	"task":     {"role": true, "workspace": true, "checks": true},
 }
 
 type section struct {
@@ -242,7 +242,7 @@ func (ps *parser) listItem(text string) {
 	if s.kind == "fixtures" {
 		m := fixtureRe.FindStringSubmatch(text)
 		if m == nil {
-			ps.fail("a fixture reads: - pass|fail `<path>`: <why>")
+			ps.fail("a fixture reads: - competent|wrong|no-answer `<dir>/`: <why>")
 			return
 		}
 		ps.task.Fixtures = append(ps.task.Fixtures, Fixture{Expect: m[1], File: m[2], Why: m[3]})
@@ -268,17 +268,14 @@ func (ps *parser) listItem(text string) {
 		ps.usecase.Outcome = value
 	case "task/role":
 		ps.task.Role = value
-	case "task/answer":
-		ps.task.Answer = strings.Trim(value, "`")
 	case "task/workspace":
 		ps.task.Workspace = linkTarget(value)
-	case "task/check":
-		for _, l := range linkRe.FindAllStringSubmatch(value, -1) {
-			ps.task.CheckFiles = append(ps.task.CheckFiles, l[1]+l[2])
+	case "task/checks":
+		if len(linkRe.FindAllString(value, -1)) != 1 {
+			ps.fail("a Checks field names one checks file, as a link or `path`")
+			return
 		}
-		if !linkRe.MatchString(value) {
-			ps.fail("a Check field lists check files as links or `paths`")
-		}
+		ps.task.ChecksFile = linkTarget(value)
 	}
 }
 

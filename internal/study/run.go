@@ -1,6 +1,7 @@
 // Package study runs TTC/ILF studies: a participant works a task from one docset, asking a proctor
-// when it's stuck; a check grades its answer; the result records whether it got there
-// (competency), how much effort that took (TTC) and how often it needed help (ILF).
+// when the docs fall short; the task's checks examine the end state; the result records whether it
+// got there (competency), how long that took (TTC), with how much effort, and how often it needed
+// help (ILF).
 package study
 
 import (
@@ -20,6 +21,7 @@ import (
 	"time"
 
 	"github.com/thoward/ttc-harness/internal/agent"
+	"github.com/thoward/ttc-harness/internal/check"
 	"github.com/thoward/ttc-harness/internal/product"
 )
 
@@ -56,6 +58,13 @@ type Effort struct {
 	DocsCharsRead int `json:"docs_chars_read"`
 }
 
+// FileChange is a file the participant added, modified or deleted, with its final content.
+type FileChange struct {
+	Path    string  `json:"path"`
+	Change  string  `json:"change"`
+	Content *string `json:"content,omitempty"`
+}
+
 type QA struct {
 	Question string `json:"question"`
 	Answer   string `json:"answer,omitempty"`
@@ -71,8 +80,8 @@ type Result struct {
 	Role     string `json:"role"`
 	Docset   string `json:"docset"`
 
-	// Outcome is "competent" (the check passed), "wrong" (an answer that failed the check) or
-	// "no-answer" (the participant stopped without writing one).
+	// Outcome is "competent" (every check passed), "wrong" (a check failed) or "no-answer" (the
+	// participant gave up, or a required check found nothing: no attempt was made).
 	Outcome      string `json:"outcome"`
 	Competent    bool   `json:"competent"`
 	CheckMessage string `json:"check_message"`
@@ -85,9 +94,12 @@ type Result struct {
 	MaxHelpRounds int    `json:"max_help_rounds"`
 	Effort        Effort `json:"effort"`
 
-	Answer                  *string `json:"answer"`
-	QA                      []QA    `json:"qa"`
-	FinalParticipantMessage string  `json:"final_participant_message"`
+	// Changes are the files the participant added, modified or deleted in its workspace, with
+	// their final contents; Checks is what each check found, in order, up to the verdict.
+	Changes                 []FileChange   `json:"changes"`
+	Checks                  []check.Record `json:"checks"`
+	QA                      []QA           `json:"qa"`
+	FinalParticipantMessage string         `json:"final_participant_message"`
 
 	Backend                   string   `json:"backend"`
 	ParticipantModel          string   `json:"participant_model"`
@@ -173,7 +185,6 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	models := map[string]bool{}
 	session := ""
 	prompt := "Begin. Read task.md and follow its instructions."
-	answerPath := filepath.Join(sandbox, t.Answer)
 	questionPath := filepath.Join(sandbox, "question.txt")
 
 	for round := 0; ; round++ {
@@ -191,12 +202,9 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		r.Transcript = append(r.Transcript, resp.Steps...)
 		r.FinalParticipantMessage = resp.Text
 
-		if exists(answerPath) {
-			break
-		}
 		q, err := os.ReadFile(questionPath)
 		if err != nil {
-			break // stopped with neither an answer nor a question
+			break // ended its turn without a question: done, or stuck (stuck.txt)
 		}
 		os.Remove(questionPath)
 		question := strings.TrimSpace(string(q))
@@ -238,18 +246,28 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
-	if raw, err := os.ReadFile(answerPath); err == nil {
-		s := string(raw)
-		r.Answer = &s
-		res, err := t.Grade(answerPath)
-		if err != nil {
-			return nil, fmt.Errorf("check: %w", err)
-		}
-		r.Competent, r.CheckMessage = res.Passed, res.Message
-		r.Outcome = map[bool]string{true: "competent", false: "wrong"}[res.Passed]
-	} else {
-		r.Outcome, r.CheckMessage = "no-answer", "the participant never wrote "+t.Answer
+	start0 := p.WorkspaceDir(t)
+	changes, err := check.Diff(start0, sandbox)
+	if err != nil {
+		return nil, err
 	}
+	r.Changes = []FileChange{}
+	for _, c := range changes {
+		fc := FileChange{Path: c.Path, Change: c.Change}
+		if c.Change != "deleted" {
+			if b, err := os.ReadFile(filepath.Join(sandbox, c.Path)); err == nil && len(b) <= 200_000 {
+				s := string(b)
+				fc.Content = &s
+			}
+		}
+		r.Changes = append(r.Changes, fc)
+	}
+	verdict, err := t.Evaluate(check.Context{Dir: sandbox, Start: start0, Message: r.FinalParticipantMessage})
+	if err != nil {
+		return nil, fmt.Errorf("checks: %w", err)
+	}
+	r.Outcome, r.CheckMessage, r.Checks = verdict.Outcome, verdict.Message, verdict.Records
+	r.Competent = verdict.Outcome == check.Competent
 
 	if cfg.OutDir != "" {
 		if err := os.MkdirAll(cfg.OutDir, 0o755); err != nil {
@@ -345,7 +363,7 @@ func hashTask(p *product.Product, t *product.Task) string {
 	if t.Workspace != "" {
 		ws = treeHash(p.Path(t.Workspace))
 	}
-	return sha(t.Prompt + "\x00" + t.Answer + "\x00" + ws)
+	return sha(t.Prompt + "\x00" + ws)
 }
 
 func sha(s string) string {
@@ -357,11 +375,6 @@ func randHex(n int) string {
 	b := make([]byte, n)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
-}
-
-func exists(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
 }
 
 func round2(f float64) float64 { return float64(int(f*100+0.5)) / 100 }

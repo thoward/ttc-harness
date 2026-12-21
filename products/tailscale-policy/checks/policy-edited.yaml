@@ -1,0 +1,15 @@
+format: ttc-study/1
+description: >
+  Every task starts with these: the participant must have changed something (an untouched workspace
+  means it made no attempt), and policy.hujson must still be a policy file. Binds `policy`, the
+  parsed file, for the checks that follow.
+checks:
+  - id: changes
+    diff: workspace
+    required: true
+  - id: policy
+    read: policy.hujson
+    parse: hujson
+    expect:
+      - that: type(policy) == "map"
+        else: policy.hujson isn't a policy file (a single JSON object)
