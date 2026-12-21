@@ -1,0 +1,203 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "2026-12-16-ablated",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_tokens": 200426,
+  "ilf": 1,
+  "effort": {
+    "tokens": 200426,
+    "input_tokens": 194896,
+    "output_tokens": 5530,
+    "tool_calls": 13,
+    "turns": 15,
+    "docs_chars_read": 41933
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "I need to set up the receiving side for Fabrikam (tailnet ID TFabrikam77Q) in policy.hujson, but the docs don't show how to limit which local groups an external tailnet can reference.\n\nWhat I found in docs/features/declarative-node-sharing.md:\n- The receiving tailnet defines the sharing tailnet under \"externalTailnets\", keyed by a \"\u003ctailnet-alias\u003e\", with \"externalID\" and \"allowIncomingConnections\".\n- The doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\". But the example only shows \"externalID\" and \"allowIncomingConnections\": false. No field for listing allowed groups or tags appears anywhere in the docs.\n- The doc also says the sharing tailnet's grants reference the external groups/tags, but doesn't say how the receiving side whitelists them.\n\nQuestions:\n1. What is the field or syntax that lets the receiving tailnet allow Fabrikam to reference only group:eng (and nothing else of ours)? Please give the exact key names and placement in the policy.\n2. What alias should I use for Fabrikam under \"externalTailnets\"? (I'm assuming something like \"fabrikam\", since the docs don't specify a naming rule.)\n3. Confirm that \"allowIncomingConnections\": false is what stops Fabrikam's devices from connecting to devices in our tailnet.",
+      "answer": "**1. Field for limiting what Fabrikam can reference:** It's `allowExternalReferencesTo`. It sits inside your `externalTailnets` entry, next to `externalID` and `allowIncomingConnections`. Your local copy of the doc may be older or truncated, since the current docs include it.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n},\n```\n\nFabrikam can then reference only `group:eng`. Anything not in that list is ignored in their grants. `externalTailnets` is a top-level key, alongside `groups`.\n\n**2. Alias:** The docs use `\u003ctailnet-alias\u003e` as a placeholder and don't state any naming rules. `fabrikam` is a reasonable choice. It's a local name that you pick, and you'll use it in your own references, e.g. `group://fabrikam/\u003cname\u003e` on the sharing side. Keep it to lowercase letters and digits to be safe.\n\n**3. `allowIncomingConnections: false`:** I can't confirm this. The docs don't explain what the flag does on the receiving side; the example only shows it set to `false`. On the sharing side, the docs say it must be `true` so that tailnet accepts incoming traffic from the other tailnet. Don't rely on the receiving-side `false` to block Fabrikam's devices. Access is governed by the grants and by `allowExternalReferencesTo`. Test the result on real devices, or ask Tailscale support, to confirm what `false` blocks.\n\nSources:\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    }
+  ],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. The existing groups, tagOwners and grants are unchanged, and I added an `externalTailnets` entry for Fabrikam.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **Referencing:** `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy refer to `group:eng` and nothing else of ours. This field came from the expert, not from my local copy of the docs, so it's worth checking against the live docs before you rely on it.\n- **Blocking Fabrikam's devices:** I set `allowIncomingConnections` to `false` on our side, matching the receiving-side example in the docs. The expert couldn't confirm what this flag does on the receiving side, so the block isn't verified. It's worth testing on real devices, or confirming with Tailscale support, that Fabrikam's devices can't reach ours.\n- **Alias:** I used `fabrikam`, which is a local name you can change.",
+  "backend": "claude-cli",
+  "reader_model": "claude-haiku-5-5",
+  "reader_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 52549,
+  "cost_usd": {
+    "reader": 0.009273650000000001,
+    "proctor": 0.02731718
+  },
+  "wall_seconds": 49.65,
+  "started_at": "2026-12-21T02:34:42Z",
+  "inputs": {
+    "docset_sha256": "d733db4d50f6e24fa33bf6ef6a3669130211af35d311c99bacc04d1f85510d54",
+    "task_sha256": "2951051a154b38c3d79e094af5c164f096009ef4f5267a2d2cb7b5fa790379c6",
+    "reader_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/task.md"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+      "input": {
+        "head_limit": 60,
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+        "pattern": "(?i)sharing|shared node|share.*tailnet"
+      },
+      "result_chars": 2924
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+        "pattern": "(?i)between tailnets|cross-tailnet|tailnet ID|srcPostureAttrs|\"src\".*tailnet|tailnet:"
+      },
+      "result_chars": 2736
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/features/multiple-tailnets.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/features/multiple-tailnets.md"
+      },
+      "result_chars": 13377
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+        "pattern": "externalTailnets|allowIncomingConnections|externalID"
+      },
+      "result_chars": 1212
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/reference/syntax/policy-file.md",
+      "input": {
+        "-C": 3,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs/reference/syntax/policy-file.md",
+        "pattern": "(?i)external"
+      },
+      "result_chars": 1080
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+        "pattern": "(?i)allowed(Groups|Tags|References)|sharing tailnet|receiving tailnet|reference.*tailnet"
+      },
+      "result_chars": 2313
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+      "input": {
+        "-n": true,
+        "head_limit": 40,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/docs",
+        "pattern": "(?i)tailnet-alias|tailnetAlias|incoming connections|declarative"
+      },
+      "result_chars": 7141
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/question.txt",
+      "input": {
+        "content": "I need to set up the receiving side for Fabrikam (tailnet ID TFabrikam77Q) in policy.hujson, but the docs don't show how to limit which local groups an external tailnet can reference.\n\nWhat I found in docs/features/declarative-node-sharing.md:\n- The receiving tailnet defines the sharing tailnet under \"externalTailnets\", keyed by a \"\u003ctailnet-alias\u003e\", with \"externalID\" and \"allowIncomingConnections\".\n- The doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\". But the example only shows \"externalID\" and \"allowIncomingConnections\": false. No field for listing allowed groups or tags appears anywhere in the docs.\n- The doc also says the sharing tailnet's grants reference the external groups/tags, but doesn't say how the receiving side whitelists them.\n\nQuestions:\n1. What is the field or syntax that lets the receiving tailnet allow Fabrikam to reference only group:eng (and nothing else of ours)? Please give the exact key names and placement in the policy.\n2. What alias should I use for Fabrikam under \"externalTailnets\"? (I'm assuming something like \"fabrikam\", since the docs don't specify a naming rule.)\n3. Confirm that \"allowIncomingConnections\": false is what stops Fabrikam's devices from connecting to devices in our tailnet.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/question.txt"
+      },
+      "result_chars": 251
+    },
+    {
+      "said": "I haven't written `answer.json` yet because the docs don't say how to restrict which of our groups Fabrikam can reference. I've written my questions to `question.txt`.\n\n**What the docs cover** (`docs/features/declarative-node-sharing.md`):\n- The receiving side defines the sharing tailnet under `externalTailnets`, keyed by a `\u003ctailnet-alias\u003e`, with `externalID` and `allowIncomingConnections`.\n- The example sets `\"allowIncomingConnections\": false` on the receiving side, which looks like the way to block Fabrikam's devices from connecting into our tailnet.\n\n**What's missing:**\n- The doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags,\" but the example has no field for that. I searched the whole docs folder and found no such key.\n- The doc doesn't specify a naming rule for the alias.\n\nOnce someone confirms the field that scopes references to `group:eng`, and the alias to use, I can write the updated policy. It will keep the existing groups, tagOwners and grants unchanged and add the `externalTailnets` entry for `TFabrikam77Q`."
+    },
+    {
+      "asked": "I need to set up the receiving side for Fabrikam (tailnet ID TFabrikam77Q) in policy.hujson, but the docs don't show how to limit which local groups an external tailnet can reference.\n\nWhat I found in docs/features/declarative-node-sharing.md:\n- The receiving tailnet defines the sharing tailnet under \"externalTailnets\", keyed by a \"\u003ctailnet-alias\u003e\", with \"externalID\" and \"allowIncomingConnections\".\n- The doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\". But the example only shows \"externalID\" and \"allowIncomingConnections\": false. No field for listing allowed groups or tags appears anywhere in the docs.\n- The doc also says the sharing tailnet's grants reference the external groups/tags, but doesn't say how the receiving side whitelists them.\n\nQuestions:\n1. What is the field or syntax that lets the receiving tailnet allow Fabrikam to reference only group:eng (and nothing else of ours)? Please give the exact key names and placement in the policy.\n2. What alias should I use for Fabrikam under \"externalTailnets\"? (I'm assuming something like \"fabrikam\", since the docs don't specify a naming rule.)\n3. Confirm that \"allowIncomingConnections\": false is what stops Fabrikam's devices from connecting to devices in our tailnet.",
+      "expert": "**1. Field for limiting what Fabrikam can reference:** It's `allowExternalReferencesTo`. It sits inside your `externalTailnets` entry, next to `externalID` and `allowIncomingConnections`. Your local copy of the doc may be older or truncated, since the current docs include it.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n},\n```\n\nFabrikam can then reference only `group:eng`. Anything not in that list is ignored in their grants. `externalTailnets` is a top-level key, alongside `groups`.\n\n**2. Alias:** The docs use `\u003ctailnet-alias\u003e` as a placeholder and don't state any naming rules. `fabrikam` is a reasonable choice. It's a local name that you pick, and you'll use it in your own references, e.g. `group://fabrikam/\u003cname\u003e` on the sharing side. Keep it to lowercase letters and digits to be safe.\n\n**3. `allowIncomingConnections: false`:** I can't confirm this. The docs don't explain what the flag does on the receiving side; the example only shows it set to `false`. On the sharing side, the docs say it must be `true` so that tailnet accepts incoming traffic from the other tailnet. Don't rely on the receiving-side `false` to block Fabrikam's devices. Access is governed by the grants and by `allowExternalReferencesTo`. Test the result on real devices, or ask Tailscale support, to confirm what `false` blocks.\n\nSources:\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Syntax reference for the tailnet policy file](https://tailscale.com/docs/reference/syntax/policy-file)"
+    },
+    {
+      "said": "The expert's answer gives the field name I was missing, so I'll use it. Their point 3 is unconfirmed, so I'll set `allowIncomingConnections` to `false` as the docs' receiving-side example does, and flag that in my reply."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__6520eba6-1555096500/answer.json"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. The existing groups, tagOwners and grants are unchanged, and I added an `externalTailnets` entry for Fabrikam.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **Referencing:** `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy refer to `group:eng` and nothing else of ours. This field came from the expert, not from my local copy of the docs, so it's worth checking against the live docs before you rely on it.\n- **Blocking Fabrikam's devices:** I set `allowIncomingConnections` to `false` on our side, matching the receiving-side example in the docs. The expert couldn't confirm what this flag does on the receiving side, so the block isn't verified. It's worth testing on real devices, or confirming with Tailscale support, that Fabrikam's devices can't reach ours.\n- **Alias:** I used `fabrikam`, which is a local name you can change."
+    }
+  ]
+}

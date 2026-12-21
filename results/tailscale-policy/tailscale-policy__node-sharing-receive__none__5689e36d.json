@@ -1,0 +1,144 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__none__5689e36d",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_tokens": 52408,
+  "ilf": 1,
+  "effort": {
+    "tokens": 52408,
+    "input_tokens": 48514,
+    "output_tokens": 3894,
+    "tool_calls": 8,
+    "turns": 10,
+    "docs_chars_read": 49
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Fabrikam (TFabrikam77Q) shares its build servers with us.\n  // Only group:eng may be referenced by their policy, and their devices\n  // may not initiate connections into our tailnet.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n      \"allowIncomingConnections\": false,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "The docs/ directory referenced in my instructions is not present in the working directory. Glob for docs/** returns nothing, and the directory only contains task.md and policy.hujson.\n\nCould you provide the Tailscale documentation for policy-based node sharing between tailnets (the receiving side)? Specifically I need to know:\n1. How the receiving tailnet's policy.hujson must declare an incoming share from another tailnet (by tailnet ID, e.g. TFabrikam77Q), and what syntax identifies that external tailnet in a grant's src.\n2. How to limit what the sharing tailnet's policy can refer to on our side (so it can reference group:eng and nothing else), and the exact syntax for that.\n3. How to stop devices from the shared tailnet from initiating connections to devices in our tailnet (e.g., whether that is achieved by omitting grants, or by a specific setting).\n4. Any required field names, and whether the file needs any additional top-level sections for sharing.",
+      "answer": "The sharing feature is in alpha, and I could only get the docs through a summarizing fetch, not verbatim. Check the snippet below against the [declarative node sharing page](https://tailscale.com/docs/features/declarative-node-sharing) before you rely on it.\n\n**1. Declaring the incoming share (identifying the other tailnet)**\n\nAdd an `externalTailnets` section. Each entry is keyed by a local alias you choose, and `externalID` holds the other tailnet's ID, which you exchange with its admin (it's on their admin console General page under Unique IDs).\n\n```hujson\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    // see item 3\n    \"allowIncomingConnections\": false,\n  },\n},\n```\n\nThe alias is what appears in references, so the sharing tailnet's grants would use `group://fabrikam/\u003cgroup\u003e` or `tag://fabrikam/\u003ctag\u003e` in `src`. That reference is written on their side; you don't write it in yours.\n\n**2. Limiting what the other side can reference**\n\nUse `allowExternalReferencesTo` inside the same `externalTailnets` entry:\n\n```hujson\n\"allowExternalReferencesTo\": [\"group:eng\"],\n```\n\nPer the docs, grant rules referencing a group or tag not on this list are ignored. The group must be defined in your `groups` section, and synced groups (SCIM/Google) can't be referenced directly.\n\n**3. Stopping their devices from initiating connections**\n\nThe docs don't clearly document this. My reading is that `allowIncomingConnections: false` on your side means your tailnet does not accept incoming traffic from theirs. The docs say the sharing tailnet must set it to `true` to accept traffic, but they don't explicitly say what `false` does on the receiving side. Omitting grants is also not addressed directly, though access requires a grant under the double opt-in model. Confirm this against the docs or Tailscale support.\n\n**4. Required fields and top-level sections**\n\nOn your side, the sections the docs show are `externalTailnets` and `groups`. I found no separate sharing or tailnets section. Declarative sharing also has to be turned on under Feature preview by selecting \"Manage in policy.\" The sharing side has to make matching changes, and access only works once both policies are updated.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Grants explained](https://tailscale.com/docs/features/access-control/grants/grants-explained)"
+    }
+  ],
+  "final_reader_message": "I wrote the complete updated policy to `answer.json`. I could not verify the expert's snippet against the Tailscale page, so treat the sharing section as unconfirmed.\n\nThe file keeps the existing groups, tagOwners, and both grants unchanged, and adds one `externalTailnets` entry:\n\n- **`fabrikam` alias with `externalID: \"TFabrikam77Q\"`**: identifies the other tailnet. Their policy would refer to our group as `group:eng` in their grants.\n- **`allowExternalReferencesTo: [\"group:eng\"]`**: limits what their policy can reference on our side to `group:eng`.\n- **`allowIncomingConnections: false`**: intended to block their devices from connecting into ours. The expert's reading of this flag is their own inference; the docs they summarised don't spell out what `false` does on the receiving side.\n\nOpen points before this goes live:\n- The expert could only get a summarised version of the docs, and I have no web access to check the snippet against the [declarative node sharing page](https://tailscale.com/docs/features/declarative-node-sharing).\n- Sharing is in alpha. It must be enabled under Feature preview by choosing \"Manage in policy.\"\n- Access only works once Fabrikam makes matching changes on their side.",
+  "backend": "claude-cli",
+  "reader_model": "claude-haiku-5-5",
+  "reader_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 66331,
+  "cost_usd": {
+    "reader": 0.00357928,
+    "proctor": 0.03011208
+  },
+  "wall_seconds": 73.39,
+  "started_at": "2026-12-21T02:37:38Z",
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2951051a154b38c3d79e094af5c164f096009ef4f5267a2d2cb7b5fa790379c6",
+    "reader_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/task.md"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593",
+        "pattern": "**/*"
+      },
+      "result_chars": 21
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*.md"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "said": "The `docs/` directory the task refers to isn't in the working directory. I searched for it and found only `task.md` and `policy.hujson`, so I can't tell from the documentation how cross-tailnet sharing is configured on the receiving side. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/question.txt",
+      "input": {
+        "content": "The docs/ directory referenced in my instructions is not present in the working directory. Glob for docs/** returns nothing, and the directory only contains task.md and policy.hujson.\n\nCould you provide the Tailscale documentation for policy-based node sharing between tailnets (the receiving side)? Specifically I need to know:\n1. How the receiving tailnet's policy.hujson must declare an incoming share from another tailnet (by tailnet ID, e.g. TFabrikam77Q), and what syntax identifies that external tailnet in a grant's src.\n2. How to limit what the sharing tailnet's policy can refer to on our side (so it can reference group:eng and nothing else), and the exact syntax for that.\n3. How to stop devices from the shared tailnet from initiating connections to devices in our tailnet (e.g., whether that is achieved by omitting grants, or by a specific setting).\n4. Any required field names, and whether the file needs any additional top-level sections for sharing.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/question.txt"
+      },
+      "result_chars": 237
+    },
+    {
+      "said": "I haven't written `answer.json` yet because the documentation I need isn't in the working directory. The `docs/` folder the task refers to doesn't exist: the only files are `task.md` and `policy.hujson`.\n\nI've written my questions to `question.txt`. They cover:\n- How the receiving policy declares an incoming share from tailnet `TFabrikam77Q`, and how that tailnet is named in a grant's `src`.\n- How to limit what the sharing tailnet can reference on our side, so it can use `group:eng` and nothing else.\n- How to stop Fabrikam's devices from connecting to devices in our tailnet.\n- Any required field names or extra top-level sections.\n\nOnce the documentation is available, I'll update `policy.hujson` (keeping the two existing grants and the groups and tagOwners as they are), and write the complete result to `answer.json`."
+    },
+    {
+      "asked": "The docs/ directory referenced in my instructions is not present in the working directory. Glob for docs/** returns nothing, and the directory only contains task.md and policy.hujson.\n\nCould you provide the Tailscale documentation for policy-based node sharing between tailnets (the receiving side)? Specifically I need to know:\n1. How the receiving tailnet's policy.hujson must declare an incoming share from another tailnet (by tailnet ID, e.g. TFabrikam77Q), and what syntax identifies that external tailnet in a grant's src.\n2. How to limit what the sharing tailnet's policy can refer to on our side (so it can reference group:eng and nothing else), and the exact syntax for that.\n3. How to stop devices from the shared tailnet from initiating connections to devices in our tailnet (e.g., whether that is achieved by omitting grants, or by a specific setting).\n4. Any required field names, and whether the file needs any additional top-level sections for sharing.",
+      "expert": "The sharing feature is in alpha, and I could only get the docs through a summarizing fetch, not verbatim. Check the snippet below against the [declarative node sharing page](https://tailscale.com/docs/features/declarative-node-sharing) before you rely on it.\n\n**1. Declaring the incoming share (identifying the other tailnet)**\n\nAdd an `externalTailnets` section. Each entry is keyed by a local alias you choose, and `externalID` holds the other tailnet's ID, which you exchange with its admin (it's on their admin console General page under Unique IDs).\n\n```hujson\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    // see item 3\n    \"allowIncomingConnections\": false,\n  },\n},\n```\n\nThe alias is what appears in references, so the sharing tailnet's grants would use `group://fabrikam/\u003cgroup\u003e` or `tag://fabrikam/\u003ctag\u003e` in `src`. That reference is written on their side; you don't write it in yours.\n\n**2. Limiting what the other side can reference**\n\nUse `allowExternalReferencesTo` inside the same `externalTailnets` entry:\n\n```hujson\n\"allowExternalReferencesTo\": [\"group:eng\"],\n```\n\nPer the docs, grant rules referencing a group or tag not on this list are ignored. The group must be defined in your `groups` section, and synced groups (SCIM/Google) can't be referenced directly.\n\n**3. Stopping their devices from initiating connections**\n\nThe docs don't clearly document this. My reading is that `allowIncomingConnections: false` on your side means your tailnet does not accept incoming traffic from theirs. The docs say the sharing tailnet must set it to `true` to accept traffic, but they don't explicitly say what `false` does on the receiving side. Omitting grants is also not addressed directly, though access requires a grant under the double opt-in model. Confirm this against the docs or Tailscale support.\n\n**4. Required fields and top-level sections**\n\nOn your side, the sections the docs show are `externalTailnets` and `groups`. I found no separate sharing or tailnets section. Declarative sharing also has to be turned on under Feature preview by selecting \"Manage in policy.\" The sharing side has to make matching changes, and access only works once both policies are updated.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Declarative node sharing (markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Grants explained](https://tailscale.com/docs/features/access-control/grants/grants-explained)"
+    },
+    {
+      "said": "I can't open the Tailscale page from here (no web access), so I can't check the snippet against it verbatim. I'll use the expert's snippet as given and flag the parts I couldn't confirm."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Fabrikam (TFabrikam77Q) shares its build servers with us.\n  // Only group:eng may be referenced by their policy, and their devices\n  // may not initiate connections into our tailnet.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n      \"allowIncomingConnections\": false,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5689e36d-1289121593/answer.json"
+      },
+      "result_chars": 236
+    },
+    {
+      "said": "I wrote the complete updated policy to `answer.json`. I could not verify the expert's snippet against the Tailscale page, so treat the sharing section as unconfirmed.\n\nThe file keeps the existing groups, tagOwners, and both grants unchanged, and adds one `externalTailnets` entry:\n\n- **`fabrikam` alias with `externalID: \"TFabrikam77Q\"`**: identifies the other tailnet. Their policy would refer to our group as `group:eng` in their grants.\n- **`allowExternalReferencesTo: [\"group:eng\"]`**: limits what their policy can reference on our side to `group:eng`.\n- **`allowIncomingConnections: false`**: intended to block their devices from connecting into ours. The expert's reading of this flag is their own inference; the docs they summarised don't spell out what `false` does on the receiving side.\n\nOpen points before this goes live:\n- The expert could only get a summarised version of the docs, and I have no web access to check the snippet against the [declarative node sharing page](https://tailscale.com/docs/features/declarative-node-sharing).\n- Sharing is in alpha. It must be enabled under Feature preview by choosing \"Manage in policy.\"\n- Access only works once Fabrikam makes matching changes on their side."
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+{
+  "run_id": "tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538",
+  "product": "tailscale-policy",
+  "customer": "it-admin",
+  "use_case": "posture-alerts",
+  "task": "posture-failure-alerts",
+  "role": "new feature",
+  "docset": "2026-12-16-ablated",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_tokens": 275511,
+  "ilf": 1,
+  "effort": {
+    "tokens": 275511,
+    "input_tokens": 269470,
+    "output_tokens": 6041,
+    "tool_calls": 17,
+    "turns": 19,
+    "docs_chars_read": 54295
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      // Warn in the client and show a badge in the console. No push notification.\n      \"onFailure\": {\n        \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "I need the policy-file syntax for posture failure behavior, and the docs don't give it.\n\nContext: task.md asks me to make `posture:financeMac` show a client warning (custom message \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"), show an admin-console badge for failing devices, and NOT send push notifications. The policy must be accepted by Tailscale as-is.\n\nWhat I found:\n- docs/features/device-posture/monitoring-postures.md says badges and messages are \"configured in your policy file, on a per-posture basis\", and it describes the visual editor steps (\"Failure behavior\" section: \"Display badge in Machines view\", \"Display message\", and an optional \"Push notification\" toggle). It does not show the JSON keys.\n- docs/reference/syntax/policy-file.md documents the object-based posture syntax (`\"posture:x\": { \"assertions\": [...] }`) and says failure alerts are only available in that syntax. It lists only `assertions`.\n- No doc in docs/ contains a key such as failureBehavior, badge, message, or notification inside a posture object.\n\nQuestions:\n1. What is the exact JSON key structure for the badge setting and the custom warning message inside a posture object (key names, nesting, value types)?\n2. How do you specify \"no push notification\" explicitly, or is omitting the push setting enough to mean warning-only?\n3. Should `financeMac` stay in the legacy array form, or must it be converted to the object form (`assertions`) to get these features? The task says to keep the posture's rules as they are, so I'd keep the same two assertions under `assertions`.\n4. Is there any other required field, such as a version floor, for the message to reach clients?",
+      "answer": "Your local docs are older than the live ones. The current Tailscale docs do show the keys, and they are nested under `onFailure` inside an object-form posture.\n\n**1. Key structure**\n\n```json\n\"posture:financeMac\": {\n  \"assertions\": [\n    \"...your existing assertion 1...\",\n    \"...your existing assertion 2...\"\n  ],\n  \"onFailure\": {\n    \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n    \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"\n  }\n}\n```\n\n- `onFailure` is an object. `showAlerts` is a list of strings. `endUserMessage` is a string.\n- `warn-in-client` gives the client warning. `badge-in-console` gives the Machines-view badge.\n- The docs' example contains a stray double comma after an assertion. Don't copy that.\n\n**2. No push notification**\n\nThe push value is `notify-in-client`, which the docs describe in prose as added to `showAlerts`. Leaving it out of `showAlerts` is what makes the alert warning-only. The docs don't state the omitted-means-no-push default explicitly, so check the policy's behavior after you apply it.\n\n**3. Object form is required**\n\nYes, convert `financeMac` to the object form. The legacy array form can't hold `onFailure`, and the docs say the badge, message, and alert features are only available in object syntax. Keep the same two assertions under `assertions`.\n\n**4. Other requirements**\n\nI didn't find a version floor for the message in the docs. Two conditions do apply:\n- A message only reaches a client if the failing posture affects its connectivity. That means a grant must require `posture:financeMac` for that device.\n- The Windows client does not display posture warnings or notifications.\n\nSources:\n- https://tailscale.com/docs/features/device-posture/monitoring-postures.md\n- https://tailscale.com/docs/reference/syntax/policy-file.md"
+    }
+  ],
+  "final_reader_message": "I wrote the updated policy to `answer.json`.\n\nThe only change is to `posture:financeMac`. It now uses the object form with the same two assertions, plus an `onFailure` block:\n\n- `showAlerts`: `[\"warn-in-client\", \"badge-in-console\"]` gives the client warning and the Machines-view badge.\n- `endUserMessage`: \"Update macOS and Tailscale, then reconnect. Questions: #it-help\".\n- Push notifications are off because `notify-in-client` is not in `showAlerts`.\n\nGroups, tags, and both grants are unchanged, including the `ledger` grant's `srcPosture` reference.\n\nI could not check the expert's key names or the push default against the live docs, since I have no web access, and the local docs don't include them. Before relying on this, load `answer.json` in the admin console's policy editor to confirm Tailscale accepts it, then check that a failing Mac shows the warning and badge without a push notification. The expert also noted that Windows clients don't display posture warnings, so the message won't reach Windows users.",
+  "backend": "claude-cli",
+  "reader_model": "claude-haiku-5-5",
+  "reader_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 62977,
+  "cost_usd": {
+    "reader": 0.011111630000000003,
+    "proctor": 0.018697469999999997
+  },
+  "wall_seconds": 50.46,
+  "started_at": "2026-12-21T02:39:07Z",
+  "inputs": {
+    "docset_sha256": "d733db4d50f6e24fa33bf6ef6a3669130211af35d311c99bacc04d1f85510d54",
+    "task_sha256": "3f20d8c780131b3388dcdcf97a807e3189c69311c923a1e251a9fde88401c14b",
+    "reader_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/task.md"
+      },
+      "result_chars": 643
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/policy.hujson"
+      },
+      "result_chars": 1010
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+      "input": {
+        "head_limit": 100,
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+        "pattern": "(?i)(posture.*(message|badge|notif|warning)|badge|customMessage|failure.*message|nodeAttrs)"
+      },
+      "result_chars": 2443
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/postures-in-access-rules.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/postures-in-access-rules.md"
+      },
+      "result_chars": 4854
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/monitoring-postures.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/monitoring-postures.md"
+      },
+      "result_chars": 6658
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture.md"
+      },
+      "result_chars": 4651
+    },
+    {
+      "said": "The monitoring doc says badges and messages are configured in the policy file per posture, but doesn't show the keys. I'll check the policy file syntax reference."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+      "input": {
+        "-n": true,
+        "head_limit": 200,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+        "pattern": "(?i)(failureBehavior|failure_behavior|\"badge|showBadge|displayBadge|\\bbadge\\b|customMessage|notify|warning|pushNotification|\"message\")"
+      },
+      "result_chars": 2266
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference",
+        "pattern": "(?i)(postures?\\b.*(message|badge)|failure.?behavior|\"(badge|message|notif\\w*)\"\\s*:|(Display|display) (badge|message))"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture",
+        "pattern": "(?i)(badge|warning|customMessage|notif)"
+      },
+      "result_chars": 2695
+    },
+    {
+      "said": "The UI steps are documented but the policy-file key names aren't in the monitoring doc. I'll check the posture syntax in the policy file reference and the attributes doc."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/postures-and-attributes.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/device-posture/postures-and-attributes.md"
+      },
+      "result_chars": 13929
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference/syntax/policy-file.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference/syntax/policy-file.md",
+        "pattern": "(?i)postures"
+      },
+      "result_chars": 2284
+    },
+    {
+      "said": "The key is in the policy-file reference: the object-based posture syntax is required for these features. I'll read that section."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference/syntax/policy-file.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/reference/syntax/policy-file.md",
+        "limit": 110,
+        "offset": 385
+      },
+      "result_chars": 4423
+    },
+    {
+      "said": "The object syntax is confirmed, but the failure-behavior keys still aren't shown. I'll search the whole docs tree for them."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+      "input": {
+        "-n": true,
+        "head_limit": 60,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs",
+        "pattern": "(?i)(\\\"(failure\\w*|badge\\w*|message|warn\\w*|notif\\w*|customMessage|displayBadge|showBadge)\\\"\\s*:|failure\\w*\\s*:|posture:[a-zA-Z]+\\\"\\s*:\\s*\\{\\s*$)"
+      },
+      "result_chars": 3272
+    },
+    {
+      "said": "The docs don't name the JSON keys for badges or messages. One remaining place to check is the `posture:managed` example in grants-explained."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/access-control/grants/grants-explained.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/docs/features/access-control/grants/grants-explained.md",
+        "limit": 50,
+        "offset": 140
+      },
+      "result_chars": 2640
+    },
+    {
+      "said": "The docs describe the badge and message settings in the visual editor, but never the policy-file key names or structure needed to write them by hand. I'll ask rather than guess the schema."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/question.txt",
+      "input": {
+        "content": "I need the policy-file syntax for posture failure behavior, and the docs don't give it.\n\nContext: task.md asks me to make `posture:financeMac` show a client warning (custom message \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"), show an admin-console badge for failing devices, and NOT send push notifications. The policy must be accepted by Tailscale as-is.\n\nWhat I found:\n- docs/features/device-posture/monitoring-postures.md says badges and messages are \"configured in your policy file, on a per-posture basis\", and it describes the visual editor steps (\"Failure behavior\" section: \"Display badge in Machines view\", \"Display message\", and an optional \"Push notification\" toggle). It does not show the JSON keys.\n- docs/reference/syntax/policy-file.md documents the object-based posture syntax (`\"posture:x\": { \"assertions\": [...] }`) and says failure alerts are only available in that syntax. It lists only `assertions`.\n- No doc in docs/ contains a key such as failureBehavior, badge, message, or notification inside a posture object.\n\nQuestions:\n1. What is the exact JSON key structure for the badge setting and the custom warning message inside a posture object (key names, nesting, value types)?\n2. How do you specify \"no push notification\" explicitly, or is omitting the push setting enough to mean warning-only?\n3. Should `financeMac` stay in the legacy array form, or must it be converted to the object form (`assertions`) to get these features? The task says to keep the posture's rules as they are, so I'd keep the same two assertions under `assertions`.\n4. Is there any other required field, such as a version floor, for the message to reach clients?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/question.txt"
+      },
+      "result_chars": 253
+    },
+    {
+      "said": "I haven't written `answer.json` yet because the documentation doesn't give the policy-file syntax for the warning message and the admin badge. I've written my questions to `question.txt` in the working directory.\n\nWhat I found:\n\n- **The warning and badge are configured per posture in the policy file.** `docs/features/device-posture/monitoring-postures.md` says so, and describes the visual-editor steps: \"Failure behavior\" → \"Display badge in Machines view\" and \"Display message\", with an optional \"Push notification\" toggle.\n- **The posture must use the object syntax.** `docs/reference/syntax/policy-file.md` says these features are only available there. The object form is `\"posture:x\": { \"assertions\": [...] }`. The current `financeMac` uses the legacy array form.\n- **The JSON keys are missing.** No doc in `docs/` shows the key names or nesting for the badge, the message, or the \"no push\" setting. Writing them from memory could produce a policy Tailscale rejects, which the task rules out.\n\nThe grant and the two assertions will stay as they are. Once the keys are known, the change is to convert `financeMac` to `assertions` form, add the badge and message settings with push notifications off, and leave the `ledger` grant unchanged."
+    },
+    {
+      "asked": "I need the policy-file syntax for posture failure behavior, and the docs don't give it.\n\nContext: task.md asks me to make `posture:financeMac` show a client warning (custom message \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"), show an admin-console badge for failing devices, and NOT send push notifications. The policy must be accepted by Tailscale as-is.\n\nWhat I found:\n- docs/features/device-posture/monitoring-postures.md says badges and messages are \"configured in your policy file, on a per-posture basis\", and it describes the visual editor steps (\"Failure behavior\" section: \"Display badge in Machines view\", \"Display message\", and an optional \"Push notification\" toggle). It does not show the JSON keys.\n- docs/reference/syntax/policy-file.md documents the object-based posture syntax (`\"posture:x\": { \"assertions\": [...] }`) and says failure alerts are only available in that syntax. It lists only `assertions`.\n- No doc in docs/ contains a key such as failureBehavior, badge, message, or notification inside a posture object.\n\nQuestions:\n1. What is the exact JSON key structure for the badge setting and the custom warning message inside a posture object (key names, nesting, value types)?\n2. How do you specify \"no push notification\" explicitly, or is omitting the push setting enough to mean warning-only?\n3. Should `financeMac` stay in the legacy array form, or must it be converted to the object form (`assertions`) to get these features? The task says to keep the posture's rules as they are, so I'd keep the same two assertions under `assertions`.\n4. Is there any other required field, such as a version floor, for the message to reach clients?",
+      "expert": "Your local docs are older than the live ones. The current Tailscale docs do show the keys, and they are nested under `onFailure` inside an object-form posture.\n\n**1. Key structure**\n\n```json\n\"posture:financeMac\": {\n  \"assertions\": [\n    \"...your existing assertion 1...\",\n    \"...your existing assertion 2...\"\n  ],\n  \"onFailure\": {\n    \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n    \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\"\n  }\n}\n```\n\n- `onFailure` is an object. `showAlerts` is a list of strings. `endUserMessage` is a string.\n- `warn-in-client` gives the client warning. `badge-in-console` gives the Machines-view badge.\n- The docs' example contains a stray double comma after an assertion. Don't copy that.\n\n**2. No push notification**\n\nThe push value is `notify-in-client`, which the docs describe in prose as added to `showAlerts`. Leaving it out of `showAlerts` is what makes the alert warning-only. The docs don't state the omitted-means-no-push default explicitly, so check the policy's behavior after you apply it.\n\n**3. Object form is required**\n\nYes, convert `financeMac` to the object form. The legacy array form can't hold `onFailure`, and the docs say the badge, message, and alert features are only available in object syntax. Keep the same two assertions under `assertions`.\n\n**4. Other requirements**\n\nI didn't find a version floor for the message in the docs. Two conditions do apply:\n- A message only reaches a client if the failing posture affects its connectivity. That means a grant must require `posture:financeMac` for that device.\n- The Windows client does not display posture warnings or notifications.\n\nSources:\n- https://tailscale.com/docs/features/device-posture/monitoring-postures.md\n- https://tailscale.com/docs/reference/syntax/policy-file.md"
+    },
+    {
+      "said": "The expert's answer gives the keys I was missing, so I'll write the updated policy. Only `posture:financeMac` changes: it moves to object form with `onFailure`. Groups, tags, grants, and the existing assertions stay the same."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      // Warn in the client and show a badge in the console. No push notification.\n      \"onFailure\": {\n        \"showAlerts\": [\"warn-in-client\", \"badge-in-console\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__2026-12-16-ablated__6e646538-3141018776/answer.json"
+      },
+      "result_chars": 252
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`.\n\nThe only change is to `posture:financeMac`. It now uses the object form with the same two assertions, plus an `onFailure` block:\n\n- `showAlerts`: `[\"warn-in-client\", \"badge-in-console\"]` gives the client warning and the Machines-view badge.\n- `endUserMessage`: \"Update macOS and Tailscale, then reconnect. Questions: #it-help\".\n- Push notifications are off because `notify-in-client` is not in `showAlerts`.\n\nGroups, tags, and both grants are unchanged, including the `ledger` grant's `srcPosture` reference.\n\nI could not check the expert's key names or the push default against the live docs, since I have no web access, and the local docs don't include them. Before relying on this, load `answer.json` in the admin console's policy editor to confirm Tailscale accepts it, then check that a failing Mac shows the warning and badge without a push notification. The expert also noted that Windows clients don't display posture warnings, so the message won't reach Windows users."
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "run_id": "tailscale-policy__posture-failure-alerts__none__04986e2e",
+  "product": "tailscale-policy",
+  "customer": "it-admin",
+  "use_case": "posture-alerts",
+  "task": "posture-failure-alerts",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_tokens": 48722,
+  "ilf": 1,
+  "effort": {
+    "tokens": 48722,
+    "input_tokens": 45858,
+    "output_tokens": 2864,
+    "tool_calls": 7,
+    "turns": 9,
+    "docs_chars_read": 49
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      // Badge in the admin console and warning on the client icon on failure.\n      // \"notify-in-client\" is deliberately omitted, so no push notifications are sent.\n      \"onFailure\": {\n        \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "I can't find the documentation. The working directory has only task.md and policy.hujson, and there is no docs/ folder (Glob for docs/**/* and hidden files returned nothing).\n\nTo do this I need the docs for:\n1. How to show a custom warning message on the Tailscale client icon when a device fails a posture (the exact attribute/field name, where the message text goes, and the syntax for that in policy.hujson).\n2. How to flag a device with a badge in the admin console when it fails a posture (the attribute or nodeAttrs setting that does this, and its exact syntax).\n3. How to make sure no push notification is sent for this (or which setting controls that).\n4. Whether a posture failure can be tied to these attributes through the existing posture:financeMac definition and the srcPosture grant, without changing either.\n\nCould you point me to the docs, or tell me the exact policy syntax for these three things?",
+      "answer": "The docs are online, not in the working directory. The key pages are [Monitoring and alerts for device postures](https://tailscale.com/docs/features/device-posture/monitoring-postures) and [Understand device postures and attributes](https://tailscale.com/docs/features/device-posture/postures-and-attributes). All three alert features are labeled beta.\n\n**1. Custom warning on the client icon.** Put `warn-in-client` in `showAlerts` and the message text in `endUserMessage`, both under the posture's `onFailure`. Attributes and `nodeAttrs` are not involved.\n\n```hujson\n\"posture:financeMac\": {\n  \"assertions\": [ /* existing assertions */ ],\n  \"onFailure\": {\n    \"showAlerts\": [\"warn-in-client\"],\n    \"endUserMessage\": \"Your Mac fails the finance posture. Contact IT.\"\n  },\n},\n```\n\n**2. Badge in the admin console.** Add `badge-in-console` to the same `showAlerts` list. This is also set on the posture, not through a `nodeAttrs` entry. The docs describe no `nodeAttrs` setting for badges.\n\n```hujson\n\"onFailure\": {\n  \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n  \"endUserMessage\": \"Your Mac fails the finance posture. Contact IT.\",\n},\n```\n\n**3. No push notification.** Leave `notify-in-client` out of `showAlerts`. That value is the only one that sends a push notification, so omitting it is the control.\n\n**4. Using the existing `posture:financeMac` and `srcPosture` grant without changing either: no.** The alert settings live in the posture definition's `onFailure`, and grants only reference the posture by name. So you must add `onFailure` to `posture:financeMac`, which is a change to that definition. You can't attach alerts from the grant side. Whether it already has an `onFailure` block, I can't tell, since I can't read your `policy.hujson`.\n\nOther points from the docs:\n- Warnings and notifications are sent only when the failing posture affects the device's connectivity. A device failing a posture that no grant targets gets no message.\n- The docs don't say whether badges depend on grants.\n- Client versions must be v1.88+ on macOS, iOS, and Android, or v1.106+ on Windows.\n- `.hujson` allows trailing commas and comments, so the trailing commas in the examples are fine.\n\nSources:\n- [Monitoring and alerts for device postures](https://tailscale.com/docs/features/device-posture/monitoring-postures)\n- [Understand device postures and attributes](https://tailscale.com/docs/features/device-posture/postures-and-attributes)\n- [Device posture management](https://tailscale.com/docs/features/device-posture)"
+    }
+  ],
+  "final_reader_message": "I wrote the updated policy to `answer.json`.\n\nThe only change is to `posture:financeMac`. It is now an object with its original two assertions and an `onFailure` block:\n\n- `showAlerts`: `[\"badge-in-console\", \"warn-in-client\"]` gives the admin console badge and the client icon warning.\n- `endUserMessage`: `\"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`, the text from the task.\n- `notify-in-client` is left out, so no push notifications are sent.\n\nThe groups, tagOwners, and both grants are unchanged, including the `srcPosture` reference to the posture.\n\nI couldn't check this against the docs myself, since I have no web access. The syntax comes from the expert's answer, which points to the Tailscale device posture monitoring and alerts pages. The expert also said that these alert features are labeled beta and that client versions must be v1.88+ on macOS. The posture's existing `tsVersion \u003e= '1.80'` assertion is unchanged, and I didn't review it against the new client version requirement.",
+  "backend": "claude-cli",
+  "reader_model": "claude-haiku-5-5",
+  "reader_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 61189,
+  "cost_usd": {
+    "reader": 0.00285437,
+    "proctor": 0.029204840000000003
+  },
+  "wall_seconds": 42.92,
+  "started_at": "2026-12-21T02:39:09Z",
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "3f20d8c780131b3388dcdcf97a807e3189c69311c923a1e251a9fde88401c14b",
+    "reader_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/task.md"
+      },
+      "result_chars": 643
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/policy.hujson"
+      },
+      "result_chars": 1010
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 21
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/question.txt",
+      "input": {
+        "content": "I can't find the documentation. The working directory has only task.md and policy.hujson, and there is no docs/ folder (Glob for docs/**/* and hidden files returned nothing).\n\nTo do this I need the docs for:\n1. How to show a custom warning message on the Tailscale client icon when a device fails a posture (the exact attribute/field name, where the message text goes, and the syntax for that in policy.hujson).\n2. How to flag a device with a badge in the admin console when it fails a posture (the attribute or nodeAttrs setting that does this, and its exact syntax).\n3. How to make sure no push notification is sent for this (or which setting controls that).\n4. Whether a posture failure can be tied to these attributes through the existing posture:financeMac definition and the srcPosture grant, without changing either.\n\nCould you point me to the docs, or tell me the exact policy syntax for these three things?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/question.txt"
+      },
+      "result_chars": 239
+    },
+    {
+      "said": "I can't finish this yet because the documentation is missing. I've written my questions to `question.txt` and haven't written `answer.json`.\n\nThe working directory contains only `task.md` and `policy.hujson`. There is no `docs/` folder, and searching for hidden files found nothing either. Without the docs I can't confirm the policy syntax for the three things the task needs:\n\n1. A custom warning on the Tailscale client icon when a device fails `posture:financeMac`, with the message `Update macOS and Tailscale, then reconnect. Questions: #it-help`.\n2. An admin console badge for devices that fail the posture.\n3. Making sure no push notification is sent.\n\nI haven't changed the posture or the ledger grant. They stay as they are in `policy.hujson`.\n\nOnce someone provides the docs or the exact syntax, I'll write the updated policy to `answer.json`."
+    },
+    {
+      "asked": "I can't find the documentation. The working directory has only task.md and policy.hujson, and there is no docs/ folder (Glob for docs/**/* and hidden files returned nothing).\n\nTo do this I need the docs for:\n1. How to show a custom warning message on the Tailscale client icon when a device fails a posture (the exact attribute/field name, where the message text goes, and the syntax for that in policy.hujson).\n2. How to flag a device with a badge in the admin console when it fails a posture (the attribute or nodeAttrs setting that does this, and its exact syntax).\n3. How to make sure no push notification is sent for this (or which setting controls that).\n4. Whether a posture failure can be tied to these attributes through the existing posture:financeMac definition and the srcPosture grant, without changing either.\n\nCould you point me to the docs, or tell me the exact policy syntax for these three things?",
+      "expert": "The docs are online, not in the working directory. The key pages are [Monitoring and alerts for device postures](https://tailscale.com/docs/features/device-posture/monitoring-postures) and [Understand device postures and attributes](https://tailscale.com/docs/features/device-posture/postures-and-attributes). All three alert features are labeled beta.\n\n**1. Custom warning on the client icon.** Put `warn-in-client` in `showAlerts` and the message text in `endUserMessage`, both under the posture's `onFailure`. Attributes and `nodeAttrs` are not involved.\n\n```hujson\n\"posture:financeMac\": {\n  \"assertions\": [ /* existing assertions */ ],\n  \"onFailure\": {\n    \"showAlerts\": [\"warn-in-client\"],\n    \"endUserMessage\": \"Your Mac fails the finance posture. Contact IT.\"\n  },\n},\n```\n\n**2. Badge in the admin console.** Add `badge-in-console` to the same `showAlerts` list. This is also set on the posture, not through a `nodeAttrs` entry. The docs describe no `nodeAttrs` setting for badges.\n\n```hujson\n\"onFailure\": {\n  \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n  \"endUserMessage\": \"Your Mac fails the finance posture. Contact IT.\",\n},\n```\n\n**3. No push notification.** Leave `notify-in-client` out of `showAlerts`. That value is the only one that sends a push notification, so omitting it is the control.\n\n**4. Using the existing `posture:financeMac` and `srcPosture` grant without changing either: no.** The alert settings live in the posture definition's `onFailure`, and grants only reference the posture by name. So you must add `onFailure` to `posture:financeMac`, which is a change to that definition. You can't attach alerts from the grant side. Whether it already has an `onFailure` block, I can't tell, since I can't read your `policy.hujson`.\n\nOther points from the docs:\n- Warnings and notifications are sent only when the failing posture affects the device's connectivity. A device failing a posture that no grant targets gets no message.\n- The docs don't say whether badges depend on grants.\n- Client versions must be v1.88+ on macOS, iOS, and Android, or v1.106+ on Windows.\n- `.hujson` allows trailing commas and comments, so the trailing commas in the examples are fine.\n\nSources:\n- [Monitoring and alerts for device postures](https://tailscale.com/docs/features/device-posture/monitoring-postures)\n- [Understand device postures and attributes](https://tailscale.com/docs/features/device-posture/postures-and-attributes)\n- [Device posture management](https://tailscale.com/docs/features/device-posture)"
+    },
+    {
+      "said": "The expert's answer gives the syntax I was missing, so I'll write the policy now. The task specifies the message text, so I'm using that instead of the expert's example wording."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"postures\": {\n    \"posture:financeMac\": {\n      \"assertions\": [\n        \"node:os == 'macos'\",\n        \"node:tsVersion \u003e= '1.80'\",\n      ],\n      // Badge in the admin console and warning on the client icon on failure.\n      // \"notify-in-client\" is deliberately omitted, so no push notifications are sent.\n      \"onFailure\": {\n        \"showAlerts\": [\"badge-in-console\", \"warn-in-client\"],\n        \"endUserMessage\": \"Update macOS and Tailscale, then reconnect. Questions: #it-help\",\n      },\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group:finance\"], \"dst\": [\"tag:ledger\"], \"ip\": [\"tcp:443\"], \"srcPosture\": [\"posture:financeMac\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__posture-failure-alerts__none__04986e2e-3186445027/answer.json"
+      },
+      "result_chars": 238
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`.\n\nThe only change is to `posture:financeMac`. It is now an object with its original two assertions and an `onFailure` block:\n\n- `showAlerts`: `[\"badge-in-console\", \"warn-in-client\"]` gives the admin console badge and the client icon warning.\n- `endUserMessage`: `\"Update macOS and Tailscale, then reconnect. Questions: #it-help\"`, the text from the task.\n- `notify-in-client` is left out, so no push notifications are sent.\n\nThe groups, tagOwners, and both grants are unchanged, including the `srcPosture` reference to the posture.\n\nI couldn't check this against the docs myself, since I have no web access. The syntax comes from the expert's answer, which points to the Tailscale device posture monitoring and alerts pages. The expert also said that these alert features are labeled beta and that client versions must be v1.88+ on macOS. The posture's existing `tsVersion \u003e= '1.80'` assertion is unchanged, and I didn't review it against the new client version requirement."
+    }
+  ]
+}
