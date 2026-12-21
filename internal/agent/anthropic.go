@@ -88,7 +88,7 @@ func (a *Anthropic) Run(ctx context.Context, req Request) (*Response, error) {
 		}
 		msg, err := a.client.Messages.New(ctx, params)
 		if err != nil {
-			return nil, fmt.Errorf("anthropic: %w", err)
+			return nil, err // the SDK's errors already say "anthropic"
 		}
 		s.messages = append(s.messages, msg.ToParam())
 		if msg.Container.ID != "" {
