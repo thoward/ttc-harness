@@ -109,6 +109,7 @@ Runs tasks with docsets: every task you name, with every docset you name, `--rep
 | `--batch <name>` | the time it starts | name the batch, or add to a batch with this name |
 | `--participant-model <model>` | `claude-haiku-5-5` | the participant's model ([other models](#other-models)) |
 | `--proctor-model <model>` | `claude-haiku-5-5` | the proctor's model |
+| `--proctor none` | `agent` | no one answers questions ([no proctor](#runs-without-a-proctor)) |
 | `--participant human` | `agent` | a person takes part ([people](#people-as-participants)) |
 
 Before starting any run, `ttc` checks that everything the checks need is there (such as the
@@ -184,6 +185,21 @@ proctor searches the web, so it needs `claude-cli` or `anthropic`, whose web too
 A study pins its models. If a model declines to answer, or its reply is cut off, the run errors; it
 isn't handed to another model. Different backends give the participant different tools, and so
 different instructions: compare runs made with the same provider and model.
+
+## Runs without a proctor
+
+```sh
+ttc run --product widgets --task all --docset 2027-01-05,none --reps 3 --proctor none
+```
+
+Normally a participant that can't find something in the docs asks the proctor, and a good proctor
+can cover for weak docs: the participant still succeeds, and the gap shows up only as questions
+and time. With `--proctor none`, no one answers. The participant is told the docs are all it has,
+and to give up (`stuck.txt`) if they aren't enough, so a gap in the docs shows up as a failure. A
+question it asks anyway still counts toward ILF, and is recorded as not answered.
+
+The participant's instructions differ from a run with a proctor, so compare runs without a proctor
+with each other. Results record `proctor_backend: none`.
 
 ## People as participants
 

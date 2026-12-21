@@ -5,6 +5,20 @@ All notable changes to `ttc` are recorded here. The format follows
 [semantic versioning](https://semver.org/). Until 1.0, a minor version may change the study format
 or the result format; each entry says when it does.
 
+## [Unreleased]
+
+### Added
+
+- Runs without a proctor: `ttc run --proctor none`. The participant is told the docs are all it
+  has, and questions it asks anyway count toward ILF but aren't answered. The instructions for runs
+  with a proctor are unchanged.
+
+### Fixed
+
+- The OpenAI-compatible backend sends each of the model's messages back unchanged, as Gemini's
+  thinking models require.
+- Release notes: GoReleaser now uses this changelog's section for the release.
+
 ## [0.1.0] - 2026-12-20
 
 The first release: `ttc` as a single binary, replacing the earlier Python harness.

@@ -410,6 +410,10 @@ ends its turn. The runner removes the file, asks the proctor, and resumes the pa
 answer. Each question is one ILF, whether or not it's answered. A runner MAY limit the number of
 questions it answers in a run; it MUST record the limit, and MUST count questions past it.
 
+A run MAY have no proctor, to measure the docs alone. The runner's instructions MUST then tell the
+participant there's no one to ask. A question it asks anyway still counts toward ILF, isn't
+answered, and the runner says so; the result records that the run had no proctor.
+
 The proctor receives the proctor prompt (5.4) as its system prompt and the question as its message.
 It MAY use its own knowledge and the web. It MUST NOT have access to the product directory or the
 participant's working directory, so it can't see the checks.

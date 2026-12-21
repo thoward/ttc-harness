@@ -93,7 +93,7 @@ Each result is a JSON object. Its fields:
 | `effort` | `steps`, `tokens`, `input_tokens`, `output_tokens`, `turns` (model responses), `docs_chars_read` |
 | `qa` | each question the participant asked, and the proctor's answer |
 | `transcript` | everything the participant did, in order (below) |
-| `backend`, `proctor_backend` | how the participant and the proctor were run: `claude-cli`, `anthropic`, `gemini` and so on, or `human` |
+| `backend`, `proctor_backend` | how the participant and the proctor were run: `claude-cli`, `anthropic`, `gemini` and so on, or `human`; `proctor_backend` is `none` for a run without a proctor |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reports actually answering |
 | `proctor_tokens` | the proctor's tokens; not part of the measures |
