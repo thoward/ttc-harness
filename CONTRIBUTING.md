@@ -122,6 +122,8 @@ before running it: `ttc mirror` fetches Tailscale's docs into `docsets/<date>/`,
 ```sh
 ttc mirror --product tailscale-policy https://tailscale.com/docs/       # docsets/<today>; about 6 minutes
 go run ./products/tailscale-policy/tools/ablate --docset <that date>   # fails if the docs changed under its edits
+ttc run --product tailscale-policy --task all --docset <date>,<date>-ablated,none --reps 3
+ttc summarize results/tailscale-policy/<that batch>
 ```
 
 Its checks call Tailscale's validate API, which needs `TAILSCALE_API_KEY` (an API key for any tailnet:
