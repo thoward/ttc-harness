@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/thoward/ttc-harness/internal/agent"
@@ -27,6 +28,11 @@ import (
 
 //go:embed prompts/participant.md
 var ParticipantPrompt string
+
+// HumanPrompt is what a human participant is told; {{DIR}} becomes their working directory.
+//
+//go:embed prompts/human.md
+var HumanPrompt string
 
 //go:embed prompts/proctor.md
 var FallbackProctorPrompt string
@@ -45,7 +51,20 @@ type Config struct {
 	BatchID          string
 	Version          string // ttc's version, recorded in each result
 	Log              io.Writer
-	Concurrency      int // runs executing at once; recorded, since it can affect TTC
+	Concurrency      int    // runs executing at once; recorded, since it can affect TTC
+	Human            *Human // set when the participant is a person, not a model
+}
+
+// Human is a person taking part, at a terminal.
+type Human struct {
+	In           io.Reader
+	Out          io.Writer
+	ID           string // a pseudonym for the participant, recorded with the result; never a name
+	Workdir      string // where to put their working directory (it's kept afterward)
+	HumanProctor bool   // a person answers their questions, at the same terminal, instead of a model
+
+	once sync.Once
+	ch   chan string
 }
 
 // Effort is the participant's work to reach (or fail to reach) an answer, counted from its own
@@ -75,15 +94,17 @@ type QA struct {
 }
 
 type Result struct {
-	RunID      string `json:"run_id"`
-	BatchID    string `json:"batch_id"`
-	TTCVersion string `json:"ttc_version"`
-	Product    string `json:"product"`
-	Customer   string `json:"customer"`
-	UseCase    string `json:"use_case"`
-	Task       string `json:"task"`
-	Role       string `json:"role"`
-	Docset     string `json:"docset"`
+	RunID         string `json:"run_id"`
+	Participant   string `json:"participant"` // "agent" or "human"
+	ParticipantID string `json:"participant_id,omitempty"`
+	BatchID       string `json:"batch_id"`
+	TTCVersion    string `json:"ttc_version"`
+	Product       string `json:"product"`
+	Customer      string `json:"customer"`
+	UseCase       string `json:"use_case"`
+	Task          string `json:"task"`
+	Role          string `json:"role"`
+	Docset        string `json:"docset"`
 
 	// Outcome is "competent" (every check passed), "wrong" (a check failed) or "no-answer" (the
 	// participant gave up, or a required check found nothing: no attempt was made).
@@ -152,12 +173,19 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		logf = func(f string, a ...any) { fmt.Fprintf(cfg.Log, "[%s] "+f+"\n", append([]any{runID}, a...)...) }
 	}
 
-	// The sandbox is outside the repo, so the participant can't reach the checks.
-	sandbox, err := os.MkdirTemp("", "ttc-"+runID+"-")
+	// An agent's sandbox is outside the repo, so it can't reach the checks. A person's working
+	// directory is where they can find it, and it's kept.
+	var sandbox string
+	if cfg.Human != nil {
+		if sandbox, err = filepath.Abs(filepath.Join(cfg.Human.Workdir, runID)); err == nil {
+			err = os.MkdirAll(sandbox, 0o755)
+		}
+	} else if sandbox, err = os.MkdirTemp("", "ttc-"+runID+"-"); err == nil {
+		defer os.RemoveAll(sandbox)
+	}
 	if err != nil {
 		return nil, err
 	}
-	defer os.RemoveAll(sandbox)
 	sandbox, _ = filepath.EvalSymlinks(sandbox)
 	if err := copyTree(docsDir, filepath.Join(sandbox, "docs")); err != nil {
 		return nil, err
@@ -171,16 +199,8 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 
-	participant, participantModel, err := cfg.Backends.For(cfg.ParticipantModel)
-	if err != nil {
-		return nil, err
-	}
-	proctor, _, err := cfg.Backends.For(cfg.ProctorModel)
-	if err != nil {
-		return nil, err
-	}
-	r := &Result{RunID: runID, BatchID: cfg.BatchID, TTCVersion: cfg.Version, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
-		Task: t.ID, Role: t.Role, Docset: docset, Backend: participant.Name(), ProctorBackend: proctor.Name(),
+	r := &Result{RunID: runID, Participant: "agent", BatchID: cfg.BatchID, TTCVersion: cfg.Version, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
+		Task: t.ID, Role: t.Role, Docset: docset,
 		ParticipantModel: cfg.ParticipantModel, ProctorModel: cfg.ProctorModel,
 		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds,
 		ConcurrentRuns: max(cfg.Concurrency, 1)}
@@ -190,23 +210,83 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	}
 	r.Inputs.Docset = treeHash(docsDir)
 	r.Inputs.Task = hashTask(p, t)
-	r.Inputs.ParticipantPrompt = sha(ParticipantPrompt)
 	r.Inputs.ProctorPrompt = sha(proctorPrompt)
+	if cfg.Human != nil && cfg.Human.HumanProctor {
+		r.ProctorBackend, r.ProctorModel, r.Inputs.ProctorPrompt = "human", "", ""
+	} else {
+		proctor, _, err := cfg.Backends.For(cfg.ProctorModel)
+		if err != nil {
+			return nil, err
+		}
+		r.ProctorBackend = proctor.Name()
+	}
+	ask := func(question string) (string, error) {
+		helpStart := time.Now()
+		defer func() { r.HelpSeconds += time.Since(helpStart).Seconds() }()
+		if cfg.Human != nil && cfg.Human.HumanProctor {
+			return cfg.Human.expert(ctx, question)
+		}
+		answer, err := askProctor(ctx, cfg, proctorPrompt, question)
+		if err != nil {
+			return "", fmt.Errorf("proctor: %w", err)
+		}
+		r.ProctorTokens += answer.Usage.Tokens()
+		r.CostUSD.Proctor += answer.Usage.CostUSD
+		return answer.Text, nil
+	}
 
-	logf("starting participant (docset=%s, model=%s)", docset, cfg.ParticipantModel)
-	start := time.Now()
 	var usage agent.Usage
+	var start time.Time
+	if cfg.Human != nil {
+		r.Participant, r.ParticipantID, r.Backend, r.ParticipantModel = "human", cfg.Human.ID, "human", ""
+		prompt := strings.ReplaceAll(HumanPrompt, "{{DIR}}", sandbox)
+		r.Inputs.ParticipantPrompt = sha(HumanPrompt)
+		if start, err = cfg.Human.session(ctx, r, sandbox, prompt, ask); err != nil {
+			return nil, err
+		}
+	} else if start, usage, err = runAgent(ctx, cfg, r, sandbox, ask, logf); err != nil {
+		return nil, err
+	}
+	r.TTCSeconds = round2(time.Since(start).Seconds())
+	r.HelpSeconds = round2(r.HelpSeconds)
+	r.CostUSD.Participant = usage.CostUSD
+	r.Effort = Effort{Tokens: usage.Tokens(), InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens,
+		Turns: usage.Turns}
+	for _, st := range r.Transcript {
+		if st.Tool != "" {
+			r.Effort.Steps++
+			if readsDocs(st, sandbox) {
+				r.Effort.DocsCharsRead += st.ResultChars
+			}
+		}
+	}
+	return finish(cfg, p, t, r, sandbox, logf)
+}
+
+// runAgent is the participant's side of a run when it's a model. It returns when the run started.
+func runAgent(ctx context.Context, cfg Config, r *Result, sandbox string, ask func(string) (string, error),
+	logf func(string, ...any)) (time.Time, agent.Usage, error) {
+	var usage agent.Usage
+	participant, participantModel, err := cfg.Backends.For(cfg.ParticipantModel)
+	if err != nil {
+		return time.Time{}, usage, err
+	}
+	r.Backend = participant.Name()
+	system := participantPrompt(participant.Name())
+	r.Inputs.ParticipantPrompt = sha(system)
+	logf("starting participant (docset=%s, model=%s)", r.Docset, cfg.ParticipantModel)
+	start := time.Now()
 	models := map[string]bool{}
 	session := ""
 	prompt := "Begin. Read task.md and follow its instructions."
 	questionPath := filepath.Join(sandbox, "question.txt")
 
 	for round := 0; ; round++ {
-		resp, err := participant.Run(ctx, agent.Request{Model: participantModel, SystemPrompt: ParticipantPrompt,
+		resp, err := participant.Run(ctx, agent.Request{Model: participantModel, SystemPrompt: system,
 			Prompt: prompt, Dir: sandbox, Resume: session, Timeout: CallTimeout,
 			Capabilities: []agent.Capability{agent.ReadFiles, agent.SearchFiles, agent.WriteFiles}})
 		if err != nil {
-			return nil, fmt.Errorf("participant: %w", err)
+			return start, usage, fmt.Errorf("participant: %w", err)
 		}
 		session = resp.SessionID
 		usage.Add(resp.Usage)
@@ -229,37 +309,24 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 			break
 		}
 		logf("participant asked: %.120s", question)
-		helpStart := time.Now()
-		answer, err := askProctor(ctx, cfg, proctorPrompt, question)
-		r.HelpSeconds += time.Since(helpStart).Seconds()
+		answer, err := ask(question)
 		if err != nil {
-			return nil, fmt.Errorf("proctor: %w", err)
+			return start, usage, err
 		}
-		r.ProctorTokens += answer.Usage.Tokens()
-		r.CostUSD.Proctor += answer.Usage.CostUSD
-		r.QA = append(r.QA, QA{Question: question, Answer: answer.Text})
-		r.Transcript = append(r.Transcript, agent.Step{Asked: question, Expert: answer.Text})
-		prompt = "The expert says: " + answer.Text + "\n\nContinue your task."
+		r.QA = append(r.QA, QA{Question: question, Answer: answer})
+		r.Transcript = append(r.Transcript, agent.Step{Asked: question, Expert: answer})
+		prompt = "The expert says: " + answer + "\n\nContinue your task."
 	}
-	r.TTCSeconds = round2(time.Since(start).Seconds())
-	r.HelpSeconds = round2(r.HelpSeconds)
 
 	for m := range models {
 		r.ParticipantModelsReported = append(r.ParticipantModelsReported, m)
 	}
 	sort.Strings(r.ParticipantModelsReported)
-	r.CostUSD.Participant = usage.CostUSD
-	r.Effort = Effort{Tokens: usage.Tokens(), InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens,
-		Turns: usage.Turns}
-	for _, st := range r.Transcript {
-		if st.Tool != "" {
-			r.Effort.Steps++
-			if readsDocs(st, sandbox) {
-				r.Effort.DocsCharsRead += st.ResultChars
-			}
-		}
-	}
+	return start, usage, nil
+}
 
+// finish grades the ending state and writes the result.
+func finish(cfg Config, p *product.Product, t *product.Task, r *Result, sandbox string, logf func(string, ...any)) (*Result, error) {
 	start0 := p.FixturesDir(t)
 	changes, err := check.Diff(start0, sandbox)
 	if err != nil {
@@ -288,12 +355,16 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 			return nil, err
 		}
 		b, _ := json.MarshalIndent(r, "", "  ")
-		if err := os.WriteFile(filepath.Join(cfg.OutDir, runID+".json"), append(b, '\n'), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(cfg.OutDir, r.RunID+".json"), append(b, '\n'), 0o644); err != nil {
 			return nil, err
 		}
 	}
 	logf("%s: %s", strings.ToUpper(r.Outcome), r.CheckMessage)
-	logf("TTC=%.0fs  ILF=%d  steps=%d  tokens=%d  docs_chars_read=%d", r.TTCSeconds, r.ILF, r.Effort.Steps, r.Effort.Tokens, r.Effort.DocsCharsRead)
+	if r.Participant == "human" {
+		logf("TTC=%.0fs  ILF=%d", r.TTCSeconds, r.ILF)
+	} else {
+		logf("TTC=%.0fs  ILF=%d  steps=%d  tokens=%d  docs_chars_read=%d", r.TTCSeconds, r.ILF, r.Effort.Steps, r.Effort.Tokens, r.Effort.DocsCharsRead)
+	}
 	return r, nil
 }
 

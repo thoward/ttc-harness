@@ -44,6 +44,9 @@ func LoadResults(dir string) ([]Result, error) {
 		if r.BatchID == "" {
 			r.BatchID = filepath.Base(filepath.Dir(path))
 		}
+		if r.Participant == "" {
+			r.Participant = "agent"
+		}
 		out = append(out, r)
 	}
 	return out, nil
@@ -71,8 +74,11 @@ func row(w io.Writer, label string, runs []Result) {
 		docs += r.Effort.DocsCharsRead
 	}
 	n := float64(len(runs))
-	fmt.Fprintf(w, "| %s | %d/%d | %d | %d | %d | %.0f | %.1f | %.0f | %.1f |\n", label, comp, len(runs), wrong, none, ilf,
-		secs/n, float64(steps)/n, float64(tok)/n/1000, float64(docs)/n/1000)
+	effort := fmt.Sprintf("%.1f | %.0f | %.1f", float64(steps)/n, float64(tok)/n/1000, float64(docs)/n/1000)
+	if runs[0].Participant == "human" { // rows don't mix people and agents; a person's effort isn't observed
+		effort = "– | – | –"
+	}
+	fmt.Fprintf(w, "| %s | %d/%d | %d | %d | %d | %.0f | %s |\n", label, comp, len(runs), wrong, none, ilf, secs/n, effort)
 }
 
 // Summarize prints Markdown tables: one row per task and docset, then per role (task roles come
@@ -81,14 +87,30 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 	type key struct{ a, b string }
 	cells := map[key][]Result{}
 	roles := map[key][]Result{}
-	batches := map[string]bool{}
+	batches, kinds := map[string]bool{}, map[string]bool{}
 	for _, r := range results {
 		batches[r.BatchID] = true
+		kinds[r.Participant] = true
 	}
-	// Results from more than one batch are kept apart, so two batches can be compared.
-	prefix, label := func(Result) string { return "" }, ""
-	if len(batches) > 1 {
-		prefix, label = func(r Result) string { return r.BatchID + " / " }, "Batch / "
+	// Results from more than one batch are kept apart, so two batches can be compared, and so are
+	// people's and agents'.
+	byBatch, byKind := len(batches) > 1, len(kinds) > 1
+	label := ""
+	if byBatch {
+		label += "Batch / "
+	}
+	if byKind {
+		label += "Participant / "
+	}
+	prefix := func(r Result) string {
+		p := ""
+		if byBatch {
+			p += r.BatchID + " / "
+		}
+		if byKind {
+			p += r.Participant + " / "
+		}
+		return p
 	}
 	for _, r := range results {
 		cells[key{prefix(r) + r.Task, r.Docset}] = append(cells[key{prefix(r) + r.Task, r.Docset}], r)

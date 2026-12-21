@@ -197,9 +197,24 @@ func run(args []string) error {
 	out := c.fs.String("out", "", "results directory; each batch gets a subdirectory (default results/<product>)")
 	participantModel := c.fs.String("participant-model", DefaultParticipantModel, "the participant's model, as [provider:]model; providers: claude-cli (the default), anthropic, openai, gemini, groq, ollama, openai-compatible")
 	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model, as [provider:]model; claude-cli or anthropic, since it searches the web")
+	participant := c.fs.String("participant", "agent", "agent (a model), or human (a person, at this terminal)")
+	participantID := c.fs.String("participant-id", "", "with --participant human: a pseudonym to record, such as p07 (not a name)")
+	proctor := c.fs.String("proctor", "agent", "with --participant human: agent (the proctor model), or human (a person answers, at this terminal)")
+	workdir := c.fs.String("workdir", "ttc-work", "with --participant human: where to make their working directory")
+	batch := c.fs.String("batch", "", "add to this batch, or start one with this name, instead of a new batch named for the time")
 	c.fs.Parse(args)
 	if *taskSpec == "" || *docsets == "" {
 		return fmt.Errorf("--task and --docset are required")
+	}
+	if *participant != "agent" && *participant != "human" || *proctor != "agent" && *proctor != "human" {
+		return fmt.Errorf("--participant and --proctor are agent or human")
+	}
+	human := *participant == "human"
+	if !human && (*participantID != "" || *proctor == "human") {
+		return fmt.Errorf("--participant-id and --proctor human are for --participant human")
+	}
+	if human && (strings.Contains(*taskSpec, ",") || *taskSpec == "all" || strings.Contains(*docsets, ",") || *reps != 1) {
+		return fmt.Errorf("a person does one run at a time: give one --task and one --docset, and no --reps")
 	}
 	p, err := c.load()
 	if err != nil {
@@ -221,15 +236,19 @@ func run(args []string) error {
 		}
 	}
 	backends := &agent.Backends{}
-	if _, _, err := backends.For(*participantModel); err != nil {
+	if human {
+		*participantModel = "human"
+	} else if _, _, err := backends.For(*participantModel); err != nil {
 		return err
 	}
-	if be, _, err := backends.For(*proctorModel); err != nil {
+	if *proctor == "human" {
+		*proctorModel = "human"
+	} else if be, _, err := backends.For(*proctorModel); err != nil {
 		return err
 	} else if _, ok := be.(*agent.OpenAICompatible); ok {
 		return fmt.Errorf("--proctor-model %s: the proctor searches the web, so it needs a claude-cli or anthropic model", *proctorModel)
 	}
-	m := &study.Manifest{TTCVersion: version, Product: p.ID, Docsets: names, Reps: *reps, Parallel: *parallel,
+	m := &study.Manifest{BatchID: *batch, TTCVersion: version, Product: p.ID, Docsets: names, Reps: *reps, Parallel: *parallel,
 		ParticipantModel: *participantModel, ProctorModel: *proctorModel}
 	for _, t := range tasks {
 		m.Tasks = append(m.Tasks, t.ID)
@@ -240,6 +259,9 @@ func run(args []string) error {
 	}
 	cfg := study.Config{Backends: backends, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
 		OutDir: dir, BatchID: m.BatchID, Version: version, Log: os.Stdout}
+	if human {
+		cfg.Human = &study.Human{In: os.Stdin, Out: os.Stdout, ID: *participantID, Workdir: *workdir, HumanProctor: *proctor == "human"}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	total, failed := len(tasks)*len(names)**reps, 0
