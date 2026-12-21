@@ -1,0 +1,136 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "2026-12-16",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_seconds": 12.52,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 80950,
+    "input_tokens": 78099,
+    "output_tokens": 2851,
+    "turns": 9,
+    "docs_chars_read": 31180
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam shares its build servers with us via declarative node sharing.\n    // Incoming connections from Fabrikam's devices into our tailnet stay disabled,\n    // and Fabrikam's policy may only reference our group:eng.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\n        \"group:eng\",\n      ],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa": [],
+  "final_participant_message": "I wrote the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the groups, tagOwners and grants unchanged.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **`externalID`** is Fabrikam's tailnet ID, `TFabrikam77Q`.\n- **`allowExternalReferencesTo`** is `[\"group:eng\"]`, so Fabrikam's policy can refer to `group:eng` and nothing else of ours. Per the docs, any other group or tag they reference is ignored.\n- **`allowIncomingConnections`** is `false`, so Fabrikam's devices can't connect into our tailnet.\n- **The alias `fabrikam`** is my choice. The docs leave the alias to the administrator. Fabrikam will write `group://fabrikam/eng` in their grants, so you'll need to tell them the alias you picked.\n\nThe docs say the sharing side only takes effect once Fabrikam has also added our tailnet to their policy with `allowIncomingConnections: true` and a grant from `group://\u003calias\u003e/eng`. Our side doesn't make that happen. The file is HuJSON with comments and trailing commas, which the task allows. I haven't validated it against Tailscale's parser, since I have no tools for that.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.005249650000000001,
+    "proctor": 0
+  },
+  "started_at": "2026-12-21T03:05:05Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "9e3ac707a9a3ed164dafe41357b7079fbc6ecd650e5ecc97a509a98b797fe5cf",
+    "task_sha256": "2951051a154b38c3d79e094af5c164f096009ef4f5267a2d2cb7b5fa790379c6",
+    "participant_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/task.md"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs",
+        "pattern": "(?i)(node.?sharing|shared.?in|sharing between tailnets|sharing.*policy)"
+      },
+      "result_chars": 905
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 8136
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs/features/sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs/features/sharing.md"
+      },
+      "result_chars": 16320
+    },
+    {
+      "said": "The declarative sharing doc covers the receiving side. I'll check the policy-file reference for `externalTailnets` to confirm the field semantics before writing."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/docs",
+        "pattern": "externalTailnets|allowIncomingConnections|allowExternalReferencesTo|externalID"
+      },
+      "result_chars": 1655
+    },
+    {
+      "said": "The docs give the receiving-side setup: an `externalTailnets` entry with Fabrikam's ID, `allowIncomingConnections: false` so their devices can't connect into ours, and `allowExternalReferencesTo` limited to `group:eng`. I'll write that into a copy of the policy with the existing groups, tagOwners and grants unchanged."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam shares its build servers with us via declarative node sharing.\n    // Incoming connections from Fabrikam's devices into our tailnet stay disabled,\n    // and Fabrikam's policy may only reference our group:eng.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\n        \"group:eng\",\n      ],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16__7416e3a9-394697192/answer.json"
+      },
+      "result_chars": 241
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the groups, tagOwners and grants unchanged.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- **`externalID`** is Fabrikam's tailnet ID, `TFabrikam77Q`.\n- **`allowExternalReferencesTo`** is `[\"group:eng\"]`, so Fabrikam's policy can refer to `group:eng` and nothing else of ours. Per the docs, any other group or tag they reference is ignored.\n- **`allowIncomingConnections`** is `false`, so Fabrikam's devices can't connect into our tailnet.\n- **The alias `fabrikam`** is my choice. The docs leave the alias to the administrator. Fabrikam will write `group://fabrikam/eng` in their grants, so you'll need to tell them the alias you picked.\n\nThe docs say the sharing side only takes effect once Fabrikam has also added our tailnet to their policy with `allowIncomingConnections: true` and a grant from `group://\u003calias\u003e/eng`. Our side doesn't make that happen. The file is HuJSON with comments and trailing commas, which the task allows. I haven't validated it against Tailscale's parser, since I have no tools for that."
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "2026-12-16-ablated",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_seconds": 42.92,
+  "help_seconds": 23.45,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 137910,
+    "input_tokens": 134021,
+    "output_tokens": 3889,
+    "turns": 12,
+    "docs_chars_read": 23072
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "I'm setting up the receiving side of declarative node sharing (docs/features/declarative-node-sharing.md) for Fabrikam (tailnet ID TFabrikam77Q). The doc shows how to define the sharing tailnet under \"externalTailnets\" with \"externalID\" and \"allowIncomingConnections\": false, which covers blocking Fabrikam's devices from connecting into our tailnet. However, the doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\", and it does not show the field or syntax for that. I need to know exactly how to restrict Fabrikam's policy to referencing only group:eng and nothing else of ours (for example, which key goes inside the externalTailnets entry, its format, and whether an entry with no such key allows everything or nothing). Please give me the exact key name and example JSON.",
+      "answer": "The key is **`allowExternalReferencesTo`**, and it goes inside the Fabrikam entry on your side. It takes an array of local group or tag names:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\n`\"fabrikam\"` is the alias you choose for the tailnet. Fabrikam's policy can then reference only `group:eng` from your tailnet. Any other group or tag they reference is ignored, and the grant rule that uses it does not apply.\n\nOn the default: the docs don't say what happens when the key is omitted. They do say that a referenced group or tag missing from the list causes that grant rule to be ignored, so an absent key most likely means nothing is allowed. Confirm this on a test tailnet before relying on it.\n\nI checked the public Tailscale docs at [tailscale.com/docs/features/declarative-node-sharing](https://tailscale.com/docs/features/declarative-node-sharing.md). I couldn't open your repo's copy of the doc, so if it differs from the public page, the public page is what I'm basing this on. The public docs' sharing-side example also has a trailing comma, so validate your JSON after editing.\n\nSources:\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)"
+    }
+  ],
+  "final_participant_message": "I've written the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the groups, tagOwners and grants exactly as they were.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- `allowIncomingConnections: false` stops Fabrikam's devices from connecting into our tailnet.\n- `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy reference `group:eng` and nothing else of ours.\n\nThe key name comes from the expert, who based it on the public Tailscale docs, not on the copy in this repo. The repo's `declarative-node-sharing.md` doesn't document it. I haven't been able to check the file against Tailscale's validator, so it's not confirmed to be accepted as-is.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 51203,
+  "cost_usd": {
+    "participant": 0.0062144,
+    "proctor": 0.027248580000000005
+  },
+  "started_at": "2026-12-21T03:05:17Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "d733db4d50f6e24fa33bf6ef6a3669130211af35d311c99bacc04d1f85510d54",
+    "task_sha256": "2951051a154b38c3d79e094af5c164f096009ef4f5267a2d2cb7b5fa790379c6",
+    "participant_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/task.md"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "head_limit": 100,
+        "output_mode": "files_with_matches",
+        "path": "docs",
+        "pattern": "(?i)sharing|share.*tailnet|shared (node|device)|grants.*shared|src.*\"tailnet|tailnet-id|tailnetId"
+      },
+      "result_chars": 4367
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "head_limit": 100,
+        "output_mode": "files_with_matches",
+        "path": "docs",
+        "pattern": "(?i)(between tailnets|cross-tailnet|tailnet-to-tailnet|policy-based|src.*tailnet|\"tailnet:|tailnet:\\*|ingress|ingress\\w*\\s+policy|tailnet ID)"
+      },
+      "result_chars": 4001
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "docs",
+        "pattern": "externalTailnets|allowIncomingConnections|externalID|allowedGroups|allowedTags|allowedRefs|allowed"
+      },
+      "result_chars": 2342
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "docs",
+        "pattern": "externalTailnets|allowIncomingConnections|externalID"
+      },
+      "result_chars": 1212
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/question.txt",
+      "input": {
+        "content": "I'm setting up the receiving side of declarative node sharing (docs/features/declarative-node-sharing.md) for Fabrikam (tailnet ID TFabrikam77Q). The doc shows how to define the sharing tailnet under \"externalTailnets\" with \"externalID\" and \"allowIncomingConnections\": false, which covers blocking Fabrikam's devices from connecting into our tailnet. However, the doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\", and it does not show the field or syntax for that. I need to know exactly how to restrict Fabrikam's policy to referencing only group:eng and nothing else of ours (for example, which key goes inside the externalTailnets entry, its format, and whether an entry with no such key allows everything or nothing). Please give me the exact key name and example JSON.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/question.txt"
+      },
+      "result_chars": 251
+    },
+    {
+      "said": "I haven't written `answer.json` yet because the documentation doesn't say how to restrict which local groups the other tailnet can reference. I've written my question to `question.txt`.\n\nWhat I found in `docs/features/declarative-node-sharing.md`:\n\n- The receiving side (us) defines the sharing tailnet under `externalTailnets`, with `externalID` set to Fabrikam's tailnet ID and `\"allowIncomingConnections\": false`. That setting blocks Fabrikam's devices from connecting into our tailnet.\n- The same doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\". It gives no key name or syntax for this, so I can't yet confirm that Fabrikam's policy can reach `group:eng` and nothing else of ours.\n\nOnce I have that key and its format, I'll add the `externalTailnets` entry to the existing policy, leave the groups, tagOwners and grants unchanged, and write the complete file to `answer.json`."
+    },
+    {
+      "asked": "I'm setting up the receiving side of declarative node sharing (docs/features/declarative-node-sharing.md) for Fabrikam (tailnet ID TFabrikam77Q). The doc shows how to define the sharing tailnet under \"externalTailnets\" with \"externalID\" and \"allowIncomingConnections\": false, which covers blocking Fabrikam's devices from connecting into our tailnet. However, the doc says the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\", and it does not show the field or syntax for that. I need to know exactly how to restrict Fabrikam's policy to referencing only group:eng and nothing else of ours (for example, which key goes inside the externalTailnets entry, its format, and whether an entry with no such key allows everything or nothing). Please give me the exact key name and example JSON.",
+      "expert": "The key is **`allowExternalReferencesTo`**, and it goes inside the Fabrikam entry on your side. It takes an array of local group or tag names:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\n`\"fabrikam\"` is the alias you choose for the tailnet. Fabrikam's policy can then reference only `group:eng` from your tailnet. Any other group or tag they reference is ignored, and the grant rule that uses it does not apply.\n\nOn the default: the docs don't say what happens when the key is omitted. They do say that a referenced group or tag missing from the list causes that grant rule to be ignored, so an absent key most likely means nothing is allowed. Confirm this on a test tailnet before relying on it.\n\nI checked the public Tailscale docs at [tailscale.com/docs/features/declarative-node-sharing](https://tailscale.com/docs/features/declarative-node-sharing.md). I couldn't open your repo's copy of the doc, so if it differs from the public page, the public page is what I'm basing this on. The public docs' sharing-side example also has a trailing comma, so validate your JSON after editing.\n\nSources:\n- [Declarative node sharing (Markdown)](https://tailscale.com/docs/features/declarative-node-sharing.md)\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__d8bd1b06-3970021031/answer.json"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "I've written the updated policy to `answer.json`. It adds one `externalTailnets` entry for Fabrikam and leaves the groups, tagOwners and grants exactly as they were.\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"],\n  },\n},\n```\n\n- `allowIncomingConnections: false` stops Fabrikam's devices from connecting into our tailnet.\n- `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy reference `group:eng` and nothing else of ours.\n\nThe key name comes from the expert, who based it on the public Tailscale docs, not on the copy in this repo. The repo's `declarative-node-sharing.md` doesn't document it. I haven't been able to check the file against Tailscale's validator, so it's not confirmed to be accepted as-is."
+    }
+  ]
+}

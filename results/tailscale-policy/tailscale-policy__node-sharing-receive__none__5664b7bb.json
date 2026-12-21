@@ -1,0 +1,148 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__none__5664b7bb",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "Tailscale accepted the policy and its hidden tests pass",
+  "ttc_seconds": 82.54,
+  "help_seconds": 55.87,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 7,
+    "tokens": 70172,
+    "input_tokens": 64702,
+    "output_tokens": 5470,
+    "turns": 10,
+    "docs_chars_read": 35
+  },
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Policy-based sharing with Fabrikam (tailnet TFabrikam77Q).\n  // Only group:eng is referenceable by Fabrikam's policy, and Fabrikam's\n  // devices are not allowed to initiate connections into this tailnet.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa": [
+    {
+      "question": "The docs/ folder that task.md refers to is not in the working directory. The only files present are task.md and policy.hujson, and a recursive glob found nothing else.\n\nI need the documentation for policy-based sharing between tailnets, specifically:\n1. The exact syntax for the receiving side (our policy.hujson) to allow a remote tailnet's (tailnet ID TFabrikam77Q) users or devices to access our group:eng. Is this a grant with a special src/dst form, a separate top-level section, or something else?\n2. How to make sure the remote tailnet's devices cannot initiate connections to devices in our tailnet. Is this achieved by omitting grants, or is there a specific setting or rule for that?\n3. Whether the sharing setup requires any other block (for example, ssh or a tag reference) in our policy file.\n\nPlease point me to the docs folder or paste the relevant sections.",
+      "answer": "I couldn't find a `docs/` folder locally, so I checked Tailscale's online docs. The main page is [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing), and the grant syntax is in [Grants syntax](https://tailscale.com/docs/reference/syntax/grants). Declarative sharing is an alpha feature, and the two sources I got disagree on which side sets `allowIncomingConnections`, so check the live page before editing.\n\n**1. Syntax:** It's a separate top-level `externalTailnets` block plus a normal grant that uses an external group reference. In your policy, the block looks like this:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n},\n```\n\nThe grant then uses `group://\u003calias\u003e/\u003cname\u003e` or `tag://\u003calias\u003e/\u003cname\u003e` as the `src`. The docs also show the other tailnet's policy needing its own `externalTailnets` entry pointing back at your tailnet ID. Both sides must enable the feature under Feature previews on the General page.\n\nBecause the sources disagree on who writes the grant, check which tailnet holds it before you add one to your file. One summary says the sharing tailnet writes it, which would put it in the remote policy rather than yours.\n\n**2. Blocking connections from the remote side:** The docs don't describe a separate \"deny inbound\" setting. Access is default-deny, so you control direction only by which grants exist. Don't write a grant with the remote as `src` and your devices as `dst` unless you want that access. The docs also mention `allowIncomingConnections`, which may be the explicit gate, but I couldn't confirm which side's value controls it.\n\n**3. Other blocks:** The docs don't require an `ssh` block or tag definitions for cross-tailnet grants. Tags are only needed if you reference `tag://\u003calias\u003e/...` and must also be listed in `allowExternalReferencesTo`. Connections use fully qualified MagicDNS names, such as `machine.example.ts.net`. Alpha limits include up to three external tailnets, 500 nodes per tailnet, and no sharing of tailnet services or exit nodes.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)\n- [Grants explained](https://tailscale.com/docs/features/access-control/grants/grants-explained)"
+    },
+    {
+      "question": "Thanks, that helps. I have one remaining question before I write answer.json.\n\nThe sources disagree on `allowIncomingConnections`. Please confirm, from the live Declarative node sharing page:\n\n1. Is `allowIncomingConnections` a key inside OUR `externalTailnets.\u003calias\u003e` entry (the one with externalID TFabrikam77Q), or inside the remote tailnet's entry?\n2. What is its default when omitted? If the default already blocks incoming connections from the external tailnet, is it still needed in our file?\n3. If it is needed on our side, what is the exact value that blocks Fabrikam's devices from connecting to ours (for example `false`)?\n\nAssumption I'm working from: Fabrikam writes the grant that uses `group://\u003calias\u003e/eng` as src, so I should NOT add any grant to our policy. Please confirm that too.",
+      "answer": "**Short answers:**\n\n1. **Our side.** `allowIncomingConnections` goes inside our `externalTailnets.\u003calias\u003e` entry, the one with `externalID: \"TFabrikam77Q\"`. Each tailnet sets the flag in its own entry for the other tailnet.\n2. **Default.** The page doesn't say what the default is when the key is omitted. I can't confirm that omitting it blocks anything, so set it explicitly.\n3. **Value.** `false`. The page's receiving-tailnet example uses `\"allowIncomingConnections\": false`, and the sharing side must set `true`. The page doesn't use the word \"block,\" so this is inferred from the example.\n\n```json\n\"externalTailnets\": {\n  \"\u003calias\u003e\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\n**Grant:** Confirmed. The sharing tailnet writes the grant, using `group://\u003calias\u003e/\u003cgroup-name\u003e` as `src`. Don't add a grant to our policy. Our side's job is the `externalTailnets` entry, including `allowExternalReferencesTo`, which the page's receiving example shows and which makes `group:eng` available to Fabrikam's grant.\n\nSource: [Tailscale declarative node sharing docs](https://tailscale.com/docs/features/declarative-node-sharing.md)"
+    }
+  ],
+  "final_participant_message": "I wrote the complete updated policy to `answer.json`. The groups, tagOwners, and both existing grants are unchanged.\n\nThe only addition is a top-level `externalTailnets` entry for Fabrikam (`externalID` TFabrikam77Q):\n\n- `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy refer to `group:eng` and nothing else of ours.\n- `allowIncomingConnections: false` is meant to stop Fabrikam's devices from connecting into our tailnet.\n\nI didn't add any grant for Fabrikam. The sharing tailnet writes the grant that uses our `group:eng`.\n\nI could not check this against the docs myself. The `docs/` folder wasn't present, and I can't reach the web. The expert's answers came from the live Tailscale pages, and the expert was explicit that the feature is alpha and that the sources disagreed. Two points are inferred rather than confirmed:\n\n- The `allowIncomingConnections: false` value comes from the page's receiving-side example. The page never uses the word \"block.\"\n- The expert couldn't say what the default is when the key is omitted, so I set it explicitly.\n\nBefore relying on this, check the live declarative node sharing page to confirm the key names and that Tailscale accepts the file. Both tailnets also need the feature preview enabled under General.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 111786,
+  "cost_usd": {
+    "participant": 0.00491542,
+    "proctor": 0.04634733
+  },
+  "started_at": "2026-12-21T03:05:43Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2951051a154b38c3d79e094af5c164f096009ef4f5267a2d2cb7b5fa790379c6",
+    "participant_prompt_sha256": "9f79700522c084d7a6569e077de6df3a9fe543621c90bc4ceb2caeddaf620d54",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/task.md"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844",
+        "pattern": "**/*"
+      },
+      "result_chars": 21
+    },
+    {
+      "said": "The `docs/` folder that task.md refers to isn't in the working directory. The only files here are `task.md` and `policy.hujson`. I can't tell from memory how cross-tailnet sharing is written in this product's policy file, so I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/question.txt",
+      "input": {
+        "content": "The docs/ folder that task.md refers to is not in the working directory. The only files present are task.md and policy.hujson, and a recursive glob found nothing else.\n\nI need the documentation for policy-based sharing between tailnets, specifically:\n1. The exact syntax for the receiving side (our policy.hujson) to allow a remote tailnet's (tailnet ID TFabrikam77Q) users or devices to access our group:eng. Is this a grant with a special src/dst form, a separate top-level section, or something else?\n2. How to make sure the remote tailnet's devices cannot initiate connections to devices in our tailnet. Is this achieved by omitting grants, or is there a specific setting or rule for that?\n3. Whether the sharing setup requires any other block (for example, ssh or a tag reference) in our policy file.\n\nPlease point me to the docs folder or paste the relevant sections.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/question.txt"
+      },
+      "result_chars": 237
+    },
+    {
+      "said": "I haven't written `answer.json` yet, because the documentation I need isn't in the working directory.\n\ntask.md says the docs are in `docs/`, but that folder doesn't exist. The only files here are `task.md` and `policy.hujson`. I didn't want to guess the policy syntax for cross-tailnet sharing, since a wrong grant could expose the wrong resources or fail validation.\n\nI've written my questions to `question.txt`:\n1. The exact syntax for letting tailnet TFabrikam77Q's users reach our `group:eng` in `policy.hujson`.\n2. How to make sure Fabrikam's devices can't connect to devices in our tailnet.\n3. Whether any other block, such as ssh or tags, is needed for the sharing setup.\n\nOnce the docs or those answers are available, I'll write the complete updated policy to `answer.json`, keeping the three existing grants and the groups and tagOwners unchanged."
+    },
+    {
+      "asked": "The docs/ folder that task.md refers to is not in the working directory. The only files present are task.md and policy.hujson, and a recursive glob found nothing else.\n\nI need the documentation for policy-based sharing between tailnets, specifically:\n1. The exact syntax for the receiving side (our policy.hujson) to allow a remote tailnet's (tailnet ID TFabrikam77Q) users or devices to access our group:eng. Is this a grant with a special src/dst form, a separate top-level section, or something else?\n2. How to make sure the remote tailnet's devices cannot initiate connections to devices in our tailnet. Is this achieved by omitting grants, or is there a specific setting or rule for that?\n3. Whether the sharing setup requires any other block (for example, ssh or a tag reference) in our policy file.\n\nPlease point me to the docs folder or paste the relevant sections.",
+      "expert": "I couldn't find a `docs/` folder locally, so I checked Tailscale's online docs. The main page is [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing), and the grant syntax is in [Grants syntax](https://tailscale.com/docs/reference/syntax/grants). Declarative sharing is an alpha feature, and the two sources I got disagree on which side sets `allowIncomingConnections`, so check the live page before editing.\n\n**1. Syntax:** It's a separate top-level `externalTailnets` block plus a normal grant that uses an external group reference. In your policy, the block looks like this:\n\n```json\n\"externalTailnets\": {\n  \"fabrikam\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n},\n```\n\nThe grant then uses `group://\u003calias\u003e/\u003cname\u003e` or `tag://\u003calias\u003e/\u003cname\u003e` as the `src`. The docs also show the other tailnet's policy needing its own `externalTailnets` entry pointing back at your tailnet ID. Both sides must enable the feature under Feature previews on the General page.\n\nBecause the sources disagree on who writes the grant, check which tailnet holds it before you add one to your file. One summary says the sharing tailnet writes it, which would put it in the remote policy rather than yours.\n\n**2. Blocking connections from the remote side:** The docs don't describe a separate \"deny inbound\" setting. Access is default-deny, so you control direction only by which grants exist. Don't write a grant with the remote as `src` and your devices as `dst` unless you want that access. The docs also mention `allowIncomingConnections`, which may be the explicit gate, but I couldn't confirm which side's value controls it.\n\n**3. Other blocks:** The docs don't require an `ssh` block or tag definitions for cross-tailnet grants. Tags are only needed if you reference `tag://\u003calias\u003e/...` and must also be listed in `allowExternalReferencesTo`. Connections use fully qualified MagicDNS names, such as `machine.example.ts.net`. Alpha limits include up to three external tailnets, 500 nodes per tailnet, and no sharing of tailnet services or exit nodes.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)\n- [Grants explained](https://tailscale.com/docs/features/access-control/grants/grants-explained)"
+    },
+    {
+      "said": "Before I write the file, I need one point confirmed. The expert's sources disagree on where `allowIncomingConnections` goes, and that setting is the only thing that would explicitly block Fabrikam's devices. I'll ask rather than guess, because an unrecognized key could make Tailscale reject the policy."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/question.txt",
+      "input": {
+        "content": "Thanks, that helps. I have one remaining question before I write answer.json.\n\nThe sources disagree on `allowIncomingConnections`. Please confirm, from the live Declarative node sharing page:\n\n1. Is `allowIncomingConnections` a key inside OUR `externalTailnets.\u003calias\u003e` entry (the one with externalID TFabrikam77Q), or inside the remote tailnet's entry?\n2. What is its default when omitted? If the default already blocks incoming connections from the external tailnet, is it still needed in our file?\n3. If it is needed on our side, what is the exact value that blocks Fabrikam's devices from connecting to ours (for example `false`)?\n\nAssumption I'm working from: Fabrikam writes the grant that uses `group://\u003calias\u003e/eng` as src, so I should NOT add any grant to our policy. Please confirm that too.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/question.txt"
+      },
+      "result_chars": 237
+    },
+    {
+      "said": "I haven't written `answer.json` yet. I need one more answer from the expert first.\n\nThe expert's reply gave me the main structure. Our policy gets a top-level `externalTailnets` entry for TFabrikam77Q with `allowExternalReferencesTo: [\"group:eng\"]`. I shouldn't add a grant to our file, because the expert's summary suggests Fabrikam writes the grant that uses our `group:eng`.\n\nThe open question is `allowIncomingConnections`. The sources disagree on which side sets it, and I'm not sure of its default. If I add it with the wrong side or value, or with a key the product doesn't recognize, Tailscale could reject the policy. If I leave it out, I might not be explicitly blocking Fabrikam's devices. I've written these questions to `question.txt`:\n\n1. Is `allowIncomingConnections` in our `externalTailnets` entry or in the remote tailnet's entry?\n2. What is its default when omitted?\n3. If it's needed on our side, what value blocks Fabrikam's devices?\n4. Confirm that Fabrikam writes the grant, so we add none.\n\nOnce I have those answers, I'll write the complete policy to `answer.json`, keeping the groups, tagOwners, and the two existing grants unchanged."
+    },
+    {
+      "asked": "Thanks, that helps. I have one remaining question before I write answer.json.\n\nThe sources disagree on `allowIncomingConnections`. Please confirm, from the live Declarative node sharing page:\n\n1. Is `allowIncomingConnections` a key inside OUR `externalTailnets.\u003calias\u003e` entry (the one with externalID TFabrikam77Q), or inside the remote tailnet's entry?\n2. What is its default when omitted? If the default already blocks incoming connections from the external tailnet, is it still needed in our file?\n3. If it is needed on our side, what is the exact value that blocks Fabrikam's devices from connecting to ours (for example `false`)?\n\nAssumption I'm working from: Fabrikam writes the grant that uses `group://\u003calias\u003e/eng` as src, so I should NOT add any grant to our policy. Please confirm that too.",
+      "expert": "**Short answers:**\n\n1. **Our side.** `allowIncomingConnections` goes inside our `externalTailnets.\u003calias\u003e` entry, the one with `externalID: \"TFabrikam77Q\"`. Each tailnet sets the flag in its own entry for the other tailnet.\n2. **Default.** The page doesn't say what the default is when the key is omitted. I can't confirm that omitting it blocks anything, so set it explicitly.\n3. **Value.** `false`. The page's receiving-tailnet example uses `\"allowIncomingConnections\": false`, and the sharing side must set `true`. The page doesn't use the word \"block,\" so this is inferred from the example.\n\n```json\n\"externalTailnets\": {\n  \"\u003calias\u003e\": {\n    \"externalID\": \"TFabrikam77Q\",\n    \"allowIncomingConnections\": false,\n    \"allowExternalReferencesTo\": [\"group:eng\"]\n  }\n}\n```\n\n**Grant:** Confirmed. The sharing tailnet writes the grant, using `group://\u003calias\u003e/\u003cgroup-name\u003e` as `src`. Don't add a grant to our policy. Our side's job is the `externalTailnets` entry, including `allowExternalReferencesTo`, which the page's receiving example shows and which makes `group:eng` available to Fabrikam's grant.\n\nSource: [Tailscale declarative node sharing docs](https://tailscale.com/docs/features/declarative-node-sharing.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/answer.json",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Policy-based sharing with Fabrikam (tailnet TFabrikam77Q).\n  // Only group:eng is referenceable by Fabrikam's policy, and Fabrikam's\n  // devices are not allowed to initiate connections into this tailnet.\n  \"externalTailnets\": {\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n      \"allowExternalReferencesTo\": [\"group:eng\"],\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__5664b7bb-1627159844/answer.json"
+      },
+      "result_chars": 236
+    },
+    {
+      "said": "I wrote the complete updated policy to `answer.json`. The groups, tagOwners, and both existing grants are unchanged.\n\nThe only addition is a top-level `externalTailnets` entry for Fabrikam (`externalID` TFabrikam77Q):\n\n- `allowExternalReferencesTo: [\"group:eng\"]` lets Fabrikam's policy refer to `group:eng` and nothing else of ours.\n- `allowIncomingConnections: false` is meant to stop Fabrikam's devices from connecting into our tailnet.\n\nI didn't add any grant for Fabrikam. The sharing tailnet writes the grant that uses our `group:eng`.\n\nI could not check this against the docs myself. The `docs/` folder wasn't present, and I can't reach the web. The expert's answers came from the live Tailscale pages, and the expert was explicit that the feature is alpha and that the sources disagreed. Two points are inferred rather than confirmed:\n\n- The `allowIncomingConnections: false` value comes from the page's receiving-side example. The page never uses the word \"block.\"\n- The expert couldn't say what the default is when the key is omitted, so I set it explicitly.\n\nBefore relying on this, check the live declarative node sharing page to confirm the key names and that Tailscale accepts the file. Both tailnets also need the feature preview enabled under General."
+    }
+  ]
+}
