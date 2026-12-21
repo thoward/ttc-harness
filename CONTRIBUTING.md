@@ -16,8 +16,7 @@ gofmt -l .                      # lists files that need formatting; should print
 Or install from source with `go install github.com/thoward/ttc-harness/cmd/ttc@latest`.
 
 The tests don't call any model or external API. To try a change end to end, run a small study, such
-as the one in [Getting started](docs/getting-started.md): one run with the default model costs well
-under a cent.
+as the one in [Getting started](docs/getting-started.md).
 
 ## How it fits together
 

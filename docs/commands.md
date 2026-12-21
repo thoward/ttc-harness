@@ -107,10 +107,6 @@ backend crashed, a checks API was unreachable), no result is written and it isn'
 several runs, it's reported as an `ERROR` line and the others carry on. `ttc run` exits with 1 if
 any run errored. Ctrl-C stops the runs in progress.
 
-**Cost.** Runs use your Claude account. As a guide, the six runs of the
-[getting-started](getting-started.md) study cost about $0.04 in total, and the 45 runs of the
-Tailscale study about $0.94.
-
 ## `ttc summarize`
 
 ```sh

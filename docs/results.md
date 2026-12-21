@@ -87,8 +87,8 @@ Each result is a JSON object. Its fields:
 | `backend` | how the agents were run: `claude-cli` |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reports actually answering |
-| `proctor_tokens` | the proctor's tokens, for cost; not part of the measures |
-| `cost_usd` | `participant` and `proctor` cost, as the backend reports it |
+| `proctor_tokens` | the proctor's tokens; not part of the measures |
+| `cost_usd` | the backend's own usage estimate for the participant and proctor, in API-price dollars; not part of the measures |
 | `started_at` | when the run started (UTC) |
 | `concurrent_runs` | how many runs were executing at once |
 | `inputs` | SHA-256 fingerprints of the docset, the task (its prompt and fixtures), the participant's instructions and the proctor's prompt |

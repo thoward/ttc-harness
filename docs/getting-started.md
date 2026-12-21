@@ -1,14 +1,14 @@
 # Getting started
 
 This guide installs `ttc`, builds a small study from scratch, runs it, and reads the results. It
-takes about fifteen minutes, and the runs cost a few cents.
+takes about fifteen minutes.
 
 ## What you need
 
 - **`ttc`**, installed below.
 - **The [Claude Code CLI](https://claude.com/claude-code)**, installed and logged in: `claude` must
   be on your `PATH`. `ttc` uses it to run the participant (the agent doing the task) and the proctor
-  (the expert it can ask). Runs use your Claude account.
+  (the expert it can ask).
 
 ## Install `ttc`
 
