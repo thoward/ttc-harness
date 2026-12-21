@@ -1,0 +1,187 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__none__6fbc024a",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "share-with-partner",
+  "task": "node-sharing-share",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 10 checks pass",
+  "ttc_seconds": 50.99,
+  "help_seconds": 33.14,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 7,
+    "tokens": 47857,
+    "input_tokens": 44274,
+    "output_tokens": 3583,
+    "turns": 9,
+    "docs_chars_read": 451
+  },
+  "changes": [
+    {
+      "path": "policy.hujson",
+      "change": "modified",
+      "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Contoso (partner tailnet). Contoso must also list our tailnet and\n  // allow group:sre under their own externalTailnets.\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE: HTTPS to web servers only.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "policy",
+      "passed": true
+    },
+    {
+      "check": "ext",
+      "passed": true
+    },
+    {
+      "check": "contoso",
+      "passed": true
+    },
+    {
+      "check": "grants",
+      "passed": true
+    },
+    {
+      "check": "external",
+      "passed": true
+    },
+    {
+      "check": "shared_with_contoso",
+      "passed": true
+    },
+    {
+      "check": "hidden_tests",
+      "passed": true
+    },
+    {
+      "check": "submitted",
+      "passed": true
+    },
+    {
+      "check": "tailscale",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "The docs/ directory mentioned in task.md is not present in the working directory (only task.md and policy.hujson exist), so I can't look up Tailscale's policy-based cross-tailnet sharing syntax.\n\nQuestions:\n1. What is the exact policy-file syntax, in our policy.hujson, for sharing nodes with another tailnet using policy-based sharing? Specifically: how do I reference the Contoso tailnet (ID TContoso4cX9) as a source, and is it written as a `src` entry in a `grants` rule (e.g. a \"tailnet:\" prefix), or does it need a separate section (such as a sharing/share block) in the policy file?\n2. Contoso's SRE group is `group:sre` in Contoso's own policy file. Do I reference it in our policy as `group:sre` or with a tailnet-qualified form (e.g. `tailnet:TContoso4cX9:group:sre` or similar)? Does the group need to be defined in our groups section, or is it resolved by Contoso's side?\n3. Which of our tagged nodes are shared: is the destination `tag:web` written directly in our grant's `dst`, and is the port written as \"tcp:443\" in the `ip` field as with the existing grants?\n4. Does Contoso's admin need to have approved/accepted anything on their side that affects the syntax on our side (for example, a specific sharing-target identifier we must use)?\n5. Are there any required fields I've missed (for instance a sharing-related tagOwners entry, or an autogroup) that are needed for the policy to be accepted by Tailscale?",
+      "answer": "**Short answer:** There's no `tailnet:` prefix. Cross-tailnet sharing uses a separate `externalTailnets` section plus `group://\u003calias\u003e/\u003cgroup\u003e` references in `src`. The feature is in alpha and both admins must edit their policy files.\n\n**1. Syntax.** Add an `externalTailnets` section to your policy, with a local alias you choose and Contoso's ID as `externalID`. Then reference Contoso's group in a grant's `src`:\n\n```json\n{\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true\n    }\n  },\n  \"grants\": [\n    {\n      \"src\": [\"group://contoso/sre\"],\n      \"dst\": [\"tag:web\"],\n      \"ip\": [\"tcp:443\"]\n    }\n  ]\n}\n```\n\nThe alias (`contoso` here) is a label only you see. The ID is the one shown under Unique IDs on Contoso's admin console General page.\n\n**2. Group reference.** Use `group://contoso/sre` in `src`, not `group:sre` and not `tailnet:...:group:sre`. Don't define the group in your `groups` section. Contoso defines `group:sre` in their own policy and must list it in `allowExternalReferencesTo` for your tailnet. If the group is synced from an IdP (SCIM or Google), it can't be referenced directly, so Contoso has to add the users to a policy-file group.\n\n**3. Destination and port.** `dst: [\"tag:web\"]` is written directly, as you'd expect for a local tag. `\"ip\": [\"tcp:443\"]` follows standard grant syntax. The external-sharing docs only show `\"ip\": [\"*\"]`, so I couldn't confirm the port form in that specific context; check it with a test once the policy is saved.\n\n**4. Contoso's side.** Contoso must:\n- Enable the feature under General \u003e Feature previews \u003e Declarative Node Sharing \u003e Manage in policy.\n- Add your tailnet ID to `externalTailnets` with `allowExternalReferencesTo: [\"group:sre\"]`.\n\nThere's no invitation or acceptance step. Each side's policy edit is the opt-in. You need to exchange tailnet IDs with them.\n\n**5. Missing fields.** Nothing else is required in the docs I checked: no sharing-specific `tagOwners` entry and no autogroup. `tag:web` should already have a `tagOwners` entry. Other caveats:\n- Use the Tailscale IP or the full MagicDNS name (e.g. `machine.example.ts.net`) to connect, not the short name.\n- Subnet routers don't advertise their subnets across tailnets, and tailnet services and exit nodes can't be shared.\n- Grants are dropped if either tailnet has more than 500 nodes.\n- Tailnets can define up to three entries in `externalTailnets`.\n\nI couldn't open the docs directory you mentioned, so this comes from Tailscale's public docs. The docs' sample JSON has a trailing comma, so I've corrected it above. Confirm the exact fields against the page before you commit.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)\n- [Policy syntax reference](https://tailscale.com/kb/1337/policy-syntax)"
+    }
+  ],
+  "final_participant_message": "I've added Contoso's SRE group to `policy.hujson` as a new grant. Existing rules are unchanged. I couldn't validate the file with Tailscale, so it hasn't been checked against the live policy engine.\n\nThe changes:\n- **`externalTailnets`**: a `contoso` alias pointing at `externalID` `TContoso4cX9`, with `allowIncomingConnections: true` so their users can reach us.\n- **New grant**: `src: [\"group://contoso/sre\"]` → `dst: [\"tag:web\"]` on `ip: [\"tcp:443\"]`. This gives HTTPS only and nothing else.\n\nThings still needed outside this file:\n- **Contoso's side**: their admin must enable Declarative Node Sharing and list our tailnet with `allowExternalReferencesTo: [\"group:sre\"]`. Without that, the `group://contoso/sre` reference won't resolve.\n- **Port form**: the expert couldn't confirm `tcp:443` in the cross-tailnet context, since the docs only show `\"*\"`. Test it once the policy is saved.\n- **Feature status**: the feature is in alpha, so the syntax could change.\n\nThe expert's answers came from Tailscale's public docs, not the `docs/` folder the task mentions, which isn't in the working directory. Check the exact fields against the declarative node sharing page before relying on this.",
+  "backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 61800,
+  "cost_usd": {
+    "participant": 0.00339165,
+    "proctor": 0.01932538
+  },
+  "started_at": "2026-12-21T03:27:17Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "028c8e984d564c6c37642f12dce90ad131e50d270a74101f5016aaab813e6d66",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "b152620bb3835d6bc6e0d5241f7d96c42683c8c4b04085ea66fe4d4963224982"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/task.md"
+      },
+      "result_chars": 669
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865",
+        "pattern": "**/*"
+      },
+      "result_chars": 21
+    },
+    {
+      "said": "The task mentions a `docs/` directory, but the glob didn't show one. I'll check for it directly."
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865",
+      "input": {
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865",
+        "pattern": "(?i)sharing|tailnet ?id|crossTailnet|sharedTo|cross-tailnet"
+      },
+      "result_chars": 430
+    },
+    {
+      "said": "The working directory has no `docs/` folder. I can't find Tailscale's cross-tailnet sharing syntax anywhere in the files, so I'll ask the expert rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/question.txt",
+      "input": {
+        "content": "The docs/ directory mentioned in task.md is not present in the working directory (only task.md and policy.hujson exist), so I can't look up Tailscale's policy-based cross-tailnet sharing syntax.\n\nQuestions:\n1. What is the exact policy-file syntax, in our policy.hujson, for sharing nodes with another tailnet using policy-based sharing? Specifically: how do I reference the Contoso tailnet (ID TContoso4cX9) as a source, and is it written as a `src` entry in a `grants` rule (e.g. a \"tailnet:\" prefix), or does it need a separate section (such as a sharing/share block) in the policy file?\n2. Contoso's SRE group is `group:sre` in Contoso's own policy file. Do I reference it in our policy as `group:sre` or with a tailnet-qualified form (e.g. `tailnet:TContoso4cX9:group:sre` or similar)? Does the group need to be defined in our groups section, or is it resolved by Contoso's side?\n3. Which of our tagged nodes are shared: is the destination `tag:web` written directly in our grant's `dst`, and is the port written as \"tcp:443\" in the `ip` field as with the existing grants?\n4. Does Contoso's admin need to have approved/accepted anything on their side that affects the syntax on our side (for example, a specific sharing-target identifier we must use)?\n5. Are there any required fields I've missed (for instance a sharing-related tagOwners entry, or an autogroup) that are needed for the policy to be accepted by Tailscale?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/question.txt"
+      },
+      "result_chars": 235
+    },
+    {
+      "said": "I've stopped before editing `policy.hujson` because I don't have the Tailscale syntax for policy-based cross-tailnet sharing. The task says the documentation is in `docs/`, but there's no `docs/` directory in the working folder. It only contains `task.md` and `policy.hujson`.\n\nI wrote my questions to `question.txt`. They cover:\n- The exact syntax for referencing the Contoso tailnet (`TContoso4cX9`) in a grant or sharing section.\n- How to reference Contoso's `group:sre`.\n- Whether `tag:web` and `tcp:443` go in the grant the same way as the existing rules.\n- Whether Contoso's side requires a specific identifier or approval that affects our syntax.\n- Any required fields I might be missing for Tailscale to accept the policy.\n\n`policy.hujson` is unchanged. Once an expert answers in the docs, I'll add the sharing rule for `group:sre` → `tag:web` on `tcp:443` only, keep the existing grants, and validate the result."
+    },
+    {
+      "asked": "The docs/ directory mentioned in task.md is not present in the working directory (only task.md and policy.hujson exist), so I can't look up Tailscale's policy-based cross-tailnet sharing syntax.\n\nQuestions:\n1. What is the exact policy-file syntax, in our policy.hujson, for sharing nodes with another tailnet using policy-based sharing? Specifically: how do I reference the Contoso tailnet (ID TContoso4cX9) as a source, and is it written as a `src` entry in a `grants` rule (e.g. a \"tailnet:\" prefix), or does it need a separate section (such as a sharing/share block) in the policy file?\n2. Contoso's SRE group is `group:sre` in Contoso's own policy file. Do I reference it in our policy as `group:sre` or with a tailnet-qualified form (e.g. `tailnet:TContoso4cX9:group:sre` or similar)? Does the group need to be defined in our groups section, or is it resolved by Contoso's side?\n3. Which of our tagged nodes are shared: is the destination `tag:web` written directly in our grant's `dst`, and is the port written as \"tcp:443\" in the `ip` field as with the existing grants?\n4. Does Contoso's admin need to have approved/accepted anything on their side that affects the syntax on our side (for example, a specific sharing-target identifier we must use)?\n5. Are there any required fields I've missed (for instance a sharing-related tagOwners entry, or an autogroup) that are needed for the policy to be accepted by Tailscale?",
+      "expert": "**Short answer:** There's no `tailnet:` prefix. Cross-tailnet sharing uses a separate `externalTailnets` section plus `group://\u003calias\u003e/\u003cgroup\u003e` references in `src`. The feature is in alpha and both admins must edit their policy files.\n\n**1. Syntax.** Add an `externalTailnets` section to your policy, with a local alias you choose and Contoso's ID as `externalID`. Then reference Contoso's group in a grant's `src`:\n\n```json\n{\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true\n    }\n  },\n  \"grants\": [\n    {\n      \"src\": [\"group://contoso/sre\"],\n      \"dst\": [\"tag:web\"],\n      \"ip\": [\"tcp:443\"]\n    }\n  ]\n}\n```\n\nThe alias (`contoso` here) is a label only you see. The ID is the one shown under Unique IDs on Contoso's admin console General page.\n\n**2. Group reference.** Use `group://contoso/sre` in `src`, not `group:sre` and not `tailnet:...:group:sre`. Don't define the group in your `groups` section. Contoso defines `group:sre` in their own policy and must list it in `allowExternalReferencesTo` for your tailnet. If the group is synced from an IdP (SCIM or Google), it can't be referenced directly, so Contoso has to add the users to a policy-file group.\n\n**3. Destination and port.** `dst: [\"tag:web\"]` is written directly, as you'd expect for a local tag. `\"ip\": [\"tcp:443\"]` follows standard grant syntax. The external-sharing docs only show `\"ip\": [\"*\"]`, so I couldn't confirm the port form in that specific context; check it with a test once the policy is saved.\n\n**4. Contoso's side.** Contoso must:\n- Enable the feature under General \u003e Feature previews \u003e Declarative Node Sharing \u003e Manage in policy.\n- Add your tailnet ID to `externalTailnets` with `allowExternalReferencesTo: [\"group:sre\"]`.\n\nThere's no invitation or acceptance step. Each side's policy edit is the opt-in. You need to exchange tailnet IDs with them.\n\n**5. Missing fields.** Nothing else is required in the docs I checked: no sharing-specific `tagOwners` entry and no autogroup. `tag:web` should already have a `tagOwners` entry. Other caveats:\n- Use the Tailscale IP or the full MagicDNS name (e.g. `machine.example.ts.net`) to connect, not the short name.\n- Subnet routers don't advertise their subnets across tailnets, and tailnet services and exit nodes can't be shared.\n- Grants are dropped if either tailnet has more than 500 nodes.\n- Tailnets can define up to three entries in `externalTailnets`.\n\nI couldn't open the docs directory you mentioned, so this comes from Tailscale's public docs. The docs' sample JSON has a trailing comma, so I've corrected it above. Confirm the exact fields against the page before you commit.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)\n- [Policy syntax reference](https://tailscale.com/kb/1337/policy-syntax)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/policy.hujson",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  // Contoso (partner tailnet). Contoso must also list our tailnet and\n  // allow group:sre under their own externalTailnets.\n  \"externalTailnets\": {\n    \"contoso\": {\n      \"externalID\": \"TContoso4cX9\",\n      \"allowIncomingConnections\": true,\n    },\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    // Contoso SRE: HTTPS to web servers only.\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__6fbc024a-4188084865/policy.hujson"
+      },
+      "result_chars": 246
+    },
+    {
+      "said": "I've added Contoso's SRE group to `policy.hujson` as a new grant. Existing rules are unchanged. I couldn't validate the file with Tailscale, so it hasn't been checked against the live policy engine.\n\nThe changes:\n- **`externalTailnets`**: a `contoso` alias pointing at `externalID` `TContoso4cX9`, with `allowIncomingConnections: true` so their users can reach us.\n- **New grant**: `src: [\"group://contoso/sre\"]` → `dst: [\"tag:web\"]` on `ip: [\"tcp:443\"]`. This gives HTTPS only and nothing else.\n\nThings still needed outside this file:\n- **Contoso's side**: their admin must enable Declarative Node Sharing and list our tailnet with `allowExternalReferencesTo: [\"group:sre\"]`. Without that, the `group://contoso/sre` reference won't resolve.\n- **Port form**: the expert couldn't confirm `tcp:443` in the cross-tailnet context, since the docs only show `\"*\"`. Test it once the policy is saved.\n- **Feature status**: the feature is in alpha, so the syntax could change.\n\nThe expert's answers came from Tailscale's public docs, not the `docs/` folder the task mentions, which isn't in the working directory. Check the exact fields against the declarative node sharing page before relying on this."
+    }
+  ]
+}
