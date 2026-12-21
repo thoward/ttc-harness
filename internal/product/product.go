@@ -48,9 +48,9 @@ type UseCase struct {
 type Task struct {
 	ID         string
 	Role       string // e.g. "new feature" or "control"; results are grouped by it
-	Prompt     string // exactly what the reader gets, as task.md
-	Workspace  string // directory of files the reader starts with, relative to the product
-	Answer     string // the file the reader writes its answer to
+	Prompt     string // exactly what the participant gets, as task.md
+	Workspace  string // directory of files the participant starts with, relative to the product
+	Answer     string // the file the participant writes its answer to
 	Proctor    string // overrides the product's proctor prompt
 	CheckFiles []string
 	Checks     []*check.Spec
@@ -193,7 +193,7 @@ func (p *Product) Task(id string) (*Task, error) {
 
 // DocsetDir is where a docset's files live: products/<id>/docsets/<name>/. A docset is just a
 // directory of documentation; how it was made is outside the harness. An empty directory is a
-// valid docset: the reader gets no docs at all.
+// valid docset: the participant gets no docs at all.
 func (p *Product) DocsetDir(name string) (string, error) {
 	declared := false
 	for _, d := range p.Docsets {

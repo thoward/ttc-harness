@@ -1,4 +1,4 @@
-// Package agent runs the two models in a study, the reader and the proctor, behind one interface,
+// Package agent runs the two models in a study, the participant and the proctor, behind one interface,
 // so the harness doesn't depend on how a model is run. The first backend drives the Claude Code
 // CLI (`claude -p`); another (for example, the Messages API directly) only has to implement Backend.
 package agent

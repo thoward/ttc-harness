@@ -1,5 +1,5 @@
 // Command ttc runs Time to Competency (TTC) / Independent Learning Factor (ILF) studies: does a
-// reader, given only a docset, reach a verified outcome, with how much effort and how much help?
+// participant, given only a docset, reach a verified outcome, with how much effort and how much help?
 package main
 
 import (
@@ -18,20 +18,20 @@ import (
 // Pinned, so a rerun uses the same model. Each result also records the model the backend
 // reports actually answering.
 const (
-	DefaultReaderModel  = "claude-haiku-5-5"
+	DefaultParticipantModel  = "claude-haiku-5-5"
 	DefaultProctorModel = "claude-haiku-5-5"
 )
 
 var version = "dev"
 
-const usage = `ttc: measure whether documentation gets a reader to a verified outcome.
+const usage = `ttc: measure whether documentation gets a participant to a verified outcome.
 
 Usage:
   ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
   ttc test-checks --product <id> [--task <ids>]      grade every fixture: each must pass or fail as declared
   ttc check       --product <id> --task <id> <file>  grade one answer file
   ttc run         --product <id> --task <ids|all> --docset <names> [--reps 1] [--parallel 3]
-                  [--out results/<product>] [--reader-model M] [--proctor-model M]
+                  [--out results/<product>] [--participant-model M] [--proctor-model M]
   ttc summarize   <results-dir> [--runs <task>]      Markdown tables of the results
   ttc version
 
@@ -213,7 +213,7 @@ func run(args []string) error {
 	reps := c.fs.Int("reps", 1, "runs per task and docset")
 	parallel := c.fs.Int("parallel", 3, "runs at a time")
 	out := c.fs.String("out", "", "results directory (default results/<product>)")
-	readerModel := c.fs.String("reader-model", DefaultReaderModel, "the reader's model")
+	participantModel := c.fs.String("participant-model", DefaultParticipantModel, "the participant's model")
 	proctorModel := c.fs.String("proctor-model", DefaultProctorModel, "the proctor's model")
 	c.fs.Parse(args)
 	if *taskSpec == "" || *docsets == "" {
@@ -230,7 +230,7 @@ func run(args []string) error {
 	if *out == "" {
 		*out = "results/" + p.ID
 	}
-	cfg := study.Config{Backend: agent.ClaudeCLI{}, ReaderModel: *readerModel, ProctorModel: *proctorModel,
+	cfg := study.Config{Backend: agent.ClaudeCLI{}, ParticipantModel: *participantModel, ProctorModel: *proctorModel,
 		OutDir: *out, Log: os.Stdout}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

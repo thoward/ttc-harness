@@ -9,7 +9,7 @@ package product
 //	## Customer: <name> {#id}
 //	### Use case: <name> {#id}       - **Outcome:** <the outcome>
 //	#### Task: <id>                  - **Answer:**  - **Check:** (one or more)  [- **Role:**  - **Workspace:**]
-//	                                 one ```prompt block: exactly what the reader gets as task.md
+//	                                 one ```prompt block: exactly what the participant gets as task.md
 //	##### Fixtures                   - pass|fail `<path>`: <why>
 //	##### Proctor                    one ```prompt block overriding the product's, for this task
 //

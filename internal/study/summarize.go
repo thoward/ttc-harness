@@ -35,11 +35,12 @@ func LoadResults(dir string) ([]Result, error) {
 	return out, nil
 }
 
-const header = "| %s | Competent | Wrong | No answer | ILF (total) | TTC (k tokens, mean) | Tool calls (mean) | Docs read (k chars, mean) |\n" +
-	"|---|---:|---:|---:|---:|---:|---:|---:|\n"
+const header = "| %s | Competent | Wrong | No answer | ILF (total) | TTC (s, mean) | Steps (mean) | Tokens (k, mean) | Docs read (k chars, mean) |\n" +
+	"|---|---:|---:|---:|---:|---:|---:|---:|---:|\n"
 
 func row(w io.Writer, label string, runs []Result) {
-	var comp, wrong, none, ilf, tok, calls, docs int
+	var comp, wrong, none, ilf, tok, steps, docs int
+	var secs float64
 	for _, r := range runs {
 		switch r.Outcome {
 		case "competent":
@@ -50,17 +51,18 @@ func row(w io.Writer, label string, runs []Result) {
 			none++
 		}
 		ilf += r.ILF
-		tok += r.TTCTokens
-		calls += r.Effort.ToolCalls
+		secs += r.TTCSeconds
+		tok += r.Effort.Tokens
+		steps += r.Effort.Steps
 		docs += r.Effort.DocsCharsRead
 	}
 	n := float64(len(runs))
-	fmt.Fprintf(w, "| %s | %d/%d | %d | %d | %d | %.0f | %.1f | %.1f |\n", label, comp, len(runs), wrong, none, ilf,
-		float64(tok)/n/1000, float64(calls)/n, float64(docs)/n/1000)
+	fmt.Fprintf(w, "| %s | %d/%d | %d | %d | %d | %.0f | %.1f | %.0f | %.1f |\n", label, comp, len(runs), wrong, none, ilf,
+		secs/n, float64(steps)/n, float64(tok)/n/1000, float64(docs)/n/1000)
 }
 
 // Summarize prints Markdown tables: one row per task and docset, then per role (task roles come
-// from product.yaml, e.g. "new feature" and "control"), and optionally every run of one task.
+// from product.md, e.g. "new feature" and "control"), and optionally every run of one task.
 func Summarize(w io.Writer, results []Result, runsOf string) {
 	type key struct{ a, b string }
 	cells := map[key][]Result{}
@@ -92,7 +94,7 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 	}
 
 	if runsOf != "" {
-		fmt.Fprint(w, "\n| Docset | Outcome | ILF | TTC (k tokens) | Tool calls | Docs read (chars) | Run |\n|---|---|---:|---:|---:|---:|---|\n")
+		fmt.Fprint(w, "\n| Docset | Outcome | ILF | TTC (s) | Steps | Tokens (k) | Docs read (chars) | Run |\n|---|---|---:|---:|---:|---:|---:|---|\n")
 		var runs []Result
 		for _, r := range results {
 			if r.Task == runsOf {
@@ -101,8 +103,8 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 		}
 		sort.Slice(runs, func(i, j int) bool { return runs[i].Docset+runs[i].RunID < runs[j].Docset+runs[j].RunID })
 		for _, r := range runs {
-			fmt.Fprintf(w, "| %s | %s | %d | %.0f | %d | %s | %s |\n", r.Docset, r.Outcome, r.ILF,
-				float64(r.TTCTokens)/1000, r.Effort.ToolCalls, commas(r.Effort.DocsCharsRead), r.RunID)
+			fmt.Fprintf(w, "| %s | %s | %d | %.0f | %d | %.0f | %s | %s |\n", r.Docset, r.Outcome, r.ILF,
+				r.TTCSeconds, r.Effort.Steps, float64(r.Effort.Tokens)/1000, commas(r.Effort.DocsCharsRead), r.RunID)
 		}
 	}
 }

@@ -1,4 +1,4 @@
-// Package check grades a reader's answer against a check file (see SPEC.md, "Check files").
+// Package check grades a participant's answer against a check file (see SPEC.md, "Check files").
 //
 // A check runs these stages in order, stopping at the first failure:
 //
@@ -6,7 +6,7 @@
 //  2. let:    named expressions, evaluated in order, that later expressions can use.
 //  3. rules:  expressions that must be true. Each has the message to report if it isn't.
 //  4. append: lists added to the answer's top-level arrays before it's sent anywhere (hidden tests,
-//     for example), so the reader never sees them.
+//     for example), so the participant never sees them.
 //  5. http:   send the answer to a live validator, and judge its response with an expression.
 //
 // Or, for anything the built-ins can't express, exec runs a command (from the check file's

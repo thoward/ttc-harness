@@ -6,9 +6,12 @@
 
 ## 1. Introduction
 
-A TTC study measures whether documentation gets a reader to a verified outcome: whether the reader
-gets there (competency), how much effort that takes (Time to Competency, TTC), and how often it
-needs help (Independent Learning Factor, ILF). This document specifies how a study is written down,
+A TTC study measures whether documentation gets a participant to a verified outcome: whether the
+participant gets there (competency), how long that takes (Time to Competency, TTC) and with how much
+effort, and how often they need help (Independent Learning Factor, ILF). A participant may be a
+person or an agent. The measures are defined the same way for both, so that studies of people and
+of agents can be compared: an agent is far faster than a person, but its competency, its ILF and
+the shape of its effort mean the same things. This document specifies how a study is written down,
 so that a study can be read by people, checked by tools, and run by any conforming processor with
 the same meaning.
 
@@ -16,7 +19,7 @@ A study has three kinds of file:
 
 - a **product document** (`product.md`): Markdown that people read top to bottom. It declares the
   product, its customers, their use cases and outcomes, and the tasks that test those outcomes,
-  including the exact prompt each task gives the reader;
+  including the exact prompt each task gives the participant;
 - **check files** (YAML): how each task's answer is graded;
 - **fixtures** and **docsets**: plain files and directories that those two refer to.
 
@@ -49,13 +52,13 @@ directory.
 **Customer**: a kind of person the product serves.
 **Use case**: something a customer needs to do with the product.
 **Outcome**: the observable result of a use case done correctly.
-**Task**: a concrete exercise, given to a reader, whose answer shows whether the outcome happened.
-**Reader**: the agent (or person) doing the task.
-**Proctor**: the expert the reader may ask for help. Each question is one ILF.
+**Task**: a concrete exercise, given to a participant, whose answer shows whether the outcome happened.
+**Participant**: the person or agent doing the task.
+**Proctor**: the expert the participant may ask for help. Each question is one ILF.
 **Check**: an automated test of a task's answer.
 **Fixture**: a file with a known correct verdict, used to test a check.
-**Docset**: a directory of documentation, the only documentation a reader is given in a run.
-**Run**: one reader doing one task with one docset.
+**Docset**: a directory of documentation, the only documentation a participant is given in a run.
+**Run**: one participant doing one task with one docset.
 
 ## 4. Layout
 
@@ -138,9 +141,9 @@ with a name not listed for its section, MUST be rejected. This reserves the form
 |---|---|---|---|
 | Product | `Format` | REQUIRED | `ttc-study/1` |
 | Use case | `Outcome` | REQUIRED | prose: the outcome |
-| Task | `Answer` | REQUIRED | a file name: where the reader writes its answer, relative to its working directory |
+| Task | `Answer` | REQUIRED | a file name: where the participant writes its answer, relative to its working directory |
 | Task | `Check` | REQUIRED, repeatable | one or more paths to check files, each a Markdown link (`[text](path)`) or a code span |
-| Task | `Workspace` | OPTIONAL | a path (link or code span) to a directory of files the reader starts with |
+| Task | `Workspace` | OPTIONAL | a path (link or code span) to a directory of files the participant starts with |
 | Task | `Role` | OPTIONAL | a short label, such as `new feature` or `control`, by which results are grouped |
 
 A task's checks run in the order they're listed (6.4).
@@ -155,14 +158,14 @@ with a longer fence.
 | Where | Requirement | Meaning |
 |---|---|---|
 | directly in `Proctor` (level 2) | exactly one | the proctor's system prompt for every task |
-| directly in a `Task` | exactly one | the task as the reader receives it, as `task.md` |
+| directly in a `Task` | exactly one | the task as the participant receives it, as `task.md` |
 | directly in a task's `Proctor` (level 5) | exactly one | the proctor's system prompt for this task, replacing the product's |
 
 "Directly in" means before any subheading of that section. A prompt block anywhere else MUST be
 rejected. Code blocks with any other info string, or none, are prose.
 
 A task's prompt SHOULD NOT reveal anything about the study: not the task's identifier, its role,
-the docset, or that a study is taking place. The reader must meet exactly what a real user would.
+the docset, or that a study is taking place. The participant must meet exactly what a real user would.
 
 ### 5.5 Fixture lists
 
@@ -180,9 +183,9 @@ Every list item directly in a `Fixtures` section MUST have this form:
 
 Any other heading, paragraph, list item, table, block quote, link or code block is prose. Prose
 has no effect on a run, and processors MUST NOT interpret it. Prose is where a study makes its
-argument: why each task exists, what its answer key is and what a reader needs to know to reach it.
+argument: why each task exists, what its answer key is and what a participant needs to know to reach it.
 
-The product document is never shown to the reader or the proctor, so it MAY contain answer keys.
+The product document is never shown to the participant or the proctor, so it MAY contain answer keys.
 
 ## 6. Check files
 
@@ -248,7 +251,7 @@ at the first failure:
    fails, with that rule's `fail` message.
 4. **Append.** For each `append` key, add the list's items to the end of the answer's top-level
    list of that name, creating it if absent. If the answer isn't an object, it fails. Appended data
-   is how a check adds tests the reader never sees.
+   is how a check adds tests the participant never sees.
 5. **HTTP.** If `http` is given, send it (6.6).
 
 If every step succeeds, the answer passes, with `pass_message`.
@@ -304,8 +307,8 @@ one declared. A task with no fixtures SHOULD be reported, since nothing shows it
 
 A docset is the directory `docsets/<name>/`. Its files, at any depth, are the documentation; files
 and directories whose names begin with `.` are not part of the docset, and MAY hold notes about it
-(such as where and when it was fetched). An empty docset is valid: it gives the reader no
-documentation, which measures what the reader already knows.
+(such as where and when it was fetched). An empty docset is valid: it gives the participant no
+documentation, which measures what the participant already knows.
 
 How a docset is made is outside this format. Its `Docset:` section says how (5.2).
 
@@ -314,7 +317,11 @@ How a docset is made is outside this format. Its `Docset:` section says how (5.2
 This section specifies what a conforming runner does with a study. It exists so that results from
 different runners mean the same thing.
 
-### 9.1 The reader's working directory
+Sections 9.1 and 9.2 describe a runner for agent participants. A study of people follows the same
+protocol by other means: the participant gets the same `task.md`, workspace and docset, asks the
+proctor when stuck, and is measured as 9.3 describes.
+
+### 9.1 The participant's working directory
 
 For each run, a runner MUST create a new working directory, outside the product directory and any
 directory containing it, holding exactly:
@@ -323,34 +330,50 @@ directory containing it, holding exactly:
 - the contents of the task's `Workspace` directory, if it has one, at the top level;
 - `docs/`: a copy of the docset, without its dotfiles (8).
 
-The reader MUST be able to read, search and write files in its working directory, and MUST NOT be
+The participant MUST be able to read, search and write files in its working directory, and MUST NOT be
 able to read anything outside it, run commands, or reach the network. The runner's own instructions
-to the reader (its system prompt) are part of the runner; they MUST NOT conflict with this
+to the participant (its system prompt) are part of the runner; they MUST NOT conflict with this
 protocol, and every result MUST record their SHA-256 (9.4).
 
 ### 9.2 Help
 
-When the reader can't find something in the docs, it writes its question to `question.txt` and
-stops. The runner removes the file, asks the proctor, and resumes the reader with the answer. Each
+When the participant can't find something in the docs, it writes its question to `question.txt` and
+stops. The runner removes the file, asks the proctor, and resumes the participant with the answer. Each
 question is one ILF, whether or not it's answered. A runner MAY limit the number of questions it
 answers in a run; it MUST record the limit, and MUST count questions past it.
 
 The proctor receives the proctor prompt (5.4) as its system prompt and the question as its message.
 It MAY use its own knowledge and the web. It MUST NOT have access to the product directory or the
-reader's working directory, so it can't see answer keys, checks or fixtures.
+participant's working directory, so it can't see answer keys, checks or fixtures.
 
 ### 9.3 Outcome and measures
 
-The run ends when the reader stops without a pending question. Its **outcome** is:
+The run ends when the participant stops without a pending question. Its **outcome** is:
 
 - `competent`: the answer file exists and the task's checks pass;
 - `wrong`: the answer file exists and a check fails;
 - `no-answer`: there is no answer file.
 
-**TTC** is the reader's effort, in tokens: every input token its model processed (cached or not)
-plus every output token, across the whole run. The proctor's tokens are not part of TTC; they're
-the cost of the help, which ILF counts. Wall-clock time depends on the machine, the network and
-load, and MUST NOT be reported as TTC.
+**TTC** is wall-clock time from the participant receiving the task to the end of the run, including
+time spent waiting for help, as in a study of people. Participants work at different speeds, and so
+do machines: TTC is compared between docsets with the participant held fixed, and a runner MUST
+record anything it controls that affects it (such as how many runs execute at once). The time spent
+waiting for the proctor's answers MUST also be recorded separately (`help_seconds`).
+
+**ILF** is the number of questions the participant asked (9.2).
+
+**Effort** is the participant's work, counted rather than timed, so it doesn't depend on speed:
+
+- **Steps**: the participant's actions, such as reading a page, searching, or writing a file. For
+  an agent, its tool calls. REQUIRED.
+- **Tokens**: for an agent, every input token its model processed (cached or not) plus every
+  output token, across the run. REQUIRED for agents whose backend reports them.
+- **Docs read**: how much documentation the participant took in (9.4). RECOMMENDED.
+
+The proctor's own steps and tokens are not part of the participant's effort. ILF measures the help;
+counting the proctor's work as well would count the help twice. (TTC does include the time the
+participant spends waiting for an answer, as it always has with people; `help_seconds` lets a
+reader of the results take it out.)
 
 ### 9.4 Results
 
@@ -363,17 +386,19 @@ A runner MUST write one JSON object per run, with at least these members:
 | `outcome` | `competent`, `wrong` or `no-answer` |
 | `competent` | boolean |
 | `check_message` | the verdict's message |
-| `ttc_tokens` | TTC (9.3) |
+| `ttc_seconds` | TTC (9.3) |
+| `help_seconds` | the part of TTC spent waiting for the proctor |
+| `concurrent_runs` | how many runs were executing at once |
 | `ilf` | the number of questions |
-| `effort` | an object: `tokens`, `input_tokens`, `output_tokens`, `tool_calls`, `turns`, `docs_chars_read` |
+| `effort` | an object: `steps`, `tokens`, `input_tokens`, `output_tokens`, `turns`, `docs_chars_read` |
 | `qa` | the questions and answers, in order |
 | `answer` | the answer file's content, or null |
-| `reader_model`, `proctor_model` | the models requested |
-| `reader_models_reported` | the models the backend reported using |
-| `inputs` | SHA-256 of the docset, the task (prompt, answer file name and workspace), the reader instructions, and the proctor prompt |
-| `transcript` | every tool call the reader made, and each question and answer |
+| `participant_model`, `proctor_model` | the models requested |
+| `participant_models_reported` | the models the backend reported using |
+| `inputs` | SHA-256 of the docset, the task (prompt, answer file name and workspace), the participant instructions, and the proctor prompt |
+| `transcript` | every tool call the participant made, and each question and answer |
 
-`docs_chars_read` counts the characters returned to the reader by reads and searches of `docs/`.
+`docs_chars_read` counts the characters returned to the participant by reads and searches of `docs/`.
 A runner MAY add members.
 
 ## 10. Conformance and versioning

@@ -1,4 +1,4 @@
-// Package study runs TTC/ILF studies: a reader works a task from one docset, asking a proctor
+// Package study runs TTC/ILF studies: a participant works a task from one docset, asking a proctor
 // when it's stuck; a check grades its answer; the result records whether it got there
 // (competency), how much effort that took (TTC) and how often it needed help (ILF).
 package study
@@ -23,8 +23,8 @@ import (
 	"github.com/thoward/ttc-harness/internal/product"
 )
 
-//go:embed prompts/reader.md
-var ReaderPrompt string
+//go:embed prompts/participant.md
+var ParticipantPrompt string
 
 //go:embed prompts/proctor.md
 var FallbackProctorPrompt string
@@ -35,21 +35,23 @@ const (
 )
 
 type Config struct {
-	Backend      agent.Backend
-	ReaderModel  string
-	ProctorModel string
-	OutDir       string
-	Log          io.Writer
+	Backend          agent.Backend
+	ParticipantModel string
+	ProctorModel     string
+	OutDir           string
+	Log              io.Writer
+	Concurrency      int // runs executing at once; recorded, since it can affect TTC
 }
 
-// Effort is the reader's work to reach (or fail to reach) an answer, measured from its own
-// transcript rather than a clock, so it doesn't depend on the machine, the network or load.
-// TTC is reported as Tokens: everything the reader's model processed and produced.
+// Effort is the participant's work to reach (or fail to reach) an answer, counted from its own
+// transcript. Unlike TTC it doesn't depend on how fast the participant (or the machine it runs
+// on) is. Steps are its actions, here tool calls: the measure a human study can count too.
+// Tokens are an agent's: everything its model processed (cached or not) and produced.
 type Effort struct {
+	Steps         int `json:"steps"`
 	Tokens        int `json:"tokens"`
 	InputTokens   int `json:"input_tokens"`
 	OutputTokens  int `json:"output_tokens"`
-	ToolCalls     int `json:"tool_calls"`
 	Turns         int `json:"turns"`
 	DocsCharsRead int `json:"docs_chars_read"`
 }
@@ -70,39 +72,41 @@ type Result struct {
 	Docset   string `json:"docset"`
 
 	// Outcome is "competent" (the check passed), "wrong" (an answer that failed the check) or
-	// "no-answer" (the reader stopped without writing one).
+	// "no-answer" (the participant stopped without writing one).
 	Outcome      string `json:"outcome"`
 	Competent    bool   `json:"competent"`
 	CheckMessage string `json:"check_message"`
-	TTCTokens    int    `json:"ttc_tokens"`
-	ILF          int    `json:"ilf"`
+	// TTC is wall-clock time from the participant getting the task to ending the run, including
+	// time spent waiting for help, as in a human study. HelpSeconds is that waiting time.
+	TTCSeconds  float64 `json:"ttc_seconds"`
+	HelpSeconds float64 `json:"help_seconds"`
+	ILF         int     `json:"ilf"`
 	// The most questions the runner answers in a run; questions past it still count toward ILF.
 	MaxHelpRounds int    `json:"max_help_rounds"`
 	Effort        Effort `json:"effort"`
 
-	Answer             *string `json:"answer"`
-	QA                 []QA    `json:"qa"`
-	FinalReaderMessage string  `json:"final_reader_message"`
+	Answer                  *string `json:"answer"`
+	QA                      []QA    `json:"qa"`
+	FinalParticipantMessage string  `json:"final_participant_message"`
 
-	Backend              string   `json:"backend"`
-	ReaderModel          string   `json:"reader_model"`
-	ReaderModelsReported []string `json:"reader_models_reported"`
-	ProctorModel         string   `json:"proctor_model"`
-	ProctorTokens        int      `json:"proctor_tokens"`
-	CostUSD              struct {
-		Reader  float64 `json:"reader"`
-		Proctor float64 `json:"proctor"`
+	Backend                   string   `json:"backend"`
+	ParticipantModel          string   `json:"participant_model"`
+	ParticipantModelsReported []string `json:"participant_models_reported"`
+	ProctorModel              string   `json:"proctor_model"`
+	ProctorTokens             int      `json:"proctor_tokens"`
+	CostUSD                   struct {
+		Participant float64 `json:"participant"`
+		Proctor     float64 `json:"proctor"`
 	} `json:"cost_usd"`
-	// For reference only: wall-clock time varies with the machine and network, so it isn't TTC.
-	WallSeconds float64 `json:"wall_seconds"`
-	StartedAt   string  `json:"started_at"`
-	// SHA-256 of exactly what the reader and proctor were given, so a rerun can show it used the
+	StartedAt      string `json:"started_at"`
+	ConcurrentRuns int    `json:"concurrent_runs"`
+	// SHA-256 of exactly what the participant and proctor were given, so a rerun can show it used the
 	// same docs, task and prompts.
 	Inputs struct {
-		Docset        string `json:"docset_sha256"`
-		Task          string `json:"task_sha256"`
-		ReaderPrompt  string `json:"reader_prompt_sha256"`
-		ProctorPrompt string `json:"proctor_prompt_sha256"`
+		Docset            string `json:"docset_sha256"`
+		Task              string `json:"task_sha256"`
+		ParticipantPrompt string `json:"participant_prompt_sha256"`
+		ProctorPrompt     string `json:"proctor_prompt_sha256"`
 	} `json:"inputs"`
 
 	Transcript []agent.Step `json:"transcript"`
@@ -130,7 +134,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		logf = func(f string, a ...any) { fmt.Fprintf(cfg.Log, "[%s] "+f+"\n", append([]any{runID}, a...)...) }
 	}
 
-	// The sandbox is outside the repo, so the reader can't reach the answer keys or fixtures.
+	// The sandbox is outside the repo, so the participant can't reach the answer keys or fixtures.
 	sandbox, err := os.MkdirTemp("", "ttc-"+runID+"-")
 	if err != nil {
 		return nil, err
@@ -151,18 +155,19 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 
 	r := &Result{RunID: runID, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
 		Task: t.ID, Role: t.Role, Docset: docset, Backend: cfg.Backend.Name(),
-		ReaderModel: cfg.ReaderModel, ProctorModel: cfg.ProctorModel,
-		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds}
+		ParticipantModel: cfg.ParticipantModel, ProctorModel: cfg.ProctorModel,
+		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}, MaxHelpRounds: MaxHelpRounds,
+		ConcurrentRuns: max(cfg.Concurrency, 1)}
 	proctorPrompt := p.ProctorPrompt(t)
 	if strings.TrimSpace(proctorPrompt) == "" {
 		proctorPrompt = FallbackProctorPrompt
 	}
 	r.Inputs.Docset = treeHash(docsDir)
 	r.Inputs.Task = hashTask(p, t)
-	r.Inputs.ReaderPrompt = sha(ReaderPrompt)
+	r.Inputs.ParticipantPrompt = sha(ParticipantPrompt)
 	r.Inputs.ProctorPrompt = sha(proctorPrompt)
 
-	logf("starting reader (docset=%s, model=%s)", docset, cfg.ReaderModel)
+	logf("starting participant (docset=%s, model=%s)", docset, cfg.ParticipantModel)
 	start := time.Now()
 	var usage agent.Usage
 	models := map[string]bool{}
@@ -172,11 +177,11 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	questionPath := filepath.Join(sandbox, "question.txt")
 
 	for round := 0; ; round++ {
-		resp, err := cfg.Backend.Run(ctx, agent.Request{Model: cfg.ReaderModel, SystemPrompt: ReaderPrompt,
+		resp, err := cfg.Backend.Run(ctx, agent.Request{Model: cfg.ParticipantModel, SystemPrompt: ParticipantPrompt,
 			Prompt: prompt, Dir: sandbox, Resume: session, Timeout: CallTimeout,
 			Capabilities: []agent.Capability{agent.ReadFiles, agent.SearchFiles, agent.WriteFiles}})
 		if err != nil {
-			return nil, fmt.Errorf("reader: %w", err)
+			return nil, fmt.Errorf("participant: %w", err)
 		}
 		session = resp.SessionID
 		usage.Add(resp.Usage)
@@ -184,7 +189,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 			models[m] = true
 		}
 		r.Transcript = append(r.Transcript, resp.Steps...)
-		r.FinalReaderMessage = resp.Text
+		r.FinalParticipantMessage = resp.Text
 
 		if exists(answerPath) {
 			break
@@ -197,12 +202,14 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		question := strings.TrimSpace(string(q))
 		r.ILF++ // asking is the help-seeking act, answered or not
 		if round >= MaxHelpRounds {
-			r.QA = append(r.QA, QA{Question: question, Note: fmt.Sprintf("not answered: the reader used all %d help rounds", MaxHelpRounds)})
+			r.QA = append(r.QA, QA{Question: question, Note: fmt.Sprintf("not answered: the participant used all %d help rounds", MaxHelpRounds)})
 			r.Transcript = append(r.Transcript, agent.Step{Asked: question})
 			break
 		}
-		logf("reader asked: %.120s", question)
+		logf("participant asked: %.120s", question)
+		helpStart := time.Now()
 		answer, err := askProctor(ctx, cfg, proctorPrompt, question)
+		r.HelpSeconds += time.Since(helpStart).Seconds()
 		if err != nil {
 			return nil, fmt.Errorf("proctor: %w", err)
 		}
@@ -212,24 +219,24 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		r.Transcript = append(r.Transcript, agent.Step{Asked: question, Expert: answer.Text})
 		prompt = "The expert says: " + answer.Text + "\n\nContinue your task."
 	}
-	r.WallSeconds = round2(time.Since(start).Seconds())
+	r.TTCSeconds = round2(time.Since(start).Seconds())
+	r.HelpSeconds = round2(r.HelpSeconds)
 
 	for m := range models {
-		r.ReaderModelsReported = append(r.ReaderModelsReported, m)
+		r.ParticipantModelsReported = append(r.ParticipantModelsReported, m)
 	}
-	sort.Strings(r.ReaderModelsReported)
-	r.CostUSD.Reader = usage.CostUSD
+	sort.Strings(r.ParticipantModelsReported)
+	r.CostUSD.Participant = usage.CostUSD
 	r.Effort = Effort{Tokens: usage.Tokens(), InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens,
 		Turns: usage.Turns}
 	for _, st := range r.Transcript {
 		if st.Tool != "" {
-			r.Effort.ToolCalls++
+			r.Effort.Steps++
 			if readsDocs(st, sandbox) {
 				r.Effort.DocsCharsRead += st.ResultChars
 			}
 		}
 	}
-	r.TTCTokens = r.Effort.Tokens
 
 	if raw, err := os.ReadFile(answerPath); err == nil {
 		s := string(raw)
@@ -241,7 +248,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		r.Competent, r.CheckMessage = res.Passed, res.Message
 		r.Outcome = map[bool]string{true: "competent", false: "wrong"}[res.Passed]
 	} else {
-		r.Outcome, r.CheckMessage = "no-answer", "the reader never wrote "+t.Answer
+		r.Outcome, r.CheckMessage = "no-answer", "the participant never wrote "+t.Answer
 	}
 
 	if cfg.OutDir != "" {
@@ -254,7 +261,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 	}
 	logf("%s: %s", strings.ToUpper(r.Outcome), r.CheckMessage)
-	logf("TTC=%d tokens  ILF=%d  tool_calls=%d  docs_chars_read=%d", r.TTCTokens, r.ILF, r.Effort.ToolCalls, r.Effort.DocsCharsRead)
+	logf("TTC=%.0fs  ILF=%d  steps=%d  tokens=%d  docs_chars_read=%d", r.TTCSeconds, r.ILF, r.Effort.Steps, r.Effort.Tokens, r.Effort.DocsCharsRead)
 	return r, nil
 }
 
@@ -269,7 +276,7 @@ func askProctor(ctx context.Context, cfg Config, system, question string) (*agen
 		Dir: dir, Capabilities: []agent.Capability{agent.Web}, Timeout: CallTimeout})
 }
 
-// readsDocs: did this tool call pull documentation into the reader's context? Reads count under
+// readsDocs: did this tool call pull documentation into the participant's context? Reads count under
 // docs/; searches count when they cover docs/ (searching the whole working directory does).
 func readsDocs(st agent.Step, sandbox string) bool {
 	if st.Kind != agent.ReadFiles && st.Kind != agent.SearchFiles {

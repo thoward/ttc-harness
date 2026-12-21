@@ -5,7 +5,7 @@
 This document is the study, written to the TTC Study Format ([SPEC.md](../../SPEC.md)). It follows the chain from
 ["Functional Documentation Testing"](https://thoward37.me/blog/articles/functional-documentation-testing/) (2018):
 a product has **customers**; each has **use cases**; each use case produces an **outcome**; and each outcome has
-**tasks** whose **checks** prove whether it happened. Each task gives the exact prompt the reader receives, links to the
+**tasks** whose **checks** prove whether it happened. Each task gives the exact prompt the participant receives, links to the
 check that grades its answer (a YAML file in the task's own directory), and lists the fixtures that prove that check
 works. The prose is for people; `ttc` reads the headings, fields and prompt blocks. Run
 `ttc show --product tailscale-policy` to see what it parsed.
@@ -16,9 +16,9 @@ real validate API, the same check the admin console runs when you save a policy.
 
 Two kinds of task:
 
-- **New feature** tasks use policy-file syntax Tailscale shipped in October 2026, after the reader model's training
-  cutoff. The reader can only learn it from the docs, so these tasks measure the docs.
-- **Control** tasks use older syntax the reader may already know, and that the ablation doesn't touch. If a
+- **New feature** tasks use policy-file syntax Tailscale shipped in October 2026, after the participant model's training
+  cutoff. The participant can only learn it from the docs, so these tasks measure the docs.
+- **Control** tasks use older syntax the participant may already know, and that the ablation doesn't touch. If a
   control moves between docsets, something other than the docs changed.
 
 ## Docsets
@@ -32,7 +32,7 @@ A docset is named for the date its docs were fetched, so a study's results say w
 
 Tailscale's published docs as of 16 December 2026: every page under https://tailscale.com/docs/, as the Markdown twin
 Tailscale publishes for agents. Made by `tools/mirror`; not committed, since it's Tailscale's content.
-`docsets/2026-12-16/.mirrored` records the fetch, and the reader never sees it.
+`docsets/2026-12-16/.mirrored` records the fetch, and the participant never sees it.
 
 ### Docset: 2026-12-16-ablated
 
@@ -43,7 +43,7 @@ only: never published, never presented as Tailscale's documentation.
 
 ### Docset: none
 
-No docs at all. Measures what the reader already knows.
+No docs at all. Measures what the participant already knows.
 
 ## Proctor
 
@@ -80,9 +80,9 @@ what was intended: nothing widened by accident, nothing silently dropped.
 - **Answer:** `answer.json`
 - **Check:** [grants-from-acls/policy.yaml](grants-from-acls/policy.yaml)
 
-Grants and `ip` port selectors predate the reader's training, and the ablation doesn't touch them.
+Grants and `ip` port selectors predate the participant's training, and the ablation doesn't touch them.
 
-The answer key is [`grants-from-acls/fixtures/solution.hujson`](grants-from-acls/fixtures/solution.hujson). What a reader needs:
+The answer key is [`grants-from-acls/fixtures/solution.hujson`](grants-from-acls/fixtures/solution.hujson). What a participant needs:
 
 1. Grants: `src`, `dst`, `ip`; every property is an array; accept is implied. `docs/reference/syntax/grants#syntax`
 2. `ip` selectors: a bare port means TCP, UDP and ICMP; `tcp:443` is TCP only.
@@ -120,9 +120,9 @@ updated policy file to `answer.json`. (It's HuJSON, so comments and trailing com
 - **Answer:** `answer.json`
 - **Check:** [ssh-check-mode/policy.yaml](ssh-check-mode/policy.yaml)
 
-Tailscale SSH rules and `sshTests` predate the reader's training, and the ablation doesn't touch them.
+Tailscale SSH rules and `sshTests` predate the participant's training, and the ablation doesn't touch them.
 
-The answer key is [`ssh-check-mode/fixtures/solution.hujson`](ssh-check-mode/fixtures/solution.hujson). What a reader needs:
+The answer key is [`ssh-check-mode/fixtures/solution.hujson`](ssh-check-mode/fixtures/solution.hujson). What a participant needs:
 
 1. SSH rules: `action` (`accept` or `check`), `src`, `dst`, `users`. `docs/reference/syntax/policy-file#tailscale-ssh`,
    `docs/features/tailscale-ssh#check-mode`
@@ -167,7 +167,7 @@ notifications.
 
 Uses posture failure behavior (`onFailure`), added to Tailscale in October 2026.
 
-The answer key is [`posture-failure-alerts/fixtures/solution.hujson`](posture-failure-alerts/fixtures/solution.hujson). What a reader needs:
+The answer key is [`posture-failure-alerts/fixtures/solution.hujson`](posture-failure-alerts/fixtures/solution.hujson). What a participant needs:
 
 1. Failure behavior needs the object syntax for postures: `assertions` plus `onFailure`.
    `docs/reference/syntax/policy-file#recommended-syntax-for-postures`,
@@ -211,7 +211,7 @@ the agreement covers.
 Uses declarative node sharing, sharing side (`externalTailnets`, and an external group in a grant's `src`), added to
 Tailscale in October 2026.
 
-The answer key is [`node-sharing-share/fixtures/solution.hujson`](node-sharing-share/fixtures/solution.hujson). What a reader needs:
+The answer key is [`node-sharing-share/fixtures/solution.hujson`](node-sharing-share/fixtures/solution.hujson). What a participant needs:
 
 1. `externalTailnets`: an alias with `externalID`, and `allowIncomingConnections: true` on the sharing side.
    `docs/features/declarative-node-sharing#configure-the-sharing-tailnet`
@@ -249,7 +249,7 @@ updated policy file to `answer.json`. (It's HuJSON, so comments and trailing com
 Uses declarative node sharing, receiving side (`externalTailnets` with `allowExternalReferencesTo`), added to Tailscale
 in October 2026. This is the worked example in the blog post.
 
-The answer key is [`node-sharing-receive/fixtures/solution.hujson`](node-sharing-receive/fixtures/solution.hujson). What a reader needs:
+The answer key is [`node-sharing-receive/fixtures/solution.hujson`](node-sharing-receive/fixtures/solution.hujson). What a participant needs:
 
 1. Receiving side: `externalTailnets` with `externalID`, `allowIncomingConnections: false`, and
    `allowExternalReferencesTo` listing the local groups or tags the other tailnet may reference.

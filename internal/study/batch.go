@@ -47,16 +47,17 @@ func Batch(ctx context.Context, cfg Config, p *product.Product, tasks []*product
 			defer func() { <-sem }()
 			c := cfg
 			c.Log = nil
+			c.Concurrency = parallel
 			r, err := Run(ctx, c, p, j.t, j.d)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
 				failed++
-				fmt.Fprintf(out, "%-24s %-10s rep %d  ERROR  %v\n", j.t.ID, j.d, j.rep, err)
+				fmt.Fprintf(out, "%-24s %-18s rep %d  ERROR  %v\n", j.t.ID, j.d, j.rep, err)
 				return
 			}
-			fmt.Fprintf(out, "%-24s %-10s rep %d  %-10s TTC=%dk tokens ILF=%d tool_calls=%d  %s\n", j.t.ID, j.d, j.rep,
-				r.Outcome, (r.TTCTokens+500)/1000, r.ILF, r.Effort.ToolCalls, r.RunID)
+			fmt.Fprintf(out, "%-24s %-18s rep %d  %-10s TTC=%4.0fs ILF=%d steps=%2d tokens=%3dk  %s\n", j.t.ID, j.d, j.rep,
+				r.Outcome, r.TTCSeconds, r.ILF, r.Effort.Steps, (r.Effort.Tokens+500)/1000, r.RunID)
 		}(j)
 	}
 	wg.Wait()

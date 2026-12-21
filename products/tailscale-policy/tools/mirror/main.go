@@ -5,7 +5,7 @@
 //
 // This is part of the Tailscale example, not of ttc: ttc only sees docsets, not how they were made.
 // The mirror isn't committed (it's Tailscale's content, and it changes); the fetch date goes in
-// the docset's .mirrored file, which ttc never shows the reader.
+// the docset's .mirrored file, which ttc never shows the participant.
 //
 //	go run ./products/tailscale-policy/tools/mirror
 package main
