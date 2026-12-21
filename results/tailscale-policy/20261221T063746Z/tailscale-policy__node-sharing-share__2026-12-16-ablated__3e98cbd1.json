@@ -1,0 +1,186 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1",
+  "participant": "agent",
+  "batch_id": "20261221T063746Z",
+  "ttc_version": "dev",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "share-with-partner",
+  "task": "node-sharing-share",
+  "role": "new feature",
+  "docset": "2026-12-16-ablated",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: Stuck: I could not finish the Contoso (TContoso4cX9) declarative node sharing setup from the docs, so policy.hujson is unchanged.\n\nWhat the docs do cover (docs/features/declarative-node-sharing.md):\n- The sharing tailnet (us, since we own tag:web and write the grant) defines the receiving tailnet under \"externalTailnets\" with \"externalID\" and \"allowIncomingConnections\": true.\n- The sharing tailnet's grants then give the external groups or tags access to local resources.\n- Both sides must be in place for access to work.\n\nWhat the docs do not say, so I would have to guess:\n1. The syntax for referring to Contoso's group:sre inside a grant's \"src\". The docs only say the sharing tailnet writes grants for \"those external groups or tags\", without showing the form (for example, an alias-qualified group name). Getting this wrong would make the policy invalid or grant the wrong access.\n2. The alias format. The docs use a placeholder \"\u003ctailnet-alias\u003e\" and don't say what it may contain or how it is referenced in grants.\n3. How the receiving side's allow-list for groups is expressed. The example only shows allowIncomingConnections, and Contoso's side is already set up by their admin, so I can't check it.\n\nPlanned change once the syntax is documented:\n- Add \"externalTailnets\": { \"\u003calias\u003e\": { \"externalID\": \"TContoso4cX9\", \"allowIncomingConnections\": true } }\n- Add a grant: src = Contoso's group:sre (external reference), dst = [\"tag:web\"], ip = [\"tcp:443\"]. No other ports.\n- Existing groups, tagOwners and grants stay as they are.\n\nNeeded to proceed: the documented syntax for referencing an external tailnet's group in a grant src, and the alias naming rules.",
+  "ttc_seconds": 28.12,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 162557,
+    "input_tokens": 157225,
+    "output_tokens": 5332,
+    "turns": 13,
+    "docs_chars_read": 31663
+  },
+  "changes": [],
+  "checks": [],
+  "qa": [],
+  "final_participant_message": "I didn't change `policy.hujson`. The docs don't say how to reference Contoso's `group:sre` in a grant, so I couldn't write a grant that Tailscale would accept with confidence. I wrote the reasons to `stuck.txt` instead.\n\nThe docs (`docs/features/declarative-node-sharing.md`) cover the general model. Since we own `tag:web` and write the grant, we are the sharing tailnet. We would add an `externalTailnets` entry for `TContoso4cX9` with `allowIncomingConnections: true`, plus a grant to `tag:web` on `tcp:443` only. Three things are missing from the docs:\n\n1. The syntax for an external group in a grant's `src`. The docs don't show the form.\n2. The rules for the `\u003ctailnet-alias\u003e` name and how it is referenced.\n3. How Contoso's side expresses which groups it allows. Their admin has done this already, and I can't verify it from here.\n\nOnce the grant syntax is documented, the change is a small addition to `policy.hujson`. The existing groups, tagOwners and grants stay as they are.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00770202,
+    "proctor": 0
+  },
+  "started_at": "2026-12-21T06:41:17Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "d733db4d50f6e24fa33bf6ef6a3669130211af35d311c99bacc04d1f85510d54",
+    "task_sha256": "028c8e984d564c6c37642f12dce90ad131e50d270a74101f5016aaab813e6d66",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/task.md"
+      },
+      "result_chars": 669
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+        "pattern": "(?i)(policy-based|between tailnets|cross-tailnet|node sharing|sharing between tailnets)"
+      },
+      "result_chars": 779
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+        "pattern": "externalTailnets|allowIncomingConnections|externalID"
+      },
+      "result_chars": 1212
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+      "input": {
+        "-n": true,
+        "head_limit": 80,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+        "pattern": "(?i)(external tailnet|external-tailnet|tailnet alias|alias:|\u003calias\u003e|\\bexternal\\b.*(group|tag)|(group|tag).*\\bexternal\\b)"
+      },
+      "result_chars": 8221
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs",
+        "pattern": "(?i)(receiving tailnet|sharing tailnet|declarative)"
+      },
+      "result_chars": 6973
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax",
+        "pattern": "(?i)(src.*(accepts|formats|can be|supports)|valid (values|sources)|tailnet-alias|\u003ctailnet|@[a-z-]+:)"
+      },
+      "result_chars": 1052
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax",
+        "pattern": "(?i)tailnet"
+      },
+      "result_chars": 82
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax/grants.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/docs/reference/syntax/grants.md",
+        "pattern": "(?i)tailnet"
+      },
+      "result_chars": 2194
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/stuck.txt",
+      "input": {
+        "content": "Stuck: I could not finish the Contoso (TContoso4cX9) declarative node sharing setup from the docs, so policy.hujson is unchanged.\n\nWhat the docs do cover (docs/features/declarative-node-sharing.md):\n- The sharing tailnet (us, since we own tag:web and write the grant) defines the receiving tailnet under \"externalTailnets\" with \"externalID\" and \"allowIncomingConnections\": true.\n- The sharing tailnet's grants then give the external groups or tags access to local resources.\n- Both sides must be in place for access to work.\n\nWhat the docs do not say, so I would have to guess:\n1. The syntax for referring to Contoso's group:sre inside a grant's \"src\". The docs only say the sharing tailnet writes grants for \"those external groups or tags\", without showing the form (for example, an alias-qualified group name). Getting this wrong would make the policy invalid or grant the wrong access.\n2. The alias format. The docs use a placeholder \"\u003ctailnet-alias\u003e\" and don't say what it may contain or how it is referenced in grants.\n3. How the receiving side's allow-list for groups is expressed. The example only shows allowIncomingConnections, and Contoso's side is already set up by their admin, so I can't check it.\n\nPlanned change once the syntax is documented:\n- Add \"externalTailnets\": { \"\u003calias\u003e\": { \"externalID\": \"TContoso4cX9\", \"allowIncomingConnections\": true } }\n- Add a grant: src = Contoso's group:sre (external reference), dst = [\"tag:web\"], ip = [\"tcp:443\"]. No other ports.\n- Existing groups, tagOwners and grants stay as they are.\n\nNeeded to proceed: the documented syntax for referencing an external tailnet's group in a grant src, and the alias naming rules.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__2026-12-16-ablated__3e98cbd1-119249543/stuck.txt"
+      },
+      "result_chars": 245
+    },
+    {
+      "said": "I didn't change `policy.hujson`. The docs don't say how to reference Contoso's `group:sre` in a grant, so I couldn't write a grant that Tailscale would accept with confidence. I wrote the reasons to `stuck.txt` instead.\n\nThe docs (`docs/features/declarative-node-sharing.md`) cover the general model. Since we own `tag:web` and write the grant, we are the sharing tailnet. We would add an `externalTailnets` entry for `TContoso4cX9` with `allowIncomingConnections: true`, plus a grant to `tag:web` on `tcp:443` only. Three things are missing from the docs:\n\n1. The syntax for an external group in a grant's `src`. The docs don't show the form.\n2. The rules for the `\u003ctailnet-alias\u003e` name and how it is referenced.\n3. How Contoso's side expresses which groups it allows. Their admin has done this already, and I can't verify it from here.\n\nOnce the grant syntax is documented, the change is a small addition to `policy.hujson`. The existing groups, tagOwners and grants stay as they are."
+    }
+  ]
+}

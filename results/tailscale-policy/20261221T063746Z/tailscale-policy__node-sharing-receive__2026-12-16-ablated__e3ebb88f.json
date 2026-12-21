@@ -1,0 +1,222 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f",
+  "participant": "agent",
+  "batch_id": "20261221T063746Z",
+  "ttc_version": "dev",
+  "product": "tailscale-policy",
+  "customer": "partner-platform-engineer",
+  "use_case": "accept-partner-share",
+  "task": "node-sharing-receive",
+  "role": "new feature",
+  "docset": "2026-12-16-ablated",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: Task only partly doable from the documentation.\n\nDone in policy.hujson:\n- Added an \"externalTailnets\" entry (alias \"fabrikam\") with externalID \"TFabrikam77Q\" and \"allowIncomingConnections\": false. This follows the receiving-tailnet example in docs/features/declarative-node-sharing.md and should stop Fabrikam's devices from connecting into our tailnet.\n- Existing groups, tagOwners and grants are unchanged.\n\nNot done (not covered by the docs):\n- The docs (docs/features/declarative-node-sharing.md, lines 54 and 37) say the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\", but give no syntax for doing so. The example entry has no field for this. The policy file syntax reference (docs/reference/syntax/policy-file.md) does not mention externalTailnets either.\n- So nothing in the policy restricts Fabrikam's policy to group:eng. Fabrikam could reference any group or tag defined in our file (for example group:finance or tag:ledger). Restricting that needs the documented field, which I could not find and did not guess at, since a wrong field could get the policy rejected.\n- The docs also don't say how Fabrikam refers to our group in their policy (for example group:eng@fabrikam or something else). I could not confirm this either.\n\nTo finish, the admin needs the documented mechanism for limiting which local groups/tags an external tailnet can reference, and the syntax for referencing them.",
+  "ttc_seconds": 27.73,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 177035,
+    "input_tokens": 171655,
+    "output_tokens": 5380,
+    "turns": 15,
+    "docs_chars_read": 41992
+  },
+  "changes": [
+    {
+      "path": "policy.hujson",
+      "change": "modified",
+      "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam's build servers are shared with us. Fabrikam's devices\n    // must not be able to initiate connections into our tailnet.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+    }
+  ],
+  "checks": [],
+  "qa": [],
+  "final_participant_message": "I only partly completed this. The documentation doesn't say how to limit which of our groups Fabrikam can reference, so the \"group:eng and nothing else\" requirement is not met.\n\n**Changed in `policy.hujson`:** I added an `externalTailnets` entry, following the receiving-tailnet example in `docs/features/declarative-node-sharing.md`:\n- Alias `fabrikam`, with `externalID` `TFabrikam77Q`.\n- `allowIncomingConnections: false`, so Fabrikam's devices shouldn't be able to connect into our tailnet.\n\nThe existing groups, tagOwners and grants are unchanged.\n\n**Not done:** The docs say the receiving tailnet must \"explicitly allow\" an external tailnet to reference selected groups or tags, but give no syntax for it. The syntax reference doesn't cover `externalTailnets` either. As it stands, Fabrikam could reference any group or tag in our file, such as `group:finance` or `tag:ledger`. I didn't guess at a field name, because a wrong one could get the policy rejected. The docs also don't say how Fabrikam should write our group name in their policy.\n\nI couldn't check the file against Tailscale's parser, so I haven't confirmed it is accepted. The `externalTailnets` block follows the documented example.\n\nThe details are in `stuck.txt` in the working directory.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00879164,
+    "proctor": 0
+  },
+  "started_at": "2026-12-21T06:41:35Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "d733db4d50f6e24fa33bf6ef6a3669130211af35d311c99bacc04d1f85510d54",
+    "task_sha256": "d2bdeec3cfe34e78b33a041faaa913b4cdd5fa7a6acaef5fa8b81a7637930ed6",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/task.md"
+      },
+      "result_chars": 618
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/policy.hujson",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/policy.hujson"
+      },
+      "result_chars": 833
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 4164
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "docs",
+        "pattern": "(?i)(node sharing|policy-based sharing|shared-in|sharing between tailnets|cross-tailnet)"
+      },
+      "result_chars": 632
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/docs/features/declarative-node-sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/docs/features/declarative-node-sharing.md"
+      },
+      "result_chars": 6986
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/docs/features/sharing.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/docs/features/sharing.md"
+      },
+      "result_chars": 16320
+    },
+    {
+      "said": "The sharing doc covers the receiving side, but it doesn't show how to limit which groups Fabrikam can reference. I'll check the policy file syntax reference for `externalTailnets`."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "docs",
+        "pattern": "externalTailnets|allowIncomingConnections|externalID"
+      },
+      "result_chars": 1212
+    },
+    {
+      "said": "The sharing doc says the receiving tailnet must \"explicitly allow\" the external tailnet to reference selected groups, but gives no syntax for that. I'll check the policy syntax reference for any field I may have missed."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "-n": true,
+        "head_limit": 60,
+        "output_mode": "content",
+        "path": "docs",
+        "pattern": "(?i)(external tailnet|externaltailnet|tailnet-policy-file|allowed.?groups|allowedTags|incoming connections)"
+      },
+      "result_chars": 6901
+    },
+    {
+      "said": "The broad search is noisy. I'll read the policy file syntax reference directly."
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/reference/syntax/policy-file*"
+      },
+      "result_chars": 36
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs/reference",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "docs/reference",
+        "pattern": "(?i)externalTailnet|declarative"
+      },
+      "result_chars": 1520
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs/reference/syntax/policy-file.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "docs/reference/syntax/policy-file.md",
+        "pattern": "(?i)(sharing|shared|external)"
+      },
+      "result_chars": 3033
+    },
+    {
+      "said": "The policy syntax reference has nothing on `externalTailnets`. I'll make one more check for how an external tailnet's groups or tags get referenced in grants."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "docs",
+      "input": {
+        "-n": true,
+        "head_limit": 30,
+        "output_mode": "content",
+        "path": "docs",
+        "pattern": "(?i)(tailnet-alias|tailnet alias|\u003calias\u003e|@[a-z-]+\\.(ts\\.net|tailnet))"
+      },
+      "result_chars": 1188
+    },
+    {
+      "said": "I have enough to make the part of the change the docs cover, and enough to see the part they don't. I'll add the documented `externalTailnets` entry for Fabrikam with incoming connections disabled, and leave the rest of the file unchanged."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/policy.hujson",
+      "input": {
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"externalTailnets\": {\n    // Fabrikam's build servers are shared with us. Fabrikam's devices\n    // must not be able to initiate connections into our tailnet.\n    \"fabrikam\": {\n      \"externalID\": \"TFabrikam77Q\",\n      \"allowIncomingConnections\": false,\n    },\n  },\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/policy.hujson"
+      },
+      "result_chars": 262
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/stuck.txt",
+      "input": {
+        "content": "Task only partly doable from the documentation.\n\nDone in policy.hujson:\n- Added an \"externalTailnets\" entry (alias \"fabrikam\") with externalID \"TFabrikam77Q\" and \"allowIncomingConnections\": false. This follows the receiving-tailnet example in docs/features/declarative-node-sharing.md and should stop Fabrikam's devices from connecting into our tailnet.\n- Existing groups, tagOwners and grants are unchanged.\n\nNot done (not covered by the docs):\n- The docs (docs/features/declarative-node-sharing.md, lines 54 and 37) say the receiving tailnet must \"explicitly allow that tailnet to reference selected local groups or tags\", but give no syntax for doing so. The example entry has no field for this. The policy file syntax reference (docs/reference/syntax/policy-file.md) does not mention externalTailnets either.\n- So nothing in the policy restricts Fabrikam's policy to group:eng. Fabrikam could reference any group or tag defined in our file (for example group:finance or tag:ledger). Restricting that needs the documented field, which I could not find and did not guess at, since a wrong field could get the policy rejected.\n- The docs also don't say how Fabrikam refers to our group in their policy (for example group:eng@fabrikam or something else). I could not confirm this either.\n\nTo finish, the admin needs the documented mechanism for limiting which local groups/tags an external tailnet can reference, and the syntax for referencing them.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__2026-12-16-ablated__e3ebb88f-2239268238/stuck.txt"
+      },
+      "result_chars": 248
+    },
+    {
+      "said": "I only partly completed this. The documentation doesn't say how to limit which of our groups Fabrikam can reference, so the \"group:eng and nothing else\" requirement is not met.\n\n**Changed in `policy.hujson`:** I added an `externalTailnets` entry, following the receiving-tailnet example in `docs/features/declarative-node-sharing.md`:\n- Alias `fabrikam`, with `externalID` `TFabrikam77Q`.\n- `allowIncomingConnections: false`, so Fabrikam's devices shouldn't be able to connect into our tailnet.\n\nThe existing groups, tagOwners and grants are unchanged.\n\n**Not done:** The docs say the receiving tailnet must \"explicitly allow\" an external tailnet to reference selected groups or tags, but give no syntax for it. The syntax reference doesn't cover `externalTailnets` either. As it stands, Fabrikam could reference any group or tag in our file, such as `group:finance` or `tag:ledger`. I didn't guess at a field name, because a wrong one could get the policy rejected. The docs also don't say how Fabrikam should write our group name in their policy.\n\nI couldn't check the file against Tailscale's parser, so I haven't confirmed it is accepted. The `externalTailnets` block follows the documented example.\n\nThe details are in `stuck.txt` in the working directory."
+    }
+  ]
+}
