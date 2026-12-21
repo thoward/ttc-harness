@@ -1,0 +1,117 @@
+{
+  "run_id": "tailscale-policy__node-sharing-receive__none__204c6cd5",
+  "product": "tailscale-policy",
+  "task": "node-sharing-receive",
+  "condition": "none",
+  "model": "haiku",
+  "passed": false,
+  "check_output": "FAIL: no external tailnet with Fabrikam's tailnet ID",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [
+    {
+      "question": "I can't find the docs/ directory. The working directory contains only policy.hujson and task.md, and Glob for docs/**/* returned no files. Access to the parent temp directory was also denied, so I couldn't search there.\n\nI need the Tailscale documentation on policy-based node sharing between tailnets before I edit policy.hujson. Specifically, I need to know:\n1. How the receiving tailnet exposes a group (here group:eng) to another tailnet's policy, and whether that requires a specific syntax or a specific grant/ACL form on our side.\n2. How to block devices from the sharing tailnet (TFabrikam77Q) from connecting to our devices, given that shared-in nodes may be covered by existing or default grants.\n3. Whether any other syntax is required for the file to be accepted as-is.\n\nCould you add the docs/ directory to the working directory, or point me to the relevant Tailscale documentation?",
+      "answer": "I can't add the `docs/` directory, but I checked the current Tailscale docs. Their answers differ from what your question assumes, so you may not need a cross-tailnet syntax at all.\n\n**1. Exposing group:eng to another tailnet.** I found no documented way for a tailnet's policy to reference another tailnet's groups, and the docs don't describe any \"export\" syntax for groups. Sharing works through invitations in the admin console. The receiving side sees shared-in users and devices through `autogroup:shared`, which is usable only as a `src` and covers users who accepted a sharing invitation to your tailnet ([policy syntax](https://tailscale.com/kb/1337/policy-syntax)). Your `group:eng` is defined in your own `groups` section and works as usual. Don't write any cross-tailnet reference to it.\n\n**2. Blocking devices from TFabrikam77Q.** Grants are allow-only and deny by default, and there is no deny action to write. So you can't add a rule that denies `autogroup:shared`. To block them:\n- Make sure no grant or legacy ACL matches `autogroup:shared`. Note that `autogroup:member` and `user:*@domain` exclude shared-in users, so they won't cover them ([policy syntax](https://tailscale.com/kb/1337/policy-syntax)).\n- Check any broad rules such as `src: [\"*\"]` or allow-all defaults. The docs I read don't say whether `*` includes shared-in devices, so verify this in the grants reference ([grants syntax](https://tailscale.com/docs/reference/syntax/grants)) or test it.\n- For a guaranteed cut-off, unshare the devices or remove the sharing invitation in the admin console. Policy can't revoke that trust.\n\n**3. Other syntax.** Nothing special is needed for sharing. The file just has to be valid HuJSON that matches the grants syntax. The admin console validates the policy when you save it, so use that to confirm it's accepted.\n\nSources:\n- [Syntax reference for the tailnet policy file (policy-syntax)](https://tailscale.com/kb/1337/policy-syntax)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)"
+    }
+  ],
+  "final_reader_message": "I wrote `answer.json` with the policy file unchanged, because the expert's findings mean no edits are needed.\n\n- **Referencing `group:eng`:** Fabrikam's side reaches our devices through the sharing invitation, not through a policy reference, so `group:eng` needs no extra declaration. It already works as a normal group in our `groups` section.\n- **Blocking Fabrikam's devices:** Grants are allow-only and deny by default. Shared-in users only match `autogroup:shared`, and no grant in the file uses it or `*`. The two existing grants use `group:ci` and `group:eng` as sources, so Fabrikam's devices have no access.\n\nThe expert's reading of the docs is the only source I have, since I couldn't open a `docs/` directory. If you want a guaranteed cut-off, the expert suggests removing the sharing invitation in the admin console, because policy can't revoke that trust. The admin console also validates the file on save, which would confirm it's accepted.\n\nI left the earlier `question.txt` in the working directory. It's now out of date and can be deleted.",
+  "ttc_seconds": 39.39,
+  "ilf": 1,
+  "steps": 8,
+  "docs_chars_read": 14,
+  "reader_turns": 10,
+  "doc_tokens": 48523,
+  "cost_usd": 0.02228,
+  "reader_cost_usd": 0.00524,
+  "proctor_cost_usd": 0.01704,
+  "reader_rounds": 2,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s/task.md"
+      },
+      "result_chars": 701,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s"
+      },
+      "result_chars": 21,
+      "error": false
+    },
+    {
+      "said": "The working directory has no `docs/` folder, so I'll check whether the docs live elsewhere before changing the policy."
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*.md",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s/.."
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "said": "The docs/ directory isn't in the working directory, so I can't verify the Tailscale syntax this change needs. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s/question.txt",
+        "content": "I can't find the docs/ directory. The working directory contains only policy.hujson and task.md, and Glob for docs/**/* returned no files. Access to the parent temp directory was also denied, so I couldn't search there.\n\nI need the Tailscale documentation on policy-based node sharing between tailnets before I edit policy.hujson. Specifically, I need to know:\n1. How the receiving tailnet exposes a group (here group:eng) to another tailnet's policy, and whether that requires a specific syntax or a specific grant/ACL form on our side.\n2. How to block devices from the sharing tailnet (TFabrikam77Q) from connecting to our devices, given that shared-in nodes may be covered by existing or default grants.\n3. Whether any other syntax is required for the file to be accepted as-is.\n\nCould you add the docs/ directory to the working directory, or point me to the relevant Tailscale documentation?\n"
+      },
+      "result_chars": 233,
+      "error": false
+    },
+    {
+      "said": "I didn't write `answer.json`. The task depends on Tailscale's policy syntax for cross-tailnet sharing, and the `docs/` directory that the instructions name as my only source of truth isn't in the working directory.\n\n- The working directory contains only `policy.hujson` and `task.md`. A search for `docs/**/*` returned nothing.\n- I was denied permission to read the parent temp directory, so I couldn't check whether the docs live elsewhere.\n\nI wrote the questions to `question.txt` in the working directory. They ask for the docs, or for the relevant Tailscale documentation, and cover three things:\n\n1. How the receiving tailnet exposes `group:eng` to Fabrikam's policy.\n2. How to stop Fabrikam's devices from connecting to ours.\n3. Any other syntax needed for the file to be accepted unchanged.\n\nOnce the docs are available, I'll update `policy.hujson` and write the full file to `answer.json`."
+    },
+    {
+      "asked": "I can't find the docs/ directory. The working directory contains only policy.hujson and task.md, and Glob for docs/**/* returned no files. Access to the parent temp directory was also denied, so I couldn't search there.\n\nI need the Tailscale documentation on policy-based node sharing between tailnets before I edit policy.hujson. Specifically, I need to know:\n1. How the receiving tailnet exposes a group (here group:eng) to another tailnet's policy, and whether that requires a specific syntax or a specific grant/ACL form on our side.\n2. How to block devices from the sharing tailnet (TFabrikam77Q) from connecting to our devices, given that shared-in nodes may be covered by existing or default grants.\n3. Whether any other syntax is required for the file to be accepted as-is.\n\nCould you add the docs/ directory to the working directory, or point me to the relevant Tailscale documentation?",
+      "expert": "I can't add the `docs/` directory, but I checked the current Tailscale docs. Their answers differ from what your question assumes, so you may not need a cross-tailnet syntax at all.\n\n**1. Exposing group:eng to another tailnet.** I found no documented way for a tailnet's policy to reference another tailnet's groups, and the docs don't describe any \"export\" syntax for groups. Sharing works through invitations in the admin console. The receiving side sees shared-in users and devices through `autogroup:shared`, which is usable only as a `src` and covers users who accepted a sharing invitation to your tailnet ([policy syntax](https://tailscale.com/kb/1337/policy-syntax)). Your `group:eng` is defined in your own `groups` section and works as usual. Don't write any cross-tailnet reference to it.\n\n**2. Blocking devices from TFabrikam77Q.** Grants are allow-only and deny by default, and there is no deny action to write. So you can't add a rule that denies `autogroup:shared`. To block them:\n- Make sure no grant or legacy ACL matches `autogroup:shared`. Note that `autogroup:member` and `user:*@domain` exclude shared-in users, so they won't cover them ([policy syntax](https://tailscale.com/kb/1337/policy-syntax)).\n- Check any broad rules such as `src: [\"*\"]` or allow-all defaults. The docs I read don't say whether `*` includes shared-in devices, so verify this in the grants reference ([grants syntax](https://tailscale.com/docs/reference/syntax/grants)) or test it.\n- For a guaranteed cut-off, unshare the devices or remove the sharing invitation in the admin console. Policy can't revoke that trust.\n\n**3. Other syntax.** Nothing special is needed for sharing. The file just has to be valid HuJSON that matches the grants syntax. The admin console validates the policy when you save it, so use that to confirm it's accepted.\n\nSources:\n- [Syntax reference for the tailnet policy file (policy-syntax)](https://tailscale.com/kb/1337/policy-syntax)\n- [Grants syntax](https://tailscale.com/docs/reference/syntax/grants)"
+    },
+    {
+      "said": "The expert's findings mean the existing policy needs no changes. Sharing is set up through invitations, not policy references, and the current grants only use `group:ci` and `group:eng` as sources, so nothing matches `autogroup:shared`. I'll write the file unchanged."
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-receive__none__204c6cd5-vui0091s/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 232,
+      "error": false
+    },
+    {
+      "said": "I wrote `answer.json` with the policy file unchanged, because the expert's findings mean no edits are needed.\n\n- **Referencing `group:eng`:** Fabrikam's side reaches our devices through the sharing invitation, not through a policy reference, so `group:eng` needs no extra declaration. It already works as a normal group in our `groups` section.\n- **Blocking Fabrikam's devices:** Grants are allow-only and deny by default. Shared-in users only match `autogroup:shared`, and no grant in the file uses it or `*`. The two existing grants use `group:ci` and `group:eng` as sources, so Fabrikam's devices have no access.\n\nThe expert's reading of the docs is the only source I have, since I couldn't open a `docs/` directory. If you want a guaranteed cut-off, the expert suggests removing the sharing invitation in the admin console, because policy can't revoke that trust. The admin console also validates the file on save, which would confirm it's accepted.\n\nI left the earlier `question.txt` in the working directory. It's now out of date and can be deleted."
+    }
+  ]
+}

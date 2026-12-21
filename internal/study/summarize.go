@@ -1,0 +1,120 @@
+package study
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// LoadResults reads every result file in dir.
+func LoadResults(dir string) ([]Result, error) {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(paths)
+	var out []Result
+	for _, path := range paths {
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		var r Result
+		if err := json.Unmarshal(b, &r); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		if r.RunID == "" || r.Outcome == "" {
+			return nil, fmt.Errorf("%s: not a result from this version of the harness", path)
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+const header = "| %s | Competent | Wrong | No answer | ILF (total) | TTC (k tokens, mean) | Tool calls (mean) | Docs read (k chars, mean) |\n" +
+	"|---|---:|---:|---:|---:|---:|---:|---:|\n"
+
+func row(w io.Writer, label string, runs []Result) {
+	var comp, wrong, none, ilf, tok, calls, docs int
+	for _, r := range runs {
+		switch r.Outcome {
+		case "competent":
+			comp++
+		case "wrong":
+			wrong++
+		default:
+			none++
+		}
+		ilf += r.ILF
+		tok += r.TTCTokens
+		calls += r.Effort.ToolCalls
+		docs += r.Effort.DocsCharsRead
+	}
+	n := float64(len(runs))
+	fmt.Fprintf(w, "| %s | %d/%d | %d | %d | %d | %.0f | %.1f | %.1f |\n", label, comp, len(runs), wrong, none, ilf,
+		float64(tok)/n/1000, float64(calls)/n, float64(docs)/n/1000)
+}
+
+// Summarize prints Markdown tables: one row per task and docset, then per role (task roles come
+// from product.yaml, e.g. "new feature" and "control"), and optionally every run of one task.
+func Summarize(w io.Writer, results []Result, runsOf string) {
+	type key struct{ a, b string }
+	cells := map[key][]Result{}
+	roles := map[key][]Result{}
+	for _, r := range results {
+		cells[key{r.Task, r.Docset}] = append(cells[key{r.Task, r.Docset}], r)
+		roles[key{r.Role, r.Docset}] = append(roles[key{r.Role, r.Docset}], r)
+	}
+	sorted := func(m map[key][]Result) []key {
+		var ks []key
+		for k := range m {
+			ks = append(ks, k)
+		}
+		sort.Slice(ks, func(i, j int) bool { return ks[i].a+"\x00"+ks[i].b < ks[j].a+"\x00"+ks[j].b })
+		return ks
+	}
+
+	fmt.Fprintf(w, header, "Task / docset")
+	for _, k := range sorted(cells) {
+		row(w, k.a+" / "+k.b, cells[k])
+	}
+	fmt.Fprintf(w, "\n"+header, "Role / docset")
+	for _, k := range sorted(roles) {
+		label := k.a
+		if label == "" {
+			label = "(no role)"
+		}
+		row(w, label+" / "+k.b, roles[k])
+	}
+
+	if runsOf != "" {
+		fmt.Fprint(w, "\n| Docset | Outcome | ILF | TTC (k tokens) | Tool calls | Docs read (chars) | Run |\n|---|---|---:|---:|---:|---:|---|\n")
+		var runs []Result
+		for _, r := range results {
+			if r.Task == runsOf {
+				runs = append(runs, r)
+			}
+		}
+		sort.Slice(runs, func(i, j int) bool { return runs[i].Docset+runs[i].RunID < runs[j].Docset+runs[j].RunID })
+		for _, r := range runs {
+			fmt.Fprintf(w, "| %s | %s | %d | %.0f | %d | %s | %s |\n", r.Docset, r.Outcome, r.ILF,
+				float64(r.TTCTokens)/1000, r.Effort.ToolCalls, commas(r.Effort.DocsCharsRead), r.RunID)
+		}
+	}
+}
+
+func commas(n int) string {
+	s := fmt.Sprint(n)
+	var b strings.Builder
+	for i, c := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(c)
+	}
+	return b.String()
+}

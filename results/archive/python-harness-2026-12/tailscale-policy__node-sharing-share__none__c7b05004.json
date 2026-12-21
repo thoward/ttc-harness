@@ -1,0 +1,101 @@
+{
+  "run_id": "tailscale-policy__node-sharing-share__none__c7b05004",
+  "product": "tailscale-policy",
+  "task": "node-sharing-share",
+  "condition": "none",
+  "model": "haiku",
+  "passed": false,
+  "check_output": "FAIL: Contoso's tailnet may not connect in: allowIncomingConnections is not true",
+  "answer": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"externalTailnets\": {\n    \"contoso\": {\"externalID\": \"TContoso4cX9\"},\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n",
+  "qa_log": [
+    {
+      "question": "I cannot complete this task yet because the docs/ directory is missing from the working directory. The only files present are task.md and policy.hujson, and Glob and Grep searches under docs/ return nothing.\n\nI need the Tailscale documentation in docs/ covering policy-based sharing between tailnets (cross-tailnet grants). Specifically, I need the documented syntax for:\n1. Referencing an external tailnet by its ID (TContoso4cX9) in a grant's src or dst, and whether it goes in a top-level field such as \"tailnets\" or inline in the grant.\n2. Whether a grant to a remote tailnet's group (group:sre) is written with a \"via\" or similar field, and how the remote group is named.\n3. How the destination (tag:web) and port (tcp:443) are expressed for a cross-tailnet grant on our side.\n4. Whether any additional top-level section (for example, a tailnet trust or invitation section) is needed in policy.hujson.\n\nOnce docs/ is available, I will write the updated policy.hujson content to answer.json.",
+      "answer": "Your colleague's question is answered by Tailscale's **declarative node sharing** feature, which is in alpha. I answered from the public docs, not from a local `docs/` directory. I didn't fetch the page's examples directly, so check the exact JSON against the source before you write `answer.json`.\n\n1. **Tailnet ID:** It doesn't go in `src` or `dst`, and there's no `tailnets` section. You declare it under a top-level `externalTailnets` object, keyed by a local alias, with the ID in `externalID`. Grants then refer to the alias, not the ID. You get the ID from the admin console's General page, under Unique IDs.\n\n2. **Remote group:** There's no `via` field. The remote group is named `group://<alias>/<group-name>`, so `group:sre` from the other tailnet becomes `group://<alias>/sre` in your `src`. The owning side also has to list that group in its `allowExternalReferencesTo`, or the rule is ignored.\n\n3. **Destination and port:** `tag:web` is a local tag, so it's written as-is. Port syntax follows the normal grants format, `\"ip\": [\"tcp:443\"]`. The docs I read didn't show a cross-tailnet example with ports, so that part is from general grants syntax.\n\n4. **Extra sections:** Only `externalTailnets` is needed, plus the grant. Also enable the feature in the admin console under Feature previews, \"Manage in policy\" next to Declarative Node Sharing. The other tailnet's admin must make the matching `externalTailnets` entry on their side, and both policy files must be in place before access works.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)"
+    }
+  ],
+  "final_reader_message": "I wrote the updated policy to `answer.json`. I could not check it against a `docs/` source, because that directory isn't in the working directory. The syntax comes from the expert's summary of Tailscale's declarative node sharing docs, and the expert said they didn't verify the examples directly.\n\nThe file keeps the existing groups, tag owners, and both grants unchanged. It adds:\n\n- **`externalTailnets`:** a `contoso` alias with `externalID` set to `TContoso4cX9`.\n- **New grant:** `group://contoso/sre` \u2192 `tag:web` on `tcp:443`, and nothing else.\n\nTwo things to confirm before relying on this:\n\n- **Contoso's side:** the expert said the owning side must list the group in `allowExternalReferencesTo`. Contoso's admin set up their side, so they should already have it. I didn't check that.\n- **Feature preview:** the feature is in alpha. It has to be enabled under Feature previews, \"Manage in policy\", in our admin console. I can't do that from here, so it needs doing by hand.",
+  "ttc_seconds": 43.33,
+  "ilf": 1,
+  "steps": 7,
+  "docs_chars_read": 28,
+  "reader_turns": 9,
+  "doc_tokens": 47242,
+  "cost_usd": 0.02034,
+  "reader_cost_usd": 0.00509,
+  "proctor_cost_usd": 0.01525,
+  "reader_rounds": 2,
+  "transcript": [
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/task.md"
+      },
+      "result_chars": 750,
+      "error": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/policy.hujson"
+      },
+      "result_chars": 833,
+      "error": false
+    },
+    {
+      "tool": "Grep",
+      "input": {
+        "pattern": "(?i)node.?sharing|shared.?node|sharing",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/docs",
+        "output_mode": "files_with_matches"
+      },
+      "result_chars": 14,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/docs"
+      },
+      "result_chars": 14,
+      "error": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth"
+      },
+      "result_chars": 21,
+      "error": false
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/question.txt",
+        "content": "I cannot complete this task yet because the docs/ directory is missing from the working directory. The only files present are task.md and policy.hujson, and Glob and Grep searches under docs/ return nothing.\n\nI need the Tailscale documentation in docs/ covering policy-based sharing between tailnets (cross-tailnet grants). Specifically, I need the documented syntax for:\n1. Referencing an external tailnet by its ID (TContoso4cX9) in a grant's src or dst, and whether it goes in a top-level field such as \"tailnets\" or inline in the grant.\n2. Whether a grant to a remote tailnet's group (group:sre) is written with a \"via\" or similar field, and how the remote group is named.\n3. How the destination (tag:web) and port (tcp:443) are expressed for a cross-tailnet grant on our side.\n4. Whether any additional top-level section (for example, a tailnet trust or invitation section) is needed in policy.hujson.\n\nOnce docs/ is available, I will write the updated policy.hujson content to answer.json.\n"
+      },
+      "result_chars": 231,
+      "error": false
+    },
+    {
+      "said": "I can't finish this yet because the `docs/` directory isn't in the working directory. I didn't write `answer.json`.\n\nThe only files present are `task.md` and `policy.hujson`. Glob finds nothing under `docs/`, and a search for \"sharing\" there returns nothing. The task says `docs/` is the only source of truth, so I can't write the cross-tailnet grant without guessing at Tailscale's syntax.\n\nI wrote `question.txt` asking for the Tailscale documentation on policy-based sharing between tailnets. The specific things I need are:\n1. How an external tailnet (`TContoso4cX9`) is referenced in a grant's `src` or `dst`, and whether it needs a top-level section.\n2. How the remote `group:sre` is named in a grant on our side.\n3. How `tag:web` and `tcp:443` are expressed for a cross-tailnet grant.\n4. Whether any other top-level section is required in `policy.hujson`.\n\nOnce `docs/` is available, I'll add the grant and write the full policy to `answer.json`. The existing rules (`group:ci` and `group:eng` to `tag:staging`) will be kept unchanged."
+    },
+    {
+      "asked": "I cannot complete this task yet because the docs/ directory is missing from the working directory. The only files present are task.md and policy.hujson, and Glob and Grep searches under docs/ return nothing.\n\nI need the Tailscale documentation in docs/ covering policy-based sharing between tailnets (cross-tailnet grants). Specifically, I need the documented syntax for:\n1. Referencing an external tailnet by its ID (TContoso4cX9) in a grant's src or dst, and whether it goes in a top-level field such as \"tailnets\" or inline in the grant.\n2. Whether a grant to a remote tailnet's group (group:sre) is written with a \"via\" or similar field, and how the remote group is named.\n3. How the destination (tag:web) and port (tcp:443) are expressed for a cross-tailnet grant on our side.\n4. Whether any additional top-level section (for example, a tailnet trust or invitation section) is needed in policy.hujson.\n\nOnce docs/ is available, I will write the updated policy.hujson content to answer.json.",
+      "expert": "Your colleague's question is answered by Tailscale's **declarative node sharing** feature, which is in alpha. I answered from the public docs, not from a local `docs/` directory. I didn't fetch the page's examples directly, so check the exact JSON against the source before you write `answer.json`.\n\n1. **Tailnet ID:** It doesn't go in `src` or `dst`, and there's no `tailnets` section. You declare it under a top-level `externalTailnets` object, keyed by a local alias, with the ID in `externalID`. Grants then refer to the alias, not the ID. You get the ID from the admin console's General page, under Unique IDs.\n\n2. **Remote group:** There's no `via` field. The remote group is named `group://<alias>/<group-name>`, so `group:sre` from the other tailnet becomes `group://<alias>/sre` in your `src`. The owning side also has to list that group in its `allowExternalReferencesTo`, or the rule is ignored.\n\n3. **Destination and port:** `tag:web` is a local tag, so it's written as-is. Port syntax follows the normal grants format, `\"ip\": [\"tcp:443\"]`. The docs I read didn't show a cross-tailnet example with ports, so that part is from general grants syntax.\n\n4. **Extra sections:** Only `externalTailnets` is needed, plus the grant. Also enable the feature in the admin console under Feature previews, \"Manage in policy\" next to Declarative Node Sharing. The other tailnet's admin must make the matching `externalTailnets` entry on their side, and both policy files must be in place before access works.\n\nSources:\n- [Declarative node sharing](https://tailscale.com/docs/features/declarative-node-sharing)"
+    },
+    {
+      "tool": "Write",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-tailscale-policy__node-sharing-share__none__c7b05004-or3wzqth/answer.json",
+        "content": "{\n  // Northwind's tailnet policy file.\n  \"groups\": {\n    \"group:eng\":         [\"alice@example.com\", \"bob@example.com\"],\n    \"group:ci\":          [\"ci-bot@example.com\"],\n    \"group:ops\":         [\"olga@example.com\"],\n    \"group:finance\":     [\"fran@example.com\"],\n    \"group:contractors\": [\"carl@example.com\"],\n    \"group:staff\":       [\"alice@example.com\", \"fran@example.com\", \"olga@example.com\"],\n  },\n  \"tagOwners\": {\n    \"tag:staging\": [\"group:eng\"],\n    \"tag:web\":     [\"group:eng\"],\n    \"tag:k8s\":     [\"group:eng\"],\n    \"tag:db\":      [\"group:ops\"],\n    \"tag:ledger\":  [\"group:finance\"],\n  },\n  \"externalTailnets\": {\n    \"contoso\": {\"externalID\": \"TContoso4cX9\"},\n  },\n  \"grants\": [\n    {\"src\": [\"group:ci\"],  \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:443\"]},\n    {\"src\": [\"group:eng\"], \"dst\": [\"tag:staging\"], \"ip\": [\"tcp:22\", \"tcp:443\"]},\n    {\"src\": [\"group://contoso/sre\"], \"dst\": [\"tag:web\"], \"ip\": [\"tcp:443\"]},\n  ],\n}\n"
+      },
+      "result_chars": 230,
+      "error": false
+    },
+    {
+      "said": "I wrote the updated policy to `answer.json`. I could not check it against a `docs/` source, because that directory isn't in the working directory. The syntax comes from the expert's summary of Tailscale's declarative node sharing docs, and the expert said they didn't verify the examples directly.\n\nThe file keeps the existing groups, tag owners, and both grants unchanged. It adds:\n\n- **`externalTailnets`:** a `contoso` alias with `externalID` set to `TContoso4cX9`.\n- **New grant:** `group://contoso/sre` \u2192 `tag:web` on `tcp:443`, and nothing else.\n\nTwo things to confirm before relying on this:\n\n- **Contoso's side:** the expert said the owning side must list the group in `allowExternalReferencesTo`. Contoso's admin set up their side, so they should already have it. I didn't check that.\n- **Feature preview:** the feature is in alpha. It has to be enabled under Feature previews, \"Manage in policy\", in our admin console. I can't do that from here, so it needs doing by hand."
+    }
+  ]
+}

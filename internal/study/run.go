@@ -1,0 +1,358 @@
+// Package study runs TTC/ILF studies: a reader works a task from one docset, asking a proctor
+// when it's stuck; a check grades its answer; the result records whether it got there
+// (competency), how much effort that took (TTC) and how often it needed help (ILF).
+package study
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	_ "embed"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/thoward/ttc-harness/internal/agent"
+	"github.com/thoward/ttc-harness/internal/product"
+)
+
+//go:embed prompts/reader.md
+var ReaderPrompt string
+
+//go:embed prompts/proctor.md
+var FallbackProctorPrompt string
+
+const (
+	MaxHelpRounds = 5
+	CallTimeout   = 10 * time.Minute
+)
+
+type Config struct {
+	Backend      agent.Backend
+	ReaderModel  string
+	ProctorModel string
+	OutDir       string
+	Log          io.Writer
+}
+
+// Effort is the reader's work to reach (or fail to reach) an answer, measured from its own
+// transcript rather than a clock, so it doesn't depend on the machine, the network or load.
+// TTC is reported as Tokens: everything the reader's model processed and produced.
+type Effort struct {
+	Tokens        int `json:"tokens"`
+	InputTokens   int `json:"input_tokens"`
+	OutputTokens  int `json:"output_tokens"`
+	ToolCalls     int `json:"tool_calls"`
+	Turns         int `json:"turns"`
+	DocsCharsRead int `json:"docs_chars_read"`
+}
+
+type QA struct {
+	Question string `json:"question"`
+	Answer   string `json:"answer,omitempty"`
+	Note     string `json:"note,omitempty"`
+}
+
+type Result struct {
+	RunID    string `json:"run_id"`
+	Product  string `json:"product"`
+	Customer string `json:"customer"`
+	UseCase  string `json:"use_case"`
+	Task     string `json:"task"`
+	Role     string `json:"role"`
+	Docset   string `json:"docset"`
+
+	// Outcome is "competent" (the check passed), "wrong" (an answer that failed the check) or
+	// "no-answer" (the reader stopped without writing one).
+	Outcome      string `json:"outcome"`
+	Competent    bool   `json:"competent"`
+	CheckMessage string `json:"check_message"`
+	TTCTokens    int    `json:"ttc_tokens"`
+	ILF          int    `json:"ilf"`
+	Effort       Effort `json:"effort"`
+
+	Answer             *string `json:"answer"`
+	QA                 []QA    `json:"qa"`
+	FinalReaderMessage string  `json:"final_reader_message"`
+
+	Backend              string   `json:"backend"`
+	ReaderModel          string   `json:"reader_model"`
+	ReaderModelsReported []string `json:"reader_models_reported"`
+	ProctorModel         string   `json:"proctor_model"`
+	ProctorTokens        int      `json:"proctor_tokens"`
+	CostUSD              struct {
+		Reader  float64 `json:"reader"`
+		Proctor float64 `json:"proctor"`
+	} `json:"cost_usd"`
+	// For reference only: wall-clock time varies with the machine and network, so it isn't TTC.
+	WallSeconds float64 `json:"wall_seconds"`
+	StartedAt   string  `json:"started_at"`
+	// SHA-256 of exactly what the reader and proctor were given, so a rerun can show it used the
+	// same docs, task and prompts.
+	Inputs struct {
+		Docset        string `json:"docset_sha256"`
+		Task          string `json:"task_sha256"`
+		ReaderPrompt  string `json:"reader_prompt_sha256"`
+		ProctorPrompt string `json:"proctor_prompt_sha256"`
+	} `json:"inputs"`
+
+	Transcript []agent.Step `json:"transcript"`
+}
+
+// Preflight checks everything a run needs before any model is called.
+func Preflight(p *product.Product, t *product.Task, docset string) error {
+	if _, err := p.DocsetDir(docset); err != nil {
+		return err
+	}
+	return t.Check.Preflight()
+}
+
+func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, docset string) (*Result, error) {
+	docsDir, err := p.DocsetDir(docset)
+	if err != nil {
+		return nil, err
+	}
+	if err := t.Check.Preflight(); err != nil {
+		return nil, err
+	}
+	logf := func(string, ...any) {}
+	runID := fmt.Sprintf("%s__%s__%s__%s", p.ID, t.ID, docset, randHex(4))
+	if cfg.Log != nil {
+		logf = func(f string, a ...any) { fmt.Fprintf(cfg.Log, "[%s] "+f+"\n", append([]any{runID}, a...)...) }
+	}
+
+	// The sandbox is outside the repo, so the reader can't reach the answer keys or fixtures.
+	sandbox, err := os.MkdirTemp("", "ttc-"+runID+"-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(sandbox)
+	sandbox, _ = filepath.EvalSymlinks(sandbox)
+	if err := copyTree(docsDir, filepath.Join(sandbox, "docs")); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(sandbox, "task.md"), []byte(t.Prompt), 0o644); err != nil {
+		return nil, err
+	}
+	if t.Workspace != "" {
+		if err := copyTree(p.Path(t.Workspace), sandbox); err != nil {
+			return nil, err
+		}
+	}
+
+	r := &Result{RunID: runID, Product: p.ID, Customer: t.Customer.ID, UseCase: t.UseCase.ID,
+		Task: t.ID, Role: t.Role, Docset: docset, Backend: cfg.Backend.Name(),
+		ReaderModel: cfg.ReaderModel, ProctorModel: cfg.ProctorModel,
+		StartedAt: time.Now().UTC().Format(time.RFC3339), QA: []QA{}}
+	proctorPrompt := p.ProctorPrompt(t)
+	if strings.TrimSpace(proctorPrompt) == "" {
+		proctorPrompt = FallbackProctorPrompt
+	}
+	r.Inputs.Docset = treeHash(docsDir)
+	r.Inputs.Task = hashTask(p, t)
+	r.Inputs.ReaderPrompt = sha(ReaderPrompt)
+	r.Inputs.ProctorPrompt = sha(proctorPrompt)
+
+	logf("starting reader (docset=%s, model=%s)", docset, cfg.ReaderModel)
+	start := time.Now()
+	var usage agent.Usage
+	models := map[string]bool{}
+	session := ""
+	prompt := "Begin. Read task.md and follow its instructions."
+	answerPath := filepath.Join(sandbox, t.Answer)
+	questionPath := filepath.Join(sandbox, "question.txt")
+
+	for round := 0; ; round++ {
+		resp, err := cfg.Backend.Run(ctx, agent.Request{Model: cfg.ReaderModel, SystemPrompt: ReaderPrompt,
+			Prompt: prompt, Dir: sandbox, Resume: session, Timeout: CallTimeout,
+			Capabilities: []agent.Capability{agent.ReadFiles, agent.SearchFiles, agent.WriteFiles}})
+		if err != nil {
+			return nil, fmt.Errorf("reader: %w", err)
+		}
+		session = resp.SessionID
+		usage.Add(resp.Usage)
+		for _, m := range resp.Models {
+			models[m] = true
+		}
+		r.Transcript = append(r.Transcript, resp.Steps...)
+		r.FinalReaderMessage = resp.Text
+
+		if exists(answerPath) {
+			break
+		}
+		q, err := os.ReadFile(questionPath)
+		if err != nil {
+			break // stopped with neither an answer nor a question
+		}
+		os.Remove(questionPath)
+		question := strings.TrimSpace(string(q))
+		r.ILF++ // asking is the help-seeking act, answered or not
+		if round >= MaxHelpRounds {
+			r.QA = append(r.QA, QA{Question: question, Note: fmt.Sprintf("not answered: the reader used all %d help rounds", MaxHelpRounds)})
+			r.Transcript = append(r.Transcript, agent.Step{Asked: question})
+			break
+		}
+		logf("reader asked: %.120s", question)
+		answer, err := askProctor(ctx, cfg, proctorPrompt, question)
+		if err != nil {
+			return nil, fmt.Errorf("proctor: %w", err)
+		}
+		r.ProctorTokens += answer.Usage.Tokens()
+		r.CostUSD.Proctor += answer.Usage.CostUSD
+		r.QA = append(r.QA, QA{Question: question, Answer: answer.Text})
+		r.Transcript = append(r.Transcript, agent.Step{Asked: question, Expert: answer.Text})
+		prompt = "The expert says: " + answer.Text + "\n\nContinue your task."
+	}
+	r.WallSeconds = round2(time.Since(start).Seconds())
+
+	for m := range models {
+		r.ReaderModelsReported = append(r.ReaderModelsReported, m)
+	}
+	sort.Strings(r.ReaderModelsReported)
+	r.CostUSD.Reader = usage.CostUSD
+	r.Effort = Effort{Tokens: usage.Tokens(), InputTokens: usage.InputTokens, OutputTokens: usage.OutputTokens,
+		Turns: usage.Turns}
+	for _, st := range r.Transcript {
+		if st.Tool != "" {
+			r.Effort.ToolCalls++
+			if readsDocs(st, sandbox) {
+				r.Effort.DocsCharsRead += st.ResultChars
+			}
+		}
+	}
+	r.TTCTokens = r.Effort.Tokens
+
+	if raw, err := os.ReadFile(answerPath); err == nil {
+		s := string(raw)
+		r.Answer = &s
+		res, err := t.Check.Grade(answerPath)
+		if err != nil {
+			return nil, fmt.Errorf("check: %w", err)
+		}
+		r.Competent, r.CheckMessage = res.Passed, res.Message
+		r.Outcome = map[bool]string{true: "competent", false: "wrong"}[res.Passed]
+	} else {
+		r.Outcome, r.CheckMessage = "no-answer", "the reader never wrote "+t.Answer
+	}
+
+	if cfg.OutDir != "" {
+		if err := os.MkdirAll(cfg.OutDir, 0o755); err != nil {
+			return nil, err
+		}
+		b, _ := json.MarshalIndent(r, "", "  ")
+		if err := os.WriteFile(filepath.Join(cfg.OutDir, runID+".json"), append(b, '\n'), 0o644); err != nil {
+			return nil, err
+		}
+	}
+	logf("%s: %s", strings.ToUpper(r.Outcome), r.CheckMessage)
+	logf("TTC=%d tokens  ILF=%d  tool_calls=%d  docs_chars_read=%d", r.TTCTokens, r.ILF, r.Effort.ToolCalls, r.Effort.DocsCharsRead)
+	return r, nil
+}
+
+func askProctor(ctx context.Context, cfg Config, system, question string) (*agent.Response, error) {
+	// An empty working directory and only web tools: the proctor can't read the repo's answer keys.
+	dir, err := os.MkdirTemp("", "ttc-proctor-")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(dir)
+	return cfg.Backend.Run(ctx, agent.Request{Model: cfg.ProctorModel, SystemPrompt: system, Prompt: question,
+		Dir: dir, Capabilities: []agent.Capability{agent.Web}, Timeout: CallTimeout})
+}
+
+// readsDocs: did this tool call pull documentation into the reader's context? Reads count under
+// docs/; searches count when they cover docs/ (searching the whole working directory does).
+func readsDocs(st agent.Step, sandbox string) bool {
+	if st.Kind != agent.ReadFiles && st.Kind != agent.SearchFiles {
+		return false
+	}
+	rel := strings.TrimPrefix(strings.TrimPrefix(st.Path, sandbox), "/")
+	if st.Kind == agent.ReadFiles {
+		return rel == "docs" || strings.HasPrefix(rel, "docs/")
+	}
+	pattern, _ := st.Input["pattern"].(string)
+	return rel == "" || rel == "." || rel == "docs" || strings.HasPrefix(rel, "docs/") || strings.HasPrefix(pattern, "docs/")
+}
+
+// copyTree copies src into dst, skipping dotfiles (a docset's provenance notes, .gitkeep).
+func copyTree(src, dst string) error {
+	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(src, path)
+		if rel != "." && strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		target := filepath.Join(dst, rel)
+		if d.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		return os.WriteFile(target, b, 0o644)
+	})
+}
+
+// treeHash fingerprints a directory's files (paths and contents), skipping dotfiles as copyTree does.
+func treeHash(dir string) string {
+	h := sha256.New()
+	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, path)
+		if rel != "." && strings.HasPrefix(d.Name(), ".") {
+			if d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if d.IsDir() {
+			return nil
+		}
+		b, _ := os.ReadFile(path)
+		fmt.Fprintf(h, "%s\x00%d\x00", filepath.ToSlash(rel), len(b))
+		h.Write(b)
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func hashTask(p *product.Product, t *product.Task) string {
+	ws := ""
+	if t.Workspace != "" {
+		ws = treeHash(p.Path(t.Workspace))
+	}
+	return sha(t.Prompt + "\x00" + t.Answer + "\x00" + ws)
+}
+
+func sha(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])
+}
+
+func randHex(n int) string {
+	b := make([]byte, n)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+func exists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func round2(f float64) float64 { return float64(int(f*100+0.5)) / 100 }
