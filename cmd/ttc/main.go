@@ -115,7 +115,11 @@ func show(args []string) error {
 		for _, u := range cu.UseCases {
 			fmt.Printf("    use case %s: %s\n      outcome: %s\n", u.ID, u.Description, u.Outcome)
 			for _, t := range u.Tasks {
-				fmt.Printf("      task %s [%s]: %d checks in %s\n", t.ID, t.Role, len(t.Checks.Checks), t.ChecksFile)
+				role := ""
+				if t.Role != "" {
+					role = " [" + t.Role + "]"
+				}
+				fmt.Printf("      task %s%s: %d checks in %s\n", t.ID, role, len(t.Checks.Checks), t.ChecksFile)
 			}
 		}
 	}
@@ -163,7 +167,11 @@ func checkOne(args []string) error {
 		return err
 	}
 	for _, r := range v.Records {
-		fmt.Printf("  %-5v %s %s\n", r.Passed, r.Check, r.Message)
+		if r.Passed {
+			fmt.Printf("  ok    %s\n", r.Check)
+		} else {
+			fmt.Printf("  FAIL  %s: %s\n", r.Check, r.Message)
+		}
 	}
 	fmt.Printf("%s: %s\n", v.Outcome, v.Message)
 	if v.Outcome != "competent" {

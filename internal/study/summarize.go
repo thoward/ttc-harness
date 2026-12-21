@@ -84,13 +84,19 @@ func Summarize(w io.Writer, results []Result, runsOf string) {
 	for _, k := range sorted(cells) {
 		row(w, k.a+" / "+k.b, cells[k])
 	}
-	fmt.Fprintf(w, "\n"+header, "Role / docset")
-	for _, k := range sorted(roles) {
-		label := k.a
-		if label == "" {
-			label = "(no role)"
+	hasRoles := false
+	for k := range roles {
+		hasRoles = hasRoles || k.a != ""
+	}
+	if hasRoles { // the per-role table only adds something when the study gives tasks roles
+		fmt.Fprintf(w, "\n"+header, "Role / docset")
+		for _, k := range sorted(roles) {
+			label := k.a
+			if label == "" {
+				label = "(no role)"
+			}
+			row(w, label+" / "+k.b, roles[k])
 		}
-		row(w, label+" / "+k.b, roles[k])
 	}
 
 	if runsOf != "" {

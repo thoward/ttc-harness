@@ -56,6 +56,15 @@ var runnerFiles = map[string]bool{"docs": true, "task.md": true, "question.txt":
 // unreachable, a plugin crashing), as opposed to the answer being wrong.
 func (s *Suite) Evaluate(ctx Context) (Verdict, error) {
 	v := Verdict{Records: []Record{}}
+	var err error
+	if ctx.Dir, err = filepath.Abs(ctx.Dir); err != nil { // plugins and exec run elsewhere
+		return v, err
+	}
+	if ctx.Start != "" {
+		if ctx.Start, err = filepath.Abs(ctx.Start); err != nil {
+			return v, err
+		}
+	}
 	if raw, err := os.ReadFile(filepath.Join(ctx.Dir, "stuck.txt")); err == nil {
 		v.Outcome, v.Message = NoAnswer, "the participant gave up: "+strings.TrimSpace(string(raw))
 		return v, nil
@@ -360,7 +369,9 @@ var functions = []expr.Option{
 }
 
 func eval(code string, env map[string]any) (any, error) {
-	prog, err := expr.Compile(code, append([]expr.Option{expr.Env(env)}, functions...)...)
+	// No expr.Env: types are checked as the expression runs, not guessed from the current values,
+	// so `x != nil && x <= 10` works when x is nil.
+	prog, err := expr.Compile(code, compileOpts()...)
 	if err != nil {
 		return nil, err
 	}

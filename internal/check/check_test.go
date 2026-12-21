@@ -71,6 +71,8 @@ func TestEvaluate(t *testing.T) {
         else: bad reply
       - that: echoed.exit == 0 && echoed.stdout.port == 8080
         else: 'exec gave {{ echoed }}'
+      - that: 'missing == nil || missing <= 10'
+        else: nil should short-circuit
       - that: shout == "LOUD"
         else: 'plugin gave {{ shout }}'
 `)

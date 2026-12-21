@@ -1,172 +1,102 @@
-# ttc-harness
+# ttc
 
-`ttc` measures whether documentation works: whether a participant who has never seen a product, given
-only its docs, reaches a verified outcome, how long and how much effort that takes, and how often
-they need help.
-The metrics are **Time to Competency (TTC)** and **Independent Learning Factor (ILF)**, from
+`ttc` tests whether documentation works. It gives a participant who has never seen a product a real
+task and only the product's docs, and measures whether they get it done, how much help they need,
+and how long and how much effort it takes.
+
+The measures are **Time to Competency (TTC)** and **Independent Learning Factor (ILF)**, from
 [Functional Documentation Testing](https://thoward37.me/blog/articles/functional-documentation-testing/)
-(2018). This tool applies them to agent participants, as described in
+(2018). `ttc` applies them to AI agents as participants, as described in
 [Docs That Work for Agents (And How to Prove It)](https://thoward37.me/blog/articles/docs-that-work-for-agents-(and-how-to-prove-it)/)
 (2026).
 
-`ttc` is a single Go binary. The only other thing it needs is an agent to run the participant and the
-proctor; today that's the [Claude Code CLI](https://claude.com/claude-code) (`claude`, logged in, on
-your `PATH`). Agents sit behind a small interface (`internal/agent`), so another backend, such as
-calling a model API directly, can be added without touching the rest.
+## Install
 
-## The idea
-
-A **product** has **customers**. Each customer has **use cases**, each use case produces an
-**outcome**, and each outcome has **tasks** whose **checks** prove whether it happened.
-
-A **participant** can be a person or an agent, and the measures mean the same thing for both, so
-studies of each can be compared. `ttc` runs agent participants. For one task, the participant works
-in a sandbox: a fresh temporary directory outside this
-repo holding the task, the files it starts from, and one **docset**, with tools to read, search and
-write files there and nothing else: no shell, no web, no source code. When the docs don't answer
-something, it asks a **proctor**, which plays the expert a real user would ask: it has its own
-knowledge and the open web, but never sees the checks. When it's done, it says so; if it can't
-do the task, it says why. The task's **checks** then examine what it left behind: not "does it look
-right," but "does it do what was asked."
-
-- **Competency**: every check passed. The yes/no gate.
-- **TTC**: wall-clock time to get there, including time spent waiting for help, as in a study of
-  people. Agents are orders of magnitude faster than people, and machines vary too, so TTC is
-  compared with the participant held fixed. Each result records the waiting time separately.
-- **ILF**: how many questions the participant asked the proctor. This should be comparable across
-  people and agents, and it moves with how capable the participant is.
-- **Effort**: the participant's work, counted rather than timed. **Steps** are its actions (for an
-  agent, tool calls); for an agent, **tokens** are everything its model processed and produced.
-  Each result also records how much documentation the participant took in. The proctor's work isn't
-  counted: ILF already measures the help.
-
-Hold the participant, task and proctor fixed and change only the docset, and any change in competency,
-TTC, ILF or effort comes from the docs. Change the participant, its tools or the product instead, and the same
-harness measures those.
-
-## The study format
-
-A study is written to the **TTC Study Format** ([SPEC.md](SPEC.md)), a normative standard: what
-each file must contain, what a processor must reject, and what a run must do. In brief:
-
-- **`product.md`** is the study, as a Markdown document people read top to bottom. Its structure is
-  the 2018 chain: `# Product:` → `## Customer:` → `### Use case:` (with its **Outcome:**) →
-  `#### Task:`. Each task carries the exact prompt the participant receives, in a `prompt` code block,
-  and links to its checks. Heading levels are fixed, the few fields (`- **Outcome:** ...`) come from
-  a closed list, and everything else is prose that `ttc` ignores. That leaves room to make the
-  study's argument (why each task exists, what a right answer looks like) without making the format guess.
-- **`<task-id>/checks.yaml`** is the task's *then*, in the sense of a behavior-driven test: given
-  its fixtures and a docset, when the participant does the task, then these checks hold. It's an
-  ordered list. Each check can do one thing and name the result: `read` a file, take the final
-  `message`, `diff` against the starting state, bind a `value` (hidden tests, say), compute a `let` expression,
-  call an `http` endpoint, `exec` a command, or use a plugin. Any check can carry expectations,
-  [expr](https://expr-lang.org/) expressions that must hold, each with the message to report if one
-  doesn't. Shared checks live in `checks/` and are spliced in with `include`. Checks need no runtime.
-- **Plugins** add actions: any executable, declared in `plugins/<name>/plugin.yaml`, that reads one
-  JSON request and writes one JSON result. A check uses one like a built-in (`uses: <name>`).
-- **Fixtures** (`<task-id>/fixtures/`) are the files the participant starts with. To try a task's
-  checks on any directory, as if it were what a participant left behind, run `ttc check`.
-- **Docsets** are plain directories, `docsets/<name>/`, named for the date their docs were fetched.
-  `ttc` doesn't care how one was made. An empty directory is a valid docset: the participant gets no
-  docs, which measures what it already knows.
-
-[`products/tailscale-policy/`](products/tailscale-policy/) is a complete example, and SPEC.md
-ends with a minimal one. `ttc show --product <id>` validates a study and prints what it parsed.
-
-## Commands
+`ttc` is a single binary. On macOS or Linux:
 
 ```sh
-go build -o ttc ./cmd/ttc     # or: go install github.com/thoward/ttc-harness/cmd/ttc@latest
-
-ttc show        --product tailscale-policy
-ttc check       --product tailscale-policy --task node-sharing-receive path/to/a/directory/
-ttc run         --product tailscale-policy --task node-sharing-receive --docset 2026-12-16
-ttc run         --product tailscale-policy --task all --docset 2026-12-16,2026-12-16-ablated,none --reps 3
-ttc summarize   results/tailscale-policy --runs node-sharing-receive
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m); [ "$arch" = x86_64 ] && arch=amd64; [ "$arch" = aarch64 ] && arch=arm64
+curl -fsSL "https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz" | tar -xz ttc
+sudo mv ttc /usr/local/bin/
 ```
 
-`run` writes one JSON file per run to `results/<product>/` (or `--out`). Each holds the outcome
-(`competent`, `wrong` or `no-answer`) and what each check found; the files the participant changed;
-TTC, ILF and effort; every question and
-answer; every tool call the participant made; the models used (pinned with `--participant-model` and
-`--proctor-model`, defaulting to `claude-haiku-5-5`, and as reported by the backend); and SHA-256
-fingerprints of the exact docset, task and prompts, so a rerun can show it used the same inputs.
+For Windows, and other details, see [Getting started](docs/getting-started.md#install-ttc). `ttc` runs
+its agents with the [Claude Code CLI](https://claude.com/claude-code), which must be installed and
+logged in.
 
-## The Tailscale study
+## How it works
 
-[`products/tailscale-policy/`](products/tailscale-policy/) is the worked example in the blog post:
-five tasks, each a change to a real-looking tailnet policy file, graded by Tailscale's real validate
-API. Three use features Tailscale shipped after the participant model's training cutoff; two are
-controls. Its docsets are `2026-12-16` (Tailscale's published docs, fetched that day), `2026-12-16-ablated`
-(the same docs with the new features' policy-file syntax removed, as if the docs lagged the launch)
-and `none`.
+1. **Starting state.** A participant gets a task, the files it starts with, and one set of docs (a
+   **docset**).
+2. **The participant works.** It reads the docs and changes files, in a sandbox with no shell and no
+   web. When the docs fall short, it asks an expert, the **proctor**.
+3. **Ending state.** It finishes, or gives up.
+4. **Checks.** The task's checks decide whether what it left behind is right: not whether it looks
+   right, but whether it does what was asked, against a live API if need be.
 
-To reproduce it (needs Go, `claude`, and `TAILSCALE_API_KEY` for any tailnet; the validate API
-never changes a tailnet's policy):
+Run the same tasks with different docsets, such as your current docs, a draft, or none at all, and
+compare:
+
+- **Outcome**: `competent`, `wrong` or `no-answer`.
+- **ILF**: questions asked of the expert. 0 means the docs were enough on their own.
+- **TTC**: time to finish, including waiting for answers.
+- **Effort**: steps taken and, for an agent, tokens used.
+
+A study is a Markdown document that people can read (the product's customers, their use cases, the
+tasks that test them, and the exact prompt for each), with a YAML file of checks per task. The
+format is specified in [SPEC.md](SPEC.md). With the small study from
+[Getting started](docs/getting-started.md):
 
 ```sh
-# 1. Make the docsets. These tools belong to the example, not to ttc.
-go run ./products/tailscale-policy/tools/mirror                        # docsets/<today>; ~6 minutes
-go run ./products/tailscale-policy/tools/ablate --docset <that date>   # fails loudly if the docs changed under its edits
-
-# 2. Check the study parses
-ttc show --product tailscale-policy
-
-# 3. Run the study: 5 tasks x 3 docsets x 3 repetitions
-ttc run --product tailscale-policy --task all --docset <date>,<date>-ablated,none --reps 3
-
-# 4. Summarize
-ttc summarize results/tailscale-policy --runs node-sharing-receive
+ttc show      --product widgets                     # validate a study
+ttc run       --product widgets --task all --docset 2027-01-05,none --reps 3
+ttc summarize results/widgets
 ```
 
-Docs change, so a rerun on a later mirror can differ; each result's docset fingerprint shows
-whether two runs saw the same docs. Results from the earlier Python version of this harness are in
-[`results/archive/python-harness-2026-12/`](results/archive/python-harness-2026-12/). They aren't
-comparable with current results: see the limitations below.
+| Task / docset | Competent | Wrong | No answer | ILF (total) | TTC (s, mean) | Steps (mean) | Tokens (k, mean) | Docs read (k chars, mean) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| set-size / 2027-01-05 | 3/3 | 0 | 0 | 0 | 6 | 5.0 | 23 | 0.4 |
+| set-size / none | 0/3 | 0 | 3 | 3 | 22 | 7.7 | 43 | 0.1 |
 
-## Layout
+## Documentation
 
-```
-SPEC.md                  the TTC Study Format, version 1
-cmd/ttc/                 the command
-internal/agent/          the participant/proctor interface, and the claude -p backend
-internal/check/          checks files: load, include, evaluate; plugins
-internal/hujson/         JSON with comments and trailing commas
-internal/product/        product.md: parser and validation
-internal/study/          a run, a batch, the summary tables; prompts/ holds the participant's instructions
-products/<id>/
-  product.md             the study: customers, use cases, outcomes, tasks, prompts
-  <task-id>/checks.yaml  the task's checks
-  <task-id>/fixtures/    what the participant starts from
-  checks/                shared checks that task checks include
-  plugins/<name>/        plugins: plugin.yaml and the program
-  docsets/<name>/        the docs a run gives the participant (third-party docs aren't committed)
-  tools/                 the product's own tools for making docsets, if any
-results/<id>/            one JSON file per run
-```
+- [Getting started](docs/getting-started.md): install, build a study, run it, read the results.
+- [Writing checks](docs/writing-checks.md): everything a task's checks can do, and plugins.
+- [Commands](docs/commands.md): every command and option.
+- [Reading results](docs/results.md): the measures, the result files, and comparing docsets fairly.
+- [The TTC Study Format](SPEC.md): the formal specification.
+- [Changelog](CHANGELOG.md).
+
+## Example: Tailscale
+
+[`products/tailscale-policy/`](products/tailscale-policy/) is the study from the blog post: five
+tasks, each a change to a tailnet policy file, checked against Tailscale's live validate API. Three
+use features Tailscale shipped after the participant model's training cutoff, and two are controls.
+It runs each with Tailscale's published docs, the same docs with the new features removed, and no
+docs. Its results are in [`results/tailscale-policy/`](results/tailscale-policy/), and
+[CONTRIBUTING.md](CONTRIBUTING.md#the-tailscale-example) explains how to rerun it.
 
 ## Limitations
 
-- **Small samples.** Three runs a cell, one participant model, one synthetic regression. Treat results
-  as illustrating the method, and rerun before trusting any specific number.
-- **The participant's instructions are part of the experiment.** The Python version told the participant
-  that `docs/` was its *only* source of truth, and also to ask the expert when stuck. Participants
-  resolved that contradiction by refusing correct answers from the expert, which made the harness
-  look like it was measuring a docs failure when it was measuring its own prompt. Its archived
-  results show it. The participant is now told to rely on the docs instead of memory, to ask when they
-  fall short, and to use the expert's answers.
-- **The proctor can be wrong**, as a real expert can. The harness records what it said; it doesn't
-  correct it.
-- **A strong participant hides gaps.** A model that already knows a feature can make missing docs look
-  fine. That's why the Tailscale study's new-feature tasks use syntax from after the participant's
-  training cutoff, and why the `none` docset exists.
-- **A check is only as good as what it can see.** Tailscale's validate API can't see everything a
-  task requires (which groups another tailnet may reference, say), so those checks add their own
-  expectations.
-- **Participants have files, not a product.** A participant can read and write files, so a task's
-  outcome has to show up in files or in its final message. Tasks whose outcome is a change to a
-  running system need an environment for the participant to work in; the plugin protocol reserves
-  hooks for setting one up, but `ttc` doesn't have them yet.
+- **Small samples.** The example runs three times per task and docset, with one participant model.
+  Treat its numbers as illustrating the method, and rerun before trusting any specific one.
+- **The participant's instructions are part of the experiment.** Changing them can change results,
+  so each result records their fingerprint. The earlier Python version's instructions contradicted
+  themselves, and its archived results aren't comparable (see the [changelog](CHANGELOG.md)).
+- **The proctor can be wrong**, as a real expert can. `ttc` records what it said; it doesn't correct
+  it.
+- **A participant that already knows the product hides gaps in the docs.** That's why the example's
+  main tasks use features newer than the model, and why an empty docset is worth including.
+- **Checks only see what they're written to see.** A check that's too lenient passes wrong work;
+  try your checks on a few wrong answers with `ttc check` before running a study.
+- **Participants work with files.** A task's outcome has to show up in files or in the participant's
+  final message. Tasks that change a running system aren't supported yet.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for building from source, how `ttc` is put together, and
+releasing.
 
 ## License
 
