@@ -27,6 +27,7 @@ var version = "dev"
 const usage = `ttc: measure whether documentation gets a participant to a verified outcome.
 
 Usage:
+  ttc init        [--product widgets]                 create a starter study to edit
   ttc show        --product <id>                     the product's customers, use cases, tasks and docsets
   ttc check       --product <id> --task <id> [--message <file>] <dir>
                   run a task's checks against a directory, as if it were a run's ending state
@@ -47,6 +48,8 @@ func main() {
 	cmd, args := os.Args[1], os.Args[2:]
 	var err error
 	switch cmd {
+	case "init":
+		err = initStudy(args)
 	case "show":
 		err = show(args)
 	case "check":
