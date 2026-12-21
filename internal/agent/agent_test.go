@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -79,7 +80,8 @@ func fakeOpenAI(t *testing.T) *httptest.Server {
 			Messages []chatMessage `json:"messages"`
 			Tools    []any         `json:"tools"`
 		}
-		json.NewDecoder(r.Body).Decode(&req)
+		raw, _ := io.ReadAll(r.Body)
+		json.Unmarshal(raw, &req)
 		last := req.Messages[len(req.Messages)-1]
 		w.Header().Set("Content-Type", "application/json")
 		usage := `"usage":{"prompt_tokens":100,"completion_tokens":10}`
@@ -88,8 +90,11 @@ func fakeOpenAI(t *testing.T) *httptest.Server {
 			t.Errorf("tools: %d", len(req.Tools))
 		case last.Role == "user":
 			fmt.Fprintf(w, `{"model":"m-1","choices":[{"finish_reason":"tool_calls","message":{"role":"assistant","content":null,
-				"tool_calls":[{"id":"c1","type":"function","function":{"name":"read_file","arguments":"{\"path\":\"task.md\"}"}}]}}],%s}`, usage)
+				"tool_calls":[{"id":"c1","type":"function","extra_content":{"google":{"thought_signature":"sig"}},
+				"function":{"name":"read_file","arguments":"{\"path\":\"task.md\"}"}}]}}],%s}`, usage)
 			return
+		case last.Role == "tool" && !bytes.Contains(raw, []byte(`"thought_signature":"sig"`)):
+			t.Error("the model's tool call came back without its extra fields")
 		case last.Role == "tool":
 			reply, _ := json.Marshal("I read: " + *last.Content)
 			fmt.Fprintf(w, `{"model":"m-1","choices":[{"finish_reason":"stop","message":{"role":"assistant","content":%s}}],%s}`, reply, usage)

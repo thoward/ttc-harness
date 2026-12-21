@@ -32,6 +32,27 @@ type chatMessage struct {
 	Content    *string    `json:"content"`
 	ToolCalls  []toolCall `json:"tool_calls,omitempty"`
 	ToolCallID string     `json:"tool_call_id,omitempty"`
+
+	// raw is the model's own message, as it sent it. It's sent back as it is: providers add fields
+	// that must come back unchanged, such as Gemini's thought signatures on tool calls.
+	raw json.RawMessage
+}
+
+func (m chatMessage) MarshalJSON() ([]byte, error) {
+	if m.raw != nil {
+		return m.raw, nil
+	}
+	type plain chatMessage
+	return json.Marshal(plain(m))
+}
+
+func (m *chatMessage) UnmarshalJSON(b []byte) error {
+	type plain chatMessage
+	if err := json.Unmarshal(b, (*plain)(m)); err != nil {
+		return err
+	}
+	m.raw = append(json.RawMessage{}, b...)
+	return nil
 }
 
 type toolCall struct {
@@ -116,7 +137,9 @@ func (o *OpenAICompatible) Run(ctx context.Context, req Request) (*Response, err
 			models[out.Model] = true
 		}
 		m := out.Choices[0].Message
-		m.Role = "assistant"
+		if m.Role != "assistant" { // some servers leave the role out: send it back with one
+			m.Role, m.raw = "assistant", nil
+		}
 		msgs = append(msgs, m)
 		said := ""
 		if m.Content != nil {
