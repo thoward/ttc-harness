@@ -1,0 +1,190 @@
+{
+  "run_id": "ttc__no-proctor-run__v0-1-0__072de4a2",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "no-proctor",
+  "task": "no-proctor-run",
+  "role": "new feature",
+  "docset": "v0-1-0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 42.26,
+  "help_seconds": 14.98,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 119141,
+    "input_tokens": 114828,
+    "output_tokens": 4313,
+    "turns": 12,
+    "docs_chars_read": 29029
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Docs-only measure of the Brewlog study: every task, both docsets, 5 reps each.\n# --proctor none: nobody answers questions; they still count toward ILF.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "The task says nobody should answer the participant's questions (a docs-only measure). The docs say that when the participant writes question.txt, ttc asks the proctor and passes the answer back, and that at most 5 questions are answered per run (docs/commands.md, \"What a run does\"; docs/results.md max_help_rounds = 5). SPEC 10.2 says a runner MAY limit the questions it answers, but I can't find a ttc run option that turns answering off or sets the limit to 0. The option table in commands.md lists no such flag.\n\nIs there a ttc run option (or other documented setting) that stops the proctor answering questions, so every question goes unanswered but still counts as ILF? If so, what is its exact name and value? Once I know, I'll write the run.sh command: --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only, plus that option.",
+      "answer": "Yes. The option is **`--proctor none`**. The `--proctor` flag takes `agent` (default), `none`, or `human`. With `none`, nobody answers questions. The participant's questions still count toward ILF and are recorded as not answered.\n\nYour run would become:\n\n```\n--product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nTwo things to check before you rely on it:\n\n- **Your table check may be stale.** The commands.md summary I pulled lists `--proctor` with `agent` and `none` as allowed values, which contradicts what you saw. Run `ttc run --help` on your installed version to confirm the flag and its values.\n- **The 5-question cap is not a separate switch.** `max_help_rounds` is a result-file field with value 5, not a config setting. With `--proctor none`, the cap doesn't matter, because no questions get answered.\n\nI couldn't confirm the SPEC 10.2 wording or the exact \"not answered\" recording from the docs themselves, so check the results file after one rep to see that `proctor_backend: none` and the ILF count look right.\n\nSources:\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)\n- [docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    }
+  ],
+  "final_participant_message": "I wrote the `ttc` command into `run.sh` and did not run it. The `--proctor none` flag comes from the expert, but the docs don't confirm it, so check it before you run anything.\n\n`run.sh` now contains:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThings to check first:\n\n- **The flag isn't in the docs I have.** `docs/docs/commands.md` mentions `--proctor human` in the people section, but the options table has no `--proctor` row. The expert said the table lists `agent` and `none`, and it doesn't. The expert's GitHub links point to pages I can't open from here.\n- **Run `ttc run --help` first.** If `--proctor none` isn't accepted, the command should fail before spending anything. If it is accepted but means something else, the run would be wrong.\n- **After one rep, check the result file.** I expect `proctor_backend: none` and an ILF count that matches the questions asked, with no answers recorded. The docs don't spell out how an unanswered question is recorded, so confirm that too.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 23498,
+  "cost_usd": {
+    "participant": 0.00658466,
+    "proctor": 0.00359238
+  },
+  "started_at": "2026-12-22T07:36:30Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "5d9af83f13d1fd280d300db4a430fb4d735cfdd5a46d2751a8041b7b841507c1",
+    "task_sha256": "82e7360e9ca91addeacb1ea42985eab7bad173b90f08d5eff555b4c1489acd1e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/task.md"
+      },
+      "result_chars": 361
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486",
+        "pattern": "**/*"
+      },
+      "result_chars": 329
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs",
+        "pattern": "question|proctor|docs-only|docs only|--no-|batch"
+      },
+      "result_chars": 10056
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs/SPEC.md",
+        "limit": 60,
+        "offset": 380
+      },
+      "result_chars": 3520
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/docs",
+        "pattern": "(?i)(no proctor|without (a )?proctor|unanswered|no-answer|answer(s|ed)? (is|are) |--proctor|max_help|help rounds|limit)"
+      },
+      "result_chars": 3130
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/question.txt",
+      "input": {
+        "content": "The task says nobody should answer the participant's questions (a docs-only measure). The docs say that when the participant writes question.txt, ttc asks the proctor and passes the answer back, and that at most 5 questions are answered per run (docs/commands.md, \"What a run does\"; docs/results.md max_help_rounds = 5). SPEC 10.2 says a runner MAY limit the questions it answers, but I can't find a ttc run option that turns answering off or sets the limit to 0. The option table in commands.md lists no such flag.\n\nIs there a ttc run option (or other documented setting) that stops the proctor answering questions, so every question goes unanswered but still counts as ILF? If so, what is its exact name and value? Once I know, I'll write the run.sh command: --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only, plus that option.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I haven't written `run.sh` yet. I need one answer before I can, and I've left a question for the expert in `question.txt`.\n\nThe docs give the command shape for the rest of the job: `ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only`. That covers every task in the study, both docsets, 5 reps each, named as a batch.\n\nThe part I can't settle from the docs is the \"nobody answers its questions\" requirement. When a participant writes `question.txt`, `ttc` passes it to the proctor, and up to 5 questions per run get answers. The spec says a runner may limit answered questions, but I found no `ttc run` option that turns answering off or sets the limit to 0. Writing the command without one would run the proctor and break the measure you asked for.\n\nOnce the expert tells me the exact option, I'll add it to `run.sh` alongside the command above."
+    },
+    {
+      "asked": "The task says nobody should answer the participant's questions (a docs-only measure). The docs say that when the participant writes question.txt, ttc asks the proctor and passes the answer back, and that at most 5 questions are answered per run (docs/commands.md, \"What a run does\"; docs/results.md max_help_rounds = 5). SPEC 10.2 says a runner MAY limit the questions it answers, but I can't find a ttc run option that turns answering off or sets the limit to 0. The option table in commands.md lists no such flag.\n\nIs there a ttc run option (or other documented setting) that stops the proctor answering questions, so every question goes unanswered but still counts as ILF? If so, what is its exact name and value? Once I know, I'll write the run.sh command: --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only, plus that option.",
+      "expert": "Yes. The option is **`--proctor none`**. The `--proctor` flag takes `agent` (default), `none`, or `human`. With `none`, nobody answers questions. The participant's questions still count toward ILF and are recorded as not answered.\n\nYour run would become:\n\n```\n--product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nTwo things to check before you rely on it:\n\n- **Your table check may be stale.** The commands.md summary I pulled lists `--proctor` with `agent` and `none` as allowed values, which contradicts what you saw. Run `ttc run --help` on your installed version to confirm the flag and its values.\n- **The 5-question cap is not a separate switch.** `max_help_rounds` is a result-file field with value 5, not a config setting. With `--proctor none`, the cap doesn't matter, because no questions get answered.\n\nI couldn't confirm the SPEC 10.2 wording or the exact \"not answered\" recording from the docs themselves, so check the results file after one rep to see that `proctor_backend: none` and the ILF count look right.\n\nSources:\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)\n- [docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Docs-only measure of the Brewlog study: every task, both docsets, 5 reps each.\n# --proctor none: nobody answers questions; they still count toward ILF.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0-1-0__072de4a2-432242486/run.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote the `ttc` command into `run.sh` and did not run it. The `--proctor none` flag comes from the expert, but the docs don't confirm it, so check it before you run anything.\n\n`run.sh` now contains:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThings to check first:\n\n- **The flag isn't in the docs I have.** `docs/docs/commands.md` mentions `--proctor human` in the people section, but the options table has no `--proctor` row. The expert said the table lists `agent` and `none`, and it doesn't. The expert's GitHub links point to pages I can't open from here.\n- **Run `ttc run --help` first.** If `--proctor none` isn't accepted, the command should fail before spending anything. If it is accepted but means something else, the run would be wrong.\n- **After one rep, check the result file.** I expect `proctor_backend: none` and an ILF count that matches the questions asked, with no answers recorded. The docs don't spell out how an unanswered question is recorded, so confirm that too."
+    }
+  ]
+}

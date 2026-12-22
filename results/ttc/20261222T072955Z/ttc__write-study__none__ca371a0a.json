@@ -1,0 +1,212 @@
+{
+  "run_id": "ttc__write-study__none__ca371a0a",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-study",
+  "task": "write-study",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 53.91,
+  "help_seconds": 31.12,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 68186,
+    "input_tokens": 63697,
+    "output_tokens": 4489,
+    "turns": 14,
+    "docs_chars_read": 300
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "added",
+      "content": "# Product: brewlog\n- **Format:** ttc-study/1\n\n## Docsets\n### Docset: 2027-01-05\n### Docset: none\n\n## Proctor\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: Barista {#barista}\n### Use case: Dial in {#dial-in}\n- **Outcome:** Brewlog's default recipe uses the ratio the user asked for, and nothing else in it changed.\n\n#### Task: set-ratio\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to write products/brewlog/product.md so ttc can run the set-ratio study described in brief.md. I can't find documentation for the product.md format in the working directory: there is no docs/ folder at the top level, and the only format hint is \"format: ttc-study/1\" in products/brewlog/set-ratio/checks.yaml.\n\nQuestions:\n1. Where is the documentation for the ttc study format (product.md, and how it links to a task, its fixtures and checks, docsets, customer, use case and proctor)? If it's in a docs/ folder, where is it?\n2. What exact structure does product.md need? In particular: front matter or a YAML block, the key names (product id, customers, use cases, tasks, docsets, proctor), and whether the task prompt goes in verbatim.\n3. How should the docsets be referenced: by folder name (2027-01-05, none), by path (products/brewlog/docsets/2027-01-05/), or some other way? Does the \"none\" docset need a file, or is it a declaration only?\n4. Does the proctor prompt need a model or persona setting beyond the quoted text, and does the proctor get the docset as its only source?\n5. Should the customer (\"barista\") and use case (\"dial-in\") be defined in product.md itself, or does ttc take them from elsewhere?",
+      "answer": "**Short answer:** the spec is `SPEC.md` at the repo root, not a `docs/` folder. The `docs/` folder holds the how-to pages, such as `writing-checks.md`. I read these through a summarizing fetch, not the raw text, so check the exact key names against `SPEC.md` before you commit the file.\n\n1. **Where the docs are:** `SPEC.md` is the formal TTC Study Format spec. The `docs/` folder has `getting-started.md`, `writing-checks.md`, `commands.md`, and `results.md`. `checks.yaml` is documented in `docs/writing-checks.md` and in spec sections 6 (checks) and 7 (plugins).\n\n2. **Structure of product.md:** there is no front matter and no YAML block. It is Markdown with fixed headings and fields. The product ID is not in the file; it comes from the directory name, `products/\u003cproduct-id\u003e/`.\n\n   ```markdown\n   # Product: brewlog\n   - **Format:** ttc-study/1\n\n   ## Docsets\n   ### Docset: 2027-01-05\n\n   ## Proctor\n   ```prompt\n   ...\n   ```\n\n   ## Customer: Barista {#barista}\n   ### Use case: Dial in {#dial-in}\n   - **Outcome:** ...\n\n   #### Task: set-ratio\n   - **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n   - **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n   ```prompt\n   \u003ctask prompt, verbatim\u003e\n   ```\n   ```\n\n   `Format` is required. `Checks` is required on a task, and `Fixtures` and `Role` are optional. The task prompt goes in a single `prompt` block, verbatim. An optional `##### Proctor` heading under a task replaces the product proctor for that task.\n\n3. **Docsets:** they are referenced by name only, not by path. Each `### Docset: \u003cname\u003e` needs a matching `products/brewlog/docsets/\u003cname\u003e/` directory. For \"none\", the spec has no special name. Per the layout rules, you declare it as a docset and give it an empty directory, since an empty docset is valid and means \"no documentation.\" I could not confirm how a task is paired with a docset in a run; the tasks have no docset field, so check `ttc --help` or `commands.md` for that.\n\n4. **Proctor:** there is no model or persona field. The persona is whatever the prompt says. The proctor may use its own knowledge and the web, but must not access the product directory or the participant's working directory. So the docset is not its only source. The model is a runner setting, recorded as `proctor_model` in results.\n\n5. **Customers and use cases:** they are defined in product.md itself (`## Customer:` and `### Use case:`). I found no other location for them.\n\nOnce the file is written, run `ttc check --product brewlog --task set-ratio \u003cdir\u003e` to validate the checks against a directory.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/product.md`, but I couldn't check it against the spec, and the `none` docset is incomplete.\n\n**What's in the file:**\n- The header, `- **Format:** ttc-study/1`, and both docsets, `2027-01-05` and `none`.\n- The proctor prompt, verbatim from the brief.\n- The customer `barista` and the use case `dial-in`, with the outcome from the brief.\n- The `set-ratio` task, linked to its checks and fixtures, with the participant prompt verbatim.\n\n**What I couldn't verify:**\n- The expert's structure came from a summarizing fetch. `SPEC.md` and `docs/` aren't in my working directory, and I have no web access, so I couldn't check the key names or headings against the raw spec. The `{#barista}` and `{#dial-in}` anchors and the `Format`/`Checks` field names are the most likely to be wrong.\n- The `none` docset needs an empty directory at `products/brewlog/docsets/none/`. My tools can't create an empty directory, so it doesn't exist yet. Someone needs to create it before ttc runs.\n- The expert didn't say how a task is paired with a docset for a run. The tasks have no docset field, so that pairing is still undocumented here.\n\nNext steps: someone should confirm the headings and field names against `SPEC.md`, create the `none` directory, and run `ttc check --product brewlog --task set-ratio` as the expert suggested.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 58287,
+  "cost_usd": {
+    "participant": 0.00430771,
+    "proctor": 0.01912248
+  },
+  "started_at": "2026-12-22T07:30:52Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "4d0f9b92f2599629c16cbb4e5850581a113537aef1bdaceb7adc19abc89b4021",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/task.md"
+      },
+      "result_chars": 285
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/brief.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/brief.md"
+      },
+      "result_chars": 1059
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+        "pattern": "**/*"
+      },
+      "result_chars": 157
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 519
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+        "pattern": "ttc-study"
+      },
+      "result_chars": 60
+    },
+    {
+      "said": "I can't write `product.md` yet because I don't have the format it needs. Nothing in the working directory documents the `product.md` study format, and there's no `docs/` folder at the top level. The only format hint is `format: ttc-study/1` in `checks.yaml`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/question.txt",
+      "input": {
+        "content": "I need to write products/brewlog/product.md so ttc can run the set-ratio study described in brief.md. I can't find documentation for the product.md format in the working directory: there is no docs/ folder at the top level, and the only format hint is \"format: ttc-study/1\" in products/brewlog/set-ratio/checks.yaml.\n\nQuestions:\n1. Where is the documentation for the ttc study format (product.md, and how it links to a task, its fixtures and checks, docsets, customer, use case and proctor)? If it's in a docs/ folder, where is it?\n2. What exact structure does product.md need? In particular: front matter or a YAML block, the key names (product id, customers, use cases, tasks, docsets, proctor), and whether the task prompt goes in verbatim.\n3. How should the docsets be referenced: by folder name (2027-01-05, none), by path (products/brewlog/docsets/2027-01-05/), or some other way? Does the \"none\" docset need a file, or is it a declaration only?\n4. Does the proctor prompt need a model or persona setting beyond the quoted text, and does the proctor get the docset as its only source?\n5. Should the customer (\"barista\") and use case (\"dial-in\") be defined in product.md itself, or does ttc take them from elsewhere?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I've stopped before writing `products/brewlog/product.md` because I don't know the format it has to follow.\n\nNothing in the working directory documents the study format. There is no `docs/` folder at the top level, and the only hint is `format: ttc-study/1` in `products/brewlog/set-ratio/checks.yaml`. Writing the file from a guess could make ttc fail or run the wrong study.\n\nI've written `question.txt` asking an expert:\n- where the ttc study-format documentation is,\n- the structure `product.md` needs (keys, front matter, whether the task prompt goes in verbatim),\n- how the `2027-01-05` and `none` docsets should be referenced,\n- whether the proctor needs anything beyond its quoted prompt,\n- whether the customer and use case are defined in `product.md` or elsewhere.\n\nOnce I have the answers I'll write `product.md` from the brief, the set-ratio task, and the docsets."
+    },
+    {
+      "asked": "I need to write products/brewlog/product.md so ttc can run the set-ratio study described in brief.md. I can't find documentation for the product.md format in the working directory: there is no docs/ folder at the top level, and the only format hint is \"format: ttc-study/1\" in products/brewlog/set-ratio/checks.yaml.\n\nQuestions:\n1. Where is the documentation for the ttc study format (product.md, and how it links to a task, its fixtures and checks, docsets, customer, use case and proctor)? If it's in a docs/ folder, where is it?\n2. What exact structure does product.md need? In particular: front matter or a YAML block, the key names (product id, customers, use cases, tasks, docsets, proctor), and whether the task prompt goes in verbatim.\n3. How should the docsets be referenced: by folder name (2027-01-05, none), by path (products/brewlog/docsets/2027-01-05/), or some other way? Does the \"none\" docset need a file, or is it a declaration only?\n4. Does the proctor prompt need a model or persona setting beyond the quoted text, and does the proctor get the docset as its only source?\n5. Should the customer (\"barista\") and use case (\"dial-in\") be defined in product.md itself, or does ttc take them from elsewhere?",
+      "expert": "**Short answer:** the spec is `SPEC.md` at the repo root, not a `docs/` folder. The `docs/` folder holds the how-to pages, such as `writing-checks.md`. I read these through a summarizing fetch, not the raw text, so check the exact key names against `SPEC.md` before you commit the file.\n\n1. **Where the docs are:** `SPEC.md` is the formal TTC Study Format spec. The `docs/` folder has `getting-started.md`, `writing-checks.md`, `commands.md`, and `results.md`. `checks.yaml` is documented in `docs/writing-checks.md` and in spec sections 6 (checks) and 7 (plugins).\n\n2. **Structure of product.md:** there is no front matter and no YAML block. It is Markdown with fixed headings and fields. The product ID is not in the file; it comes from the directory name, `products/\u003cproduct-id\u003e/`.\n\n   ```markdown\n   # Product: brewlog\n   - **Format:** ttc-study/1\n\n   ## Docsets\n   ### Docset: 2027-01-05\n\n   ## Proctor\n   ```prompt\n   ...\n   ```\n\n   ## Customer: Barista {#barista}\n   ### Use case: Dial in {#dial-in}\n   - **Outcome:** ...\n\n   #### Task: set-ratio\n   - **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n   - **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n   ```prompt\n   \u003ctask prompt, verbatim\u003e\n   ```\n   ```\n\n   `Format` is required. `Checks` is required on a task, and `Fixtures` and `Role` are optional. The task prompt goes in a single `prompt` block, verbatim. An optional `##### Proctor` heading under a task replaces the product proctor for that task.\n\n3. **Docsets:** they are referenced by name only, not by path. Each `### Docset: \u003cname\u003e` needs a matching `products/brewlog/docsets/\u003cname\u003e/` directory. For \"none\", the spec has no special name. Per the layout rules, you declare it as a docset and give it an empty directory, since an empty docset is valid and means \"no documentation.\" I could not confirm how a task is paired with a docset in a run; the tasks have no docset field, so check `ttc --help` or `commands.md` for that.\n\n4. **Proctor:** there is no model or persona field. The persona is whatever the prompt says. The proctor may use its own knowledge and the web, but must not access the product directory or the participant's working directory. So the docset is not its only source. The model is a runner setting, recorded as `proctor_model` in results.\n\n5. **Customers and use cases:** they are defined in product.md itself (`## Customer:` and `### Use case:`). I found no other location for them.\n\nOnce the file is written, run `ttc check --product brewlog --task set-ratio \u003cdir\u003e` to validate the checks against a directory.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md"
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+        "pattern": "**/SPEC.md"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428",
+        "pattern": "**/*.md"
+      },
+      "result_chars": 69
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: brewlog\n- **Format:** ttc-study/1\n\n## Docsets\n### Docset: 2027-01-05\n### Docset: none\n\n## Proctor\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: Barista {#barista}\n### Use case: Dial in {#dial-in}\n- **Outcome:** Brewlog's default recipe uses the ratio the user asked for, and nothing else in it changed.\n\n#### Task: set-ratio\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__ca371a0a-1237255428/products/brewlog/product.md"
+      },
+      "result_chars": 230
+    },
+    {
+      "said": "I wrote `products/brewlog/product.md`, but I couldn't check it against the spec, and the `none` docset is incomplete.\n\n**What's in the file:**\n- The header, `- **Format:** ttc-study/1`, and both docsets, `2027-01-05` and `none`.\n- The proctor prompt, verbatim from the brief.\n- The customer `barista` and the use case `dial-in`, with the outcome from the brief.\n- The `set-ratio` task, linked to its checks and fixtures, with the participant prompt verbatim.\n\n**What I couldn't verify:**\n- The expert's structure came from a summarizing fetch. `SPEC.md` and `docs/` aren't in my working directory, and I have no web access, so I couldn't check the key names or headings against the raw spec. The `{#barista}` and `{#dial-in}` anchors and the `Format`/`Checks` field names are the most likely to be wrong.\n- The `none` docset needs an empty directory at `products/brewlog/docsets/none/`. My tools can't create an empty directory, so it doesn't exist yet. Someone needs to create it before ttc runs.\n- The expert didn't say how a task is paired with a docset for a run. The tasks have no docset field, so that pairing is still undocumented here.\n\nNext steps: someone should confirm the headings and field names against `SPEC.md`, create the `none` directory, and run `ttc check --product brewlog --task set-ratio` as the expert suggested."
+    }
+  ]
+}

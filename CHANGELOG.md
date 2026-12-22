@@ -5,6 +5,15 @@ All notable changes to `ttc` are recorded here. The format follows
 [semantic versioning](https://semver.org/). Until 1.0, a minor version may change the study format
 or the result format; each entry says when it does.
 
+## [Unreleased]
+
+### Fixed
+
+- Checks: the same data now compares equal wherever it comes from. A file parsed as JSON, a
+  `value` in the checks file and a literal in an expression all hold whole numbers the same way, so
+  `config == expected` works when one came from JSON and the other from YAML. Before, it was always
+  false. Found by `products/ttc`, a study of ttc's own docs.
+
 ## [0.2.0] - 2026-12-21
 
 The study format is unchanged. In results, `proctor_backend` may now be `none`.

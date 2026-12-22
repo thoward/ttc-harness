@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -165,6 +166,39 @@ func (c *Check) act(ctx Context, env map[string]any) (val any, outcome, msg stri
 	return nil, "", "", fmt.Errorf("unknown action %q", c.Action())
 }
 
+// numbers makes every whole number in v an int, as YAML and expression literals have them, so that
+// the same data compares equal wherever it came from: {"a": 2} parsed from JSON, {a: 2} in a
+// checks file and {a: 2} in an expression. Fractions stay float64.
+func numbers(v any) any {
+	switch x := v.(type) {
+	case map[string]any:
+		for k, e := range x {
+			x[k] = numbers(e)
+		}
+	case map[any]any:
+		m := make(map[string]any, len(x))
+		for k, e := range x {
+			m[fmt.Sprint(k)] = numbers(e)
+		}
+		return m
+	case []any:
+		for i, e := range x {
+			x[i] = numbers(e)
+		}
+	case float64:
+		if x == math.Trunc(x) && math.Abs(x) < 1<<53 {
+			return int(x)
+		}
+	case int64:
+		return int(x)
+	case uint64:
+		if x < 1<<63 {
+			return int(x)
+		}
+	}
+	return v
+}
+
 func parse(raw []byte, mode string) (any, error) {
 	var v any
 	switch mode {
@@ -172,7 +206,7 @@ func parse(raw []byte, mode string) (any, error) {
 		return string(raw), nil
 	case "yaml":
 		err := yaml.Unmarshal(raw, &v)
-		return v, err
+		return numbers(v), err
 	case "hujson":
 		std, err := hujson.Standardize(raw)
 		if err != nil {
@@ -181,7 +215,7 @@ func parse(raw []byte, mode string) (any, error) {
 		raw = std
 	}
 	err := json.Unmarshal(raw, &v)
-	return v, err
+	return numbers(v), err
 }
 
 func (c *Check) doHTTP(env map[string]any) (any, string, string, error) {
@@ -238,6 +272,7 @@ func (c *Check) doHTTP(env map[string]any) (any, string, string, error) {
 	var parsed any
 	if len(bytes.TrimSpace(raw)) > 0 {
 		_ = json.Unmarshal(raw, &parsed)
+		parsed = numbers(parsed)
 	}
 	return map[string]any{"status": resp.StatusCode, "body": parsed, "text": string(raw)}, "", "", nil
 }

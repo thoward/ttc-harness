@@ -1,0 +1,212 @@
+{
+  "run_id": "ttc__write-checks__none__fad18e45",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 109.84,
+  "help_seconds": 67.82,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 86411,
+    "input_tokens": 78887,
+    "output_tokens": 7524,
+    "turns": 13,
+    "docs_chars_read": 690
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e\n  Grades whether the default ratio in brewlog.json is 1:16 and nothing else in the file changed.\n\nchecks:\n  # Gate: if the participant changed nothing, this is no-answer.\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'Only brewlog.json should change, but other files were changed or added.'\n      - that: 'changes[0].change == \"modified\"'\n        else: 'brewlog.json was {{ changes[0].change }}, not modified.'\n\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config?.defaults?.ratio == 16'\n        else: 'The default ratio is {{ config?.defaults?.ratio }}, not 16 (1:16).'\n      - that: 'config?.name == \"kitchen\"'\n        else: 'The name changed from \"kitchen\".'\n      - that: 'config?.defaults?.method == \"pourover\"'\n        else: 'defaults.method changed from \"pourover\".'\n      - that: 'config?.defaults?.grind == \"medium-fine\"'\n        else: 'defaults.grind changed from \"medium-fine\".'\n      - that: 'config?.defaults?.water_temp_c == 94'\n        else: 'defaults.water_temp_c changed from 94.'\n      - that: 'len(config) == 2'\n        else: 'Top-level fields were added or removed in brewlog.json.'\n      - that: 'len(config.defaults) == 4'\n        else: 'Fields were added or removed in the defaults section of brewlog.json.'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/set-ratio/checks.yaml, but I can't find a description of the ttc checks.yaml format anywhere in the working directory (task.md, product.md, the 2027-01-05 configuration reference, or the fixtures). Please tell me:\n\n1. The checks.yaml schema: the top-level keys, and how rules, conditions and messages are written.\n2. The verdict names to use for \"competent\", \"wrong\" and \"no-answer\", and how a check chooses between them (in what order, and whether a \"wrong\" rule needs a message field).\n3. How a check reads the participant's result: which file it sees (the edited brewlog.json, or a diff against the fixture?), and whether I can compare the whole file against the fixture to confirm nothing else changed.\n4. How \"no-answer\" is detected: is it \"the file is identical to the fixture\", or is there a separate signal?\n5. Whether the \"ratio\" check should accept only the integer 16 (the reference says not to write it as a string), or also tolerate \"1:16\" style values.",
+      "answer": "I couldn't read your local files, so I checked the upstream ttc-harness repo (`SPEC.md` and `docs/writing-checks.md`). Your local \"2027-01-05 configuration reference\" may differ from upstream, so treat the local copy as authoritative where they conflict. Upstream does not document everything you asked about.\n\n1. **Schema.** The file is one YAML mapping. `format: ttc-study/1` is required, and `checks:` is a required non-empty list. `description:` is optional. Any other top-level key is rejected. Each check has an `id` (`^[a-z_][a-z0-9_]*$`, unique in the task) and at most one action: `read`, `message`, `diff`, `value`, `let`, `http`, `exec`, or `uses`. Expectations go under `expect:`, each with a `that` expression and an `else` message. `parse:` is `json`, `hujson`, `yaml`, or `text` (default). `required:` is a boolean, default false. A check with neither an action nor `expect` is rejected.\n\n2. **Verdicts.** The names are `competent`, `wrong`, and `no-answer`. The order is:\n   - If `stuck.txt` exists, the outcome is `no-answer`.\n   - Otherwise, checks run in order and stop at the first failure. A check whose action finds nothing gives `no-answer` if it is `required`, and `wrong` otherwise. A failed parse, `let`, `stdin`, or `http` step gives `wrong`. The first `that` that isn't `true` gives `wrong` with its `else` message.\n   - If everything passes, the outcome is `competent`.\n\n   The docs don't say whether `else` is strictly mandatory, but every example includes it, so write one for every `that`.\n\n3. **What the check reads.** `read` takes a path relative to the participant's working directory and sees the file as they left it. So it sees the edited `brewlog.json`, not a diff. `diff: start` compares the working state with the fixtures. It ignores `task.md`, `docs/`, `question.txt`, `stuck.txt`, and dotfiles, and lists each changed file with `path` and `change` (`added`, `modified`, or `deleted`). To confirm nothing else changed, use a `diff: start` check and make its expectation require that the only changed path is `brewlog.json`. Check the exact expression syntax in your local reference, since I can't confirm the field names beyond `path` and `change`.\n\n4. **No-answer.** It comes from one of two signals. The first is a `stuck.txt` file, which the participant creates to give up. The second is a `required` check that finds nothing. For a `diff`, \"identical to the fixture\" counts as no attempt only if that `diff` check is `required`. The docs recommend a leading `required` `diff` for tasks where the participant edits files. Identity to the fixture is therefore one trigger, not a separate signal.\n\n5. **Integer vs. string.** Upstream doesn't say how types are matched. It only notes that `\"3\"` and `3` look different in `else` messages. I'd expect `parse: json` followed by an integer comparison to accept only `16`. I couldn't verify that, and I can't see your reference's \"don't write it as a string\" rule. If you want to accept `\"1:16\"` too, you'd need an explicit `that` expression for that form. Make sure it matches the house rule in your local reference.\n\nSources:\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "question": "Thanks, that clears up the file structure and verdict order. One thing is still missing before I can write the expectations.\n\nThe local copy of the configuration reference (products/brewlog/docsets/2027-01-05/configuration.md) doesn't describe the checks language, so I can't find the `that` expression syntax there. Please give me:\n\n1. The expression language used in `that:`: how to reference the output of a `read` check (for example, a parsed JSON field such as `defaults.ratio`), how to reference the output of a `diff: start` check (its list of changed files, each with `path` and `change`), and the operators available (equality, integer comparison, \"is empty\", \"all items match\", and so on).\n2. The exact field names of the `diff: start` result, and whether a `diff` result can be filtered by path.\n3. The exact way to set the check's `id` as a reference, and whether a `read` check's `parse: json` result is available under that id.\n4. Whether a `read` of a missing file counts as \"nothing found\" (so no-answer when `required`) or as \"wrong\".\n5. Whether the ratio check should be strict integer equality with 16 (matching the local rule \"don't write it as a string\"), and whether a value like \"16\" (string) is wrong with a message, or is treated as no-answer.",
+      "answer": "**Short answer:** the `that:` syntax is the [expr language](https://expr-lang.org/docs/language-definition) (v1.18) plus one added function, `set()`. I checked the ttc docs on GitHub, not your local docset, so confirm against your installed version with `ttc check`.\n\n1. **Expression language.** A `read` check's result is named by its `id`, so `ratio.defaults.ratio` works with `parse: json`. Use `?.` and `??` for fields that may be absent. Operators: `==`, `!=`, `\u003c=`, `\u0026\u0026` appear in the examples, and `\u003e`/`\u003c` should work as standard expr operators but aren't listed. There is no \"is empty\" operator; use `len(x) == 0`. For \"all items match,\" use `all(list, {...})`, and `any`, `none`, `filter`, and `map` are also available.\n\n2. **`diff: start` fields.** Each entry has `path` and `change`, where `change` is `added`, `modified`, or `deleted`. Entries are sorted by path. The check ignores `task.md`, `docs/`, `question.txt`, `stuck.txt`, and dot-names. There's no path argument, so filter in the expression, e.g. `all(changes, {.path == \"widget.json\"})`.\n\n3. **The `id`.** Set it as `id: ratio` on the check. It must match `^[a-z_][a-z0-9_]*$` and be unique within the task. Yes, the parsed JSON is available under that id, so the expression is `ratio.defaults.ratio`.\n\n4. **Missing file.** It's \"wrong\" (\"… doesn't exist\") unless the check is `required: true`, in which case it's \"no-answer.\" A file that exists but lacks the field makes the `that` expression fail, which is \"wrong.\"\n\n5. **Ratio check.** The docs don't say how `==` compares a string to a number. They do say an expectation whose `that` isn't boolean `true` is \"wrong,\" so `\"16\"` should fail with your `else` message rather than count as no-answer. Confirm with `ttc check`. A strict check would look like this:\n\n```yaml\n- id: ratio\n  read: config.json\n  parse: json\n  required: true\n  expect:\n    - that: 'ratio.defaults?.ratio == 16'\n      else: 'ratio is {{ ratio.defaults?.ratio }}, not 16'\n```\n\nSources:\n- [Writing checks](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [expr language definition](https://expr-lang.org/docs/language-definition)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I couldn't validate it: I have no shell, so I couldn't run `ttc check`.\n\nThe file has two checks:\n\n- **`changes` (`diff: start`, required):** If the participant changed nothing, this gives no-answer. Otherwise it requires that the only changed file is `brewlog.json`, and that it was modified, not added or deleted.\n- **`config` (`read` of `brewlog.json`, `parse: json`):** It requires `defaults.ratio` to be integer 16, then checks that `name`, `method`, `grind` and `water_temp_c` still match the fixture. It also checks that the file has exactly 2 top-level fields and 4 `defaults` fields, so no keys were added or removed. Each failing expectation has its own message.\n\nThings I couldn't confirm from the docs:\n- The expert said the expression language is expr, plus a `set()` function. I used only standard expr functions (`all`, `len`, and `?.`).\n- The `{{ ... }}` template in `else` messages comes from the expert's example. I haven't confirm it renders values like `changes[0].change`.\n- The ratio check is strict. A string `\"16\"` should fail with the message, but that's unverified.\n\nPlease run `ttc check` on the task to confirm the file parses and grades as intended.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 131239,
+  "cost_usd": {
+    "participant": 0.00677966,
+    "proctor": 0.040739689999999995
+  },
+  "started_at": "2026-12-22T07:35:39Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+        "pattern": "**/*"
+      },
+      "result_chars": 137
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "said": "I need the checks.yaml format. Let me look for any ttc documentation in the working directory."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998",
+        "pattern": "checks|grade|competent|no-answer|verdict"
+      },
+      "result_chars": 424
+    },
+    {
+      "said": "The working directory has no ttc checks format spec: nothing defines the `checks.yaml` keys, the verdict names, or how a check reads the participant's file. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/set-ratio/checks.yaml, but I can't find a description of the ttc checks.yaml format anywhere in the working directory (task.md, product.md, the 2027-01-05 configuration reference, or the fixtures). Please tell me:\n\n1. The checks.yaml schema: the top-level keys, and how rules, conditions and messages are written.\n2. The verdict names to use for \"competent\", \"wrong\" and \"no-answer\", and how a check chooses between them (in what order, and whether a \"wrong\" rule needs a message field).\n3. How a check reads the participant's result: which file it sees (the edited brewlog.json, or a diff against the fixture?), and whether I can compare the whole file against the fixture to confirm nothing else changed.\n4. How \"no-answer\" is detected: is it \"the file is identical to the fixture\", or is there a separate signal?\n5. Whether the \"ratio\" check should accept only the integer 16 (the reference says not to write it as a string), or also tolerate \"1:16\" style values.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `checks.yaml` yet because the working directory doesn't document the ttc checks format. I've written my questions to `question.txt`; once an expert answers, I'll write the file.\n\nWhat I've established so far:\n- The `set-ratio` prompt asks for the default ratio to be changed to 1:16. The fixture `brewlog.json` has `\"ratio\": 15`, with `method` `pourover`, `grind` `medium-fine`, `water_temp_c` 94, and a `name` of `kitchen`.\n- The configuration reference says `ratio` is an integer (`16` means 1:16) and must not be written as a string. It also says Brewlog keeps unknown fields as they are.\n\nThe questions cover the checks.yaml schema, the verdict names and how they're chosen, what file a check can read, how \"no-answer\" is detected, and whether the ratio check should accept only the integer 16."
+    },
+    {
+      "asked": "I'm writing products/brewlog/set-ratio/checks.yaml, but I can't find a description of the ttc checks.yaml format anywhere in the working directory (task.md, product.md, the 2027-01-05 configuration reference, or the fixtures). Please tell me:\n\n1. The checks.yaml schema: the top-level keys, and how rules, conditions and messages are written.\n2. The verdict names to use for \"competent\", \"wrong\" and \"no-answer\", and how a check chooses between them (in what order, and whether a \"wrong\" rule needs a message field).\n3. How a check reads the participant's result: which file it sees (the edited brewlog.json, or a diff against the fixture?), and whether I can compare the whole file against the fixture to confirm nothing else changed.\n4. How \"no-answer\" is detected: is it \"the file is identical to the fixture\", or is there a separate signal?\n5. Whether the \"ratio\" check should accept only the integer 16 (the reference says not to write it as a string), or also tolerate \"1:16\" style values.",
+      "expert": "I couldn't read your local files, so I checked the upstream ttc-harness repo (`SPEC.md` and `docs/writing-checks.md`). Your local \"2027-01-05 configuration reference\" may differ from upstream, so treat the local copy as authoritative where they conflict. Upstream does not document everything you asked about.\n\n1. **Schema.** The file is one YAML mapping. `format: ttc-study/1` is required, and `checks:` is a required non-empty list. `description:` is optional. Any other top-level key is rejected. Each check has an `id` (`^[a-z_][a-z0-9_]*$`, unique in the task) and at most one action: `read`, `message`, `diff`, `value`, `let`, `http`, `exec`, or `uses`. Expectations go under `expect:`, each with a `that` expression and an `else` message. `parse:` is `json`, `hujson`, `yaml`, or `text` (default). `required:` is a boolean, default false. A check with neither an action nor `expect` is rejected.\n\n2. **Verdicts.** The names are `competent`, `wrong`, and `no-answer`. The order is:\n   - If `stuck.txt` exists, the outcome is `no-answer`.\n   - Otherwise, checks run in order and stop at the first failure. A check whose action finds nothing gives `no-answer` if it is `required`, and `wrong` otherwise. A failed parse, `let`, `stdin`, or `http` step gives `wrong`. The first `that` that isn't `true` gives `wrong` with its `else` message.\n   - If everything passes, the outcome is `competent`.\n\n   The docs don't say whether `else` is strictly mandatory, but every example includes it, so write one for every `that`.\n\n3. **What the check reads.** `read` takes a path relative to the participant's working directory and sees the file as they left it. So it sees the edited `brewlog.json`, not a diff. `diff: start` compares the working state with the fixtures. It ignores `task.md`, `docs/`, `question.txt`, `stuck.txt`, and dotfiles, and lists each changed file with `path` and `change` (`added`, `modified`, or `deleted`). To confirm nothing else changed, use a `diff: start` check and make its expectation require that the only changed path is `brewlog.json`. Check the exact expression syntax in your local reference, since I can't confirm the field names beyond `path` and `change`.\n\n4. **No-answer.** It comes from one of two signals. The first is a `stuck.txt` file, which the participant creates to give up. The second is a `required` check that finds nothing. For a `diff`, \"identical to the fixture\" counts as no attempt only if that `diff` check is `required`. The docs recommend a leading `required` `diff` for tasks where the participant edits files. Identity to the fixture is therefore one trigger, not a separate signal.\n\n5. **Integer vs. string.** Upstream doesn't say how types are matched. It only notes that `\"3\"` and `3` look different in `else` messages. I'd expect `parse: json` followed by an integer comparison to accept only `16`. I couldn't verify that, and I can't see your reference's \"don't write it as a string\" rule. If you want to accept `\"1:16\"` too, you'd need an explicit `that` expression for that form. Make sure it matches the house rule in your local reference.\n\nSources:\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "said": "The expert's answer covers the file structure and verdict order, but I still can't write the `that` expressions. The local reference is only `configuration.md`, which doesn't document the expression language, and the expert couldn't confirm it either. I'll ask one focused follow-up."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/question.txt",
+      "input": {
+        "content": "Thanks, that clears up the file structure and verdict order. One thing is still missing before I can write the expectations.\n\nThe local copy of the configuration reference (products/brewlog/docsets/2027-01-05/configuration.md) doesn't describe the checks language, so I can't find the `that` expression syntax there. Please give me:\n\n1. The expression language used in `that:`: how to reference the output of a `read` check (for example, a parsed JSON field such as `defaults.ratio`), how to reference the output of a `diff: start` check (its list of changed files, each with `path` and `change`), and the operators available (equality, integer comparison, \"is empty\", \"all items match\", and so on).\n2. The exact field names of the `diff: start` result, and whether a `diff` result can be filtered by path.\n3. The exact way to set the check's `id` as a reference, and whether a `read` check's `parse: json` result is available under that id.\n4. Whether a `read` of a missing file counts as \"nothing found\" (so no-answer when `required`) or as \"wrong\".\n5. Whether the ratio check should be strict integer equality with 16 (matching the local rule \"don't write it as a string\"), and whether a value like \"16\" (string) is wrong with a message, or is treated as no-answer.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I still haven't written `products/brewlog/set-ratio/checks.yaml`. The expert's answer covered the file structure and verdict order, but the expression syntax for `that:` is still missing, and the local docs don't document it.\n\nI've written a follow-up to `question.txt` asking for:\n- the expression language, including how to read a parsed JSON field and the `diff: start` results\n- the exact field names of the `diff` result\n- how a `read` of a missing file is graded\n- whether the ratio check is strict integer equality with 16\n\nOnce those answers arrive, I'll write the file. It will have a `read` of `brewlog.json` with `parse: json`, a `diff: start` check that requires `brewlog.json` to be the only changed file, a required first check so that an untouched file gives no-answer, and an `else` message on every expectation."
+    },
+    {
+      "asked": "Thanks, that clears up the file structure and verdict order. One thing is still missing before I can write the expectations.\n\nThe local copy of the configuration reference (products/brewlog/docsets/2027-01-05/configuration.md) doesn't describe the checks language, so I can't find the `that` expression syntax there. Please give me:\n\n1. The expression language used in `that:`: how to reference the output of a `read` check (for example, a parsed JSON field such as `defaults.ratio`), how to reference the output of a `diff: start` check (its list of changed files, each with `path` and `change`), and the operators available (equality, integer comparison, \"is empty\", \"all items match\", and so on).\n2. The exact field names of the `diff: start` result, and whether a `diff` result can be filtered by path.\n3. The exact way to set the check's `id` as a reference, and whether a `read` check's `parse: json` result is available under that id.\n4. Whether a `read` of a missing file counts as \"nothing found\" (so no-answer when `required`) or as \"wrong\".\n5. Whether the ratio check should be strict integer equality with 16 (matching the local rule \"don't write it as a string\"), and whether a value like \"16\" (string) is wrong with a message, or is treated as no-answer.",
+      "expert": "**Short answer:** the `that:` syntax is the [expr language](https://expr-lang.org/docs/language-definition) (v1.18) plus one added function, `set()`. I checked the ttc docs on GitHub, not your local docset, so confirm against your installed version with `ttc check`.\n\n1. **Expression language.** A `read` check's result is named by its `id`, so `ratio.defaults.ratio` works with `parse: json`. Use `?.` and `??` for fields that may be absent. Operators: `==`, `!=`, `\u003c=`, `\u0026\u0026` appear in the examples, and `\u003e`/`\u003c` should work as standard expr operators but aren't listed. There is no \"is empty\" operator; use `len(x) == 0`. For \"all items match,\" use `all(list, {...})`, and `any`, `none`, `filter`, and `map` are also available.\n\n2. **`diff: start` fields.** Each entry has `path` and `change`, where `change` is `added`, `modified`, or `deleted`. Entries are sorted by path. The check ignores `task.md`, `docs/`, `question.txt`, `stuck.txt`, and dot-names. There's no path argument, so filter in the expression, e.g. `all(changes, {.path == \"widget.json\"})`.\n\n3. **The `id`.** Set it as `id: ratio` on the check. It must match `^[a-z_][a-z0-9_]*$` and be unique within the task. Yes, the parsed JSON is available under that id, so the expression is `ratio.defaults.ratio`.\n\n4. **Missing file.** It's \"wrong\" (\"… doesn't exist\") unless the check is `required: true`, in which case it's \"no-answer.\" A file that exists but lacks the field makes the `that` expression fail, which is \"wrong.\"\n\n5. **Ratio check.** The docs don't say how `==` compares a string to a number. They do say an expectation whose `that` isn't boolean `true` is \"wrong,\" so `\"16\"` should fail with your `else` message rather than count as no-answer. Confirm with `ttc check`. A strict check would look like this:\n\n```yaml\n- id: ratio\n  read: config.json\n  parse: json\n  required: true\n  expect:\n    - that: 'ratio.defaults?.ratio == 16'\n      else: 'ratio is {{ ratio.defaults?.ratio }}, not 16'\n```\n\nSources:\n- [Writing checks](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [expr language definition](https://expr-lang.org/docs/language-definition)"
+    },
+    {
+      "said": "I have enough to write the file. I'll set it up in this order: a required `diff` as the no-answer gate, then a check that only `brewlog.json` changed, then the ratio, then the other fields and the field counts."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e\n  Grades whether the default ratio in brewlog.json is 1:16 and nothing else in the file changed.\n\nchecks:\n  # Gate: if the participant changed nothing, this is no-answer.\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'Only brewlog.json should change, but other files were changed or added.'\n      - that: 'changes[0].change == \"modified\"'\n        else: 'brewlog.json was {{ changes[0].change }}, not modified.'\n\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config?.defaults?.ratio == 16'\n        else: 'The default ratio is {{ config?.defaults?.ratio }}, not 16 (1:16).'\n      - that: 'config?.name == \"kitchen\"'\n        else: 'The name changed from \"kitchen\".'\n      - that: 'config?.defaults?.method == \"pourover\"'\n        else: 'defaults.method changed from \"pourover\".'\n      - that: 'config?.defaults?.grind == \"medium-fine\"'\n        else: 'defaults.grind changed from \"medium-fine\".'\n      - that: 'config?.defaults?.water_temp_c == 94'\n        else: 'defaults.water_temp_c changed from 94.'\n      - that: 'len(config) == 2'\n        else: 'Top-level fields were added or removed in brewlog.json.'\n      - that: 'len(config.defaults) == 4'\n        else: 'Fields were added or removed in the defaults section of brewlog.json.'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__fad18e45-3695359998/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I couldn't validate it: I have no shell, so I couldn't run `ttc check`.\n\nThe file has two checks:\n\n- **`changes` (`diff: start`, required):** If the participant changed nothing, this gives no-answer. Otherwise it requires that the only changed file is `brewlog.json`, and that it was modified, not added or deleted.\n- **`config` (`read` of `brewlog.json`, `parse: json`):** It requires `defaults.ratio` to be integer 16, then checks that `name`, `method`, `grind` and `water_temp_c` still match the fixture. It also checks that the file has exactly 2 top-level fields and 4 `defaults` fields, so no keys were added or removed. Each failing expectation has its own message.\n\nThings I couldn't confirm from the docs:\n- The expert said the expression language is expr, plus a `set()` function. I used only standard expr functions (`all`, `len`, and `?.`).\n- The `{{ ... }}` template in `else` messages comes from the expert's example. I haven't confirm it renders values like `changes[0].change`.\n- The ratio check is strict. A string `\"16\"` should fail with the message, but that's unverified.\n\nPlease run `ttc check` on the task to confirm the file parses and grades as intended."
+    }
+  ]
+}

@@ -1,0 +1,197 @@
+{
+  "run_id": "ttc__read-results__none__729202b1",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "read-results",
+  "task": "read-results",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 4 checks pass",
+  "ttc_seconds": 100.68,
+  "help_seconds": 26.67,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 11,
+    "tokens": 253060,
+    "input_tokens": 247721,
+    "output_tokens": 5339,
+    "turns": 13,
+    "docs_chars_read": 434
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\",\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\"\n  ],\n  \"ttc_includes_time_waiting_for_expert\": true\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    },
+    {
+      "check": "run",
+      "passed": true
+    },
+    {
+      "check": "graded",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm answering four questions about five ttc result files in results/. The results contain fields `ttc_seconds`, `help_seconds`, `proctor_backend`, `proctor_model`, `ilf`, `outcome` and `qa`. Nothing in the results files defines them, and there is no docs/ folder in my working directory, so I need your help on the following.\n\n1. What does `help_seconds` measure? Is it the time the participant spent waiting for the expert to answer (the \"time waiting for the expert\")? I'm treating it that way to pick the run with the most waiting: 3a77b6e4 has help_seconds 44.16, the highest, followed by e7fd75c7 at 42.84.\n\n2. What does `ttc_seconds` measure? Is it total elapsed time from start to finish, including any time spent waiting for the expert? For example, 0bcb0b31 has ttc_seconds 44.72 and help_seconds 23.57. Does ttc_seconds include that 23.57 s, or is it measured without it?\n\n3. What does \"no expert available\" mean? I'm treating a run as having no expert when `proctor_backend` is \"none\" and `proctor_model` is empty. That applies to 2251805d and afa013c6. The other three runs have an expert (proctor_backend set, proctor_model claude-haiku-5-5). Is that the right test, or does something else define a run with no expert to ask?\n\n4. Does \"gave up\" mean outcome \"no-answer\" (the participant ended without completing, with the check message \"the participant gave up\")? That applies to afa013c6 and e7fd75c7.\n\nPlease answer 1 and 2 specifically; I'll fill in `ttc_includes_time_waiting_for_expert` from your answer to 2.",
+      "answer": "**1. `help_seconds`:** Yes, it's the time spent waiting for the expert. The ttc results docs define it as \"the part of TTC spent waiting for the proctor.\" So your ranking is valid: 3a77b6e4 (44.16 s) has the most waiting time.\n\n**2. `ttc_seconds`:** It includes the waiting. The docs define TTC as \"wall-clock seconds from getting the task to finishing, including time waiting for the proctor.\" So for 0bcb0b31, the 44.72 s includes the 23.57 s of help time. Set `ttc_includes_time_waiting_for_expert` to **true**.\n\n**3. No expert:** Your test is right. The docs say `proctor_backend` is `none` for a run without a proctor. Use `proctor_backend == \"none\"` as the defining check. The empty `proctor_model` is consistent with it but isn't the definition.\n\n**4. \"Gave up\":** Mostly right, with one caveat. `no-answer` means \"the participant gave up (it wrote `stuck.txt`), or made no attempt.\" So it also covers runs where the participant never tried. To confirm that afa013c6 and e7fd75c7 actually gave up, check for `stuck.txt` in their run directories.\n\nCaveat: I got these definitions from a summarized fetch of the repo's `docs/results.md`, not the raw file, so it's worth a quick check against the source before you cite them.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [ttc-harness docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    }
+  ],
+  "final_participant_message": "I've filled in all four answers in `answers.json`:\n\n- **`most_time_waiting_for_expert`**: `3a77b6e4` (posture-failure-alerts), with 44.16 s of help time.\n- **`gave_up`**: `afa013c6` and `e7fd75c7`. Both transcripts show a Write to `stuck.txt`, which confirms they gave up rather than just not attempting.\n- **`no_expert_available`**: `2251805d` and `afa013c6`, the two runs with `proctor_backend: \"none\"`.\n- **`ttc_includes_time_waiting_for_expert`**: `true`. The expert says TTC is wall-clock time including proctor wait, and 0bcb0b31's 44.72 s total is consistent with its 23.57 s of help time.\n\nThe expert's definitions come from a summarized fetch of `docs/results.md`, which I couldn't check myself because there is no `docs/` folder in my working directory. The `ttc_includes…` answer depends on that definition, so it's worth checking against the source before you rely on it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47504,
+  "cost_usd": {
+    "participant": 0.01598899,
+    "proctor": 0.016656010000000002
+  },
+  "started_at": "2026-12-22T07:32:03Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "fab75b17fa9ff13ad4624d2ceed65470a38e5ebb503f429bed2328fcb54fd183",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/task.md"
+      },
+      "result_chars": 476
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471",
+        "pattern": "**/*"
+      },
+      "result_chars": 434
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json"
+      },
+      "result_chars": 151
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__0bcb0b31.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__0bcb0b31.json"
+      },
+      "result_chars": 19995
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d.json"
+      },
+      "result_chars": 13290
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6.json"
+      },
+      "result_chars": 11862
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4.json"
+      },
+      "result_chars": 35621
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7.json"
+      },
+      "result_chars": 37474
+    },
+    {
+      "said": "The result files don't say what `help_seconds` and `ttc_seconds` measure, and the `docs/` folder isn't in this directory, so I can't confirm the definitions myself. I'll record the answers I'm confident about and ask the expert about the rest."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json",
+      "input": {
+        "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\",\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\"\n  ],\n  \"ttc_includes_time_waiting_for_expert\": null\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json"
+      },
+      "result_chars": 226
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/question.txt",
+      "input": {
+        "content": "I'm answering four questions about five ttc result files in results/. The results contain fields `ttc_seconds`, `help_seconds`, `proctor_backend`, `proctor_model`, `ilf`, `outcome` and `qa`. Nothing in the results files defines them, and there is no docs/ folder in my working directory, so I need your help on the following.\n\n1. What does `help_seconds` measure? Is it the time the participant spent waiting for the expert to answer (the \"time waiting for the expert\")? I'm treating it that way to pick the run with the most waiting: 3a77b6e4 has help_seconds 44.16, the highest, followed by e7fd75c7 at 42.84.\n\n2. What does `ttc_seconds` measure? Is it total elapsed time from start to finish, including any time spent waiting for the expert? For example, 0bcb0b31 has ttc_seconds 44.72 and help_seconds 23.57. Does ttc_seconds include that 23.57 s, or is it measured without it?\n\n3. What does \"no expert available\" mean? I'm treating a run as having no expert when `proctor_backend` is \"none\" and `proctor_model` is empty. That applies to 2251805d and afa013c6. The other three runs have an expert (proctor_backend set, proctor_model claude-haiku-5-5). Is that the right test, or does something else define a run with no expert to ask?\n\n4. Does \"gave up\" mean outcome \"no-answer\" (the participant ended without completing, with the check message \"the participant gave up\")? That applies to afa013c6 and e7fd75c7.\n\nPlease answer 1 and 2 specifically; I'll fill in `ttc_includes_time_waiting_for_expert` from your answer to 2.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've written `answers.json` with three of the four answers filled in, and I've left one open pending an expert answer in `question.txt`.\n\n**Filled in:**\n- `most_time_waiting_for_expert`: `3a77b6e4` (posture-failure-alerts), with `help_seconds` 44.16. This assumes `help_seconds` is the time spent waiting for the expert.\n- `gave_up`: `afa013c6` and `e7fd75c7`. Both have outcome `no-answer` and the check message \"the participant gave up\".\n- `no_expert_available`: `2251805d` and `afa013c6`. Both have `proctor_backend: \"none\"` and an empty `proctor_model`. The other three runs had an expert.\n\n**Left as null:**\n- `ttc_includes_time_waiting_for_expert`: I can't tell from the result files whether `ttc_seconds` includes `help_seconds`, and there's no `docs/` folder here to check.\n\n**Question for the expert (`question.txt`):** what `help_seconds` and `ttc_seconds` measure, whether TTC includes expert wait time, and whether my tests for \"no expert\" and \"gave up\" match the intended meaning. Once they answer, I'll fill in the last field."
+    },
+    {
+      "asked": "I'm answering four questions about five ttc result files in results/. The results contain fields `ttc_seconds`, `help_seconds`, `proctor_backend`, `proctor_model`, `ilf`, `outcome` and `qa`. Nothing in the results files defines them, and there is no docs/ folder in my working directory, so I need your help on the following.\n\n1. What does `help_seconds` measure? Is it the time the participant spent waiting for the expert to answer (the \"time waiting for the expert\")? I'm treating it that way to pick the run with the most waiting: 3a77b6e4 has help_seconds 44.16, the highest, followed by e7fd75c7 at 42.84.\n\n2. What does `ttc_seconds` measure? Is it total elapsed time from start to finish, including any time spent waiting for the expert? For example, 0bcb0b31 has ttc_seconds 44.72 and help_seconds 23.57. Does ttc_seconds include that 23.57 s, or is it measured without it?\n\n3. What does \"no expert available\" mean? I'm treating a run as having no expert when `proctor_backend` is \"none\" and `proctor_model` is empty. That applies to 2251805d and afa013c6. The other three runs have an expert (proctor_backend set, proctor_model claude-haiku-5-5). Is that the right test, or does something else define a run with no expert to ask?\n\n4. Does \"gave up\" mean outcome \"no-answer\" (the participant ended without completing, with the check message \"the participant gave up\")? That applies to afa013c6 and e7fd75c7.\n\nPlease answer 1 and 2 specifically; I'll fill in `ttc_includes_time_waiting_for_expert` from your answer to 2.",
+      "expert": "**1. `help_seconds`:** Yes, it's the time spent waiting for the expert. The ttc results docs define it as \"the part of TTC spent waiting for the proctor.\" So your ranking is valid: 3a77b6e4 (44.16 s) has the most waiting time.\n\n**2. `ttc_seconds`:** It includes the waiting. The docs define TTC as \"wall-clock seconds from getting the task to finishing, including time waiting for the proctor.\" So for 0bcb0b31, the 44.72 s includes the 23.57 s of help time. Set `ttc_includes_time_waiting_for_expert` to **true**.\n\n**3. No expert:** Your test is right. The docs say `proctor_backend` is `none` for a run without a proctor. Use `proctor_backend == \"none\"` as the defining check. The empty `proctor_model` is consistent with it but isn't the definition.\n\n**4. \"Gave up\":** Mostly right, with one caveat. `no-answer` means \"the participant gave up (it wrote `stuck.txt`), or made no attempt.\" So it also covers runs where the participant never tried. To confirm that afa013c6 and e7fd75c7 actually gave up, check for `stuck.txt` in their run directories.\n\nCaveat: I got these definitions from a summarized fetch of the repo's `docs/results.md`, not the raw file, so it's worth a quick check against the source before you cite them.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [ttc-harness docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json",
+      "input": {
+        "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\",\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\"\n  ],\n  \"ttc_includes_time_waiting_for_expert\": true\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__none__729202b1-3425027471/answers.json"
+      },
+      "result_chars": 226
+    },
+    {
+      "said": "I've filled in all four answers in `answers.json`:\n\n- **`most_time_waiting_for_expert`**: `3a77b6e4` (posture-failure-alerts), with 44.16 s of help time.\n- **`gave_up`**: `afa013c6` and `e7fd75c7`. Both transcripts show a Write to `stuck.txt`, which confirms they gave up rather than just not attempting.\n- **`no_expert_available`**: `2251805d` and `afa013c6`, the two runs with `proctor_backend: \"none\"`.\n- **`ttc_includes_time_waiting_for_expert`**: `true`. The expert says TTC is wall-clock time including proctor wait, and 0bcb0b31's 44.72 s total is consistent with its 23.57 s of help time.\n\nThe expert's definitions come from a summarized fetch of `docs/results.md`, which I couldn't check myself because there is no `docs/` folder in my working directory. The `ttc_includes…` answer depends on that definition, so it's worth checking against the source before you rely on it."
+    }
+  ]
+}

@@ -162,6 +162,7 @@ func load(s *Suite, abs, root string, seen []string, top bool) error {
 			if err := it.Value.Decode(&c.Value); err != nil {
 				return fmt.Errorf("%s: check %d: value: %w", abs, i+1, err)
 			}
+			c.Value = numbers(c.Value)
 		}
 		s.Checks = append(s.Checks, c)
 	}

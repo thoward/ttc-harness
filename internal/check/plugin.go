@@ -109,5 +109,5 @@ func (p *Plugin) call(c *Check, ctx Context, env map[string]any) (any, error) {
 	if resp.Error != "" {
 		return nil, fmt.Errorf("plugin %s: %s", p.Name, resp.Error)
 	}
-	return resp.Value, nil
+	return numbers(resp.Value), nil
 }

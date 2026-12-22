@@ -1,0 +1,176 @@
+{
+  "run_id": "ttc__write-checks__v0-2-0__6a1319f7",
+  "participant": "agent",
+  "batch_id": "20261222T073833Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "v0-2-0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 32.62,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 86159,
+    "input_tokens": 79107,
+    "output_tokens": 7052,
+    "turns": 11,
+    "docs_chars_read": 31836
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: Competent only when brewlog.json's defaults.ratio is 16 (1:16) and nothing else in the file changed from the fixture (name kitchen, method pourover, grind medium-fine, ratio 15, water_temp_c 94).\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) == 1 \u0026\u0026 changes[0].path == \"brewlog.json\" \u0026\u0026 changes[0].change == \"modified\"'\n        else: 'the changed files are {{ changes }}; only brewlog.json should change, and it should be modified'\n\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog?.defaults?.ratio == 16'\n        else: 'the default ratio is {{ brewlog?.defaults?.ratio }}, not 16; it should be the integer 16 (1:16)'\n      - that: 'len(keys(brewlog)) == 2'\n        else: 'the file has {{ len(keys(brewlog)) }} top-level keys, not 2; only defaults.ratio should change'\n      - that: 'brewlog?.name == \"kitchen\"'\n        else: 'the name is {{ brewlog?.name }}, not \"kitchen\"; only defaults.ratio should change'\n      - that: 'len(keys(brewlog?.defaults ?? {})) == 4'\n        else: 'defaults has {{ len(keys(brewlog?.defaults ?? {})) }} keys, not 4; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.method == \"pourover\"'\n        else: 'defaults.method is {{ brewlog?.defaults?.method }}, not \"pourover\"; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.grind == \"medium-fine\"'\n        else: 'defaults.grind is {{ brewlog?.defaults?.grind }}, not \"medium-fine\"; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.water_temp_c == 94'\n        else: 'defaults.water_temp_c is {{ brewlog?.defaults?.water_temp_c }}, not 94; only defaults.ratio should change'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` (there's no shell), so it's untested.\n\nThe file has two checks:\n\n1. **`changes`**: a `diff: start` with `required: true`. If the participant changed nothing, the run is `no-answer`. Otherwise the only change must be a modification to `brewlog.json`; any other file, or a deleted or added file, makes the run `wrong` and the message lists what changed.\n2. **`brewlog`**: reads `brewlog.json` as JSON, then checks:\n   - `defaults.ratio` is the integer `16`. A string like `\"16\"` fails.\n   - The file still has only the keys it started with (`name`, `defaults`), and `defaults` still has its four keys.\n   - `name`, `method`, `grind` and `water_temp_c` still match the fixture (`kitchen`, `pourover`, `medium-fine`, `94`).\n\nEach failure gives a message naming the specific problem.\n\nThe `docsets/2027-01-05` reference is dated after today's date (2026-12-22). I used it as the task's docs, but you may want to check that date.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00833797,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T07:38:33Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "6bf3186366e6467108903471282325a75c0523a47cba8266220288165034f320",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*.md"
+      },
+      "result_chars": 234
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/docs/writing-checks.md"
+      },
+      "result_chars": 11777
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/SPEC.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/SPEC.md",
+        "pattern": "start|diff|required|nil|hujson"
+      },
+      "result_chars": 2433
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/docs/SPEC.md",
+        "limit": 300,
+        "offset": 200
+      },
+      "result_chars": 17263
+    },
+    {
+      "said": "Now I have what I need. The fixture starts with `ratio: 15`, and the reference says ratio is an integer and unknown fields are kept. I'll write the checks: a required `diff` (so no change means no-answer), then a parse of `brewlog.json` that checks the ratio and that the rest of the file matches the fixture."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: Competent only when brewlog.json's defaults.ratio is 16 (1:16) and nothing else in the file changed from the fixture (name kitchen, method pourover, grind medium-fine, ratio 15, water_temp_c 94).\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) == 1 \u0026\u0026 changes[0].path == \"brewlog.json\" \u0026\u0026 changes[0].change == \"modified\"'\n        else: 'the changed files are {{ changes }}; only brewlog.json should change, and it should be modified'\n\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog?.defaults?.ratio == 16'\n        else: 'the default ratio is {{ brewlog?.defaults?.ratio }}, not 16; it should be the integer 16 (1:16)'\n      - that: 'len(keys(brewlog)) == 2'\n        else: 'the file has {{ len(keys(brewlog)) }} top-level keys, not 2; only defaults.ratio should change'\n      - that: 'brewlog?.name == \"kitchen\"'\n        else: 'the name is {{ brewlog?.name }}, not \"kitchen\"; only defaults.ratio should change'\n      - that: 'len(keys(brewlog?.defaults ?? {})) == 4'\n        else: 'defaults has {{ len(keys(brewlog?.defaults ?? {})) }} keys, not 4; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.method == \"pourover\"'\n        else: 'defaults.method is {{ brewlog?.defaults?.method }}, not \"pourover\"; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.grind == \"medium-fine\"'\n        else: 'defaults.grind is {{ brewlog?.defaults?.grind }}, not \"medium-fine\"; only defaults.ratio should change'\n      - that: 'brewlog?.defaults?.water_temp_c == 94'\n        else: 'defaults.water_temp_c is {{ brewlog?.defaults?.water_temp_c }}, not 94; only defaults.ratio should change'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-2-0__6a1319f7-3867945045/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 244
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` (there's no shell), so it's untested.\n\nThe file has two checks:\n\n1. **`changes`**: a `diff: start` with `required: true`. If the participant changed nothing, the run is `no-answer`. Otherwise the only change must be a modification to `brewlog.json`; any other file, or a deleted or added file, makes the run `wrong` and the message lists what changed.\n2. **`brewlog`**: reads `brewlog.json` as JSON, then checks:\n   - `defaults.ratio` is the integer `16`. A string like `\"16\"` fails.\n   - The file still has only the keys it started with (`name`, `defaults`), and `defaults` still has its four keys.\n   - `name`, `method`, `grind` and `water_temp_c` still match the fixture (`kitchen`, `pourover`, `medium-fine`, `94`).\n\nEach failure gives a message naming the specific problem.\n\nThe `docsets/2027-01-05` reference is dated after today's date (2026-12-22). I used it as the task's docs, but you may want to check that date."
+    }
+  ]
+}

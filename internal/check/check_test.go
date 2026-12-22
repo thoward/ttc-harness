@@ -75,6 +75,8 @@ func TestEvaluate(t *testing.T) {
         else: nil should short-circuit
       - that: shout == "LOUD"
         else: 'plugin gave {{ shout }}'
+      - that: 'reply == {answer: 42} && config == {port: 8080} && echoed.stdout == config && limits == {max: 9000} && reply.answer / 4 == 10.5'
+        else: 'data from JSON and YAML should compare equal: {{ reply }} {{ config }} {{ echoed.stdout }} {{ limits }}'
 `)
 	v, err := s.Evaluate(Context{Dir: end, Start: start, Message: `{"answer": 42}`})
 	if err != nil {

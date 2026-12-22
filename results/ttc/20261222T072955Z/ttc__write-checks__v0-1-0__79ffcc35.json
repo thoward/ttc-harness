@@ -1,0 +1,188 @@
+{
+  "run_id": "ttc__write-checks__v0-1-0__79ffcc35",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "v0-1-0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 31.88,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 11,
+    "tokens": 77808,
+    "input_tokens": 71460,
+    "output_tokens": 6348,
+    "turns": 12,
+    "docs_chars_read": 21588
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that Brewlog's default recipe ratio is 1:16 (the integer 16 in brewlog.json),\n  and that nothing else in brewlog.json changed from the fixtures.\nchecks:\n  # A participant who changed nothing has made no attempt.\n  - id: changes\n    diff: start\n    required: true\n\n  # The starting brewlog.json, from products/brewlog/set-ratio/fixtures/brewlog.json.\n  - id: start\n    value:\n      name: kitchen\n      defaults:\n        method: pourover\n        grind: medium-fine\n        ratio: 15\n        water_temp_c: 94\n\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog.defaults?.ratio == 16'\n        else: 'the default ratio is {{ brewlog.defaults?.ratio }}, not 16 (1:16)'\n      - that: 'brewlog.name == start.name'\n        else: 'the name changed to {{ brewlog.name }}; only the ratio should change'\n      - that: 'brewlog.defaults?.method == start.defaults.method'\n        else: 'the default method changed to {{ brewlog.defaults?.method }}; only the ratio should change'\n      - that: 'brewlog.defaults?.grind == start.defaults.grind'\n        else: 'the default grind changed to {{ brewlog.defaults?.grind }}; only the ratio should change'\n      - that: 'brewlog.defaults?.water_temp_c == start.defaults.water_temp_c'\n        else: 'the default water_temp_c changed to {{ brewlog.defaults?.water_temp_c }}; only the ratio should change'\n      - that: 'sort(keys(brewlog)) == sort(keys(start))'\n        else: 'brewlog.json has top-level fields {{ keys(brewlog) }}; no fields should be added or removed'\n      - that: 'sort(keys(brewlog.defaults)) == sort(keys(start.defaults))'\n        else: 'the defaults have fields {{ keys(brewlog.defaults) }}; no fields should be added or removed'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` or `ttc show` because I have no shell, so the file is untested.\n\nThe checks work like this:\n\n- **No change → no-answer:** a required `diff: start` check ends the run as no-answer when the participant changed nothing.\n- **Ratio:** `brewlog.defaults.ratio` must be the integer 16. A wrong value gives \"the default ratio is X, not 16 (1:16)\".\n- **Nothing else changed:** the other fields (`name`, `method`, `grind`, `water_temp_c`) must match the fixture's values, and no top-level or `defaults` fields may be added or removed. Each failure names the field that changed.\n- **Starting values:** I hard-coded them in a `value` check, because `read` can't reach the fixtures directory.\n\nTwo things to be aware of:\n\n- I didn't check whether other files in the working directory changed. The task only constrains `brewlog.json`.\n- The configuration docset is dated 2027-01-05, which is after today's date (2026-12-22). I used it as the task says, but you may want to check that date.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.0070068100000000005,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T07:32:21Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "5d9af83f13d1fd280d300db4a430fb4d735cfdd5a46d2751a8041b7b841507c1",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851",
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 145
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/docs/writing-checks.md"
+      },
+      "result_chars": 11777
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+        "pattern": "^#+ "
+      },
+      "result_chars": 912
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+        "limit": 140,
+        "offset": 191
+      },
+      "result_chars": 7681
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/docs/SPEC.md",
+        "limit": 20,
+        "offset": 366
+      },
+      "result_chars": 944
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that Brewlog's default recipe ratio is 1:16 (the integer 16 in brewlog.json),\n  and that nothing else in brewlog.json changed from the fixtures.\nchecks:\n  # A participant who changed nothing has made no attempt.\n  - id: changes\n    diff: start\n    required: true\n\n  # The starting brewlog.json, from products/brewlog/set-ratio/fixtures/brewlog.json.\n  - id: start\n    value:\n      name: kitchen\n      defaults:\n        method: pourover\n        grind: medium-fine\n        ratio: 15\n        water_temp_c: 94\n\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog.defaults?.ratio == 16'\n        else: 'the default ratio is {{ brewlog.defaults?.ratio }}, not 16 (1:16)'\n      - that: 'brewlog.name == start.name'\n        else: 'the name changed to {{ brewlog.name }}; only the ratio should change'\n      - that: 'brewlog.defaults?.method == start.defaults.method'\n        else: 'the default method changed to {{ brewlog.defaults?.method }}; only the ratio should change'\n      - that: 'brewlog.defaults?.grind == start.defaults.grind'\n        else: 'the default grind changed to {{ brewlog.defaults?.grind }}; only the ratio should change'\n      - that: 'brewlog.defaults?.water_temp_c == start.defaults.water_temp_c'\n        else: 'the default water_temp_c changed to {{ brewlog.defaults?.water_temp_c }}; only the ratio should change'\n      - that: 'sort(keys(brewlog)) == sort(keys(start))'\n        else: 'brewlog.json has top-level fields {{ keys(brewlog) }}; no fields should be added or removed'\n      - that: 'sort(keys(brewlog.defaults)) == sort(keys(start.defaults))'\n        else: 'the defaults have fields {{ keys(brewlog.defaults) }}; no fields should be added or removed'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0-1-0__79ffcc35-1297068851/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 244
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` or `ttc show` because I have no shell, so the file is untested.\n\nThe checks work like this:\n\n- **No change → no-answer:** a required `diff: start` check ends the run as no-answer when the participant changed nothing.\n- **Ratio:** `brewlog.defaults.ratio` must be the integer 16. A wrong value gives \"the default ratio is X, not 16 (1:16)\".\n- **Nothing else changed:** the other fields (`name`, `method`, `grind`, `water_temp_c`) must match the fixture's values, and no top-level or `defaults` fields may be added or removed. Each failure names the field that changed.\n- **Starting values:** I hard-coded them in a `value` check, because `read` can't reach the fixtures directory.\n\nTwo things to be aware of:\n\n- I didn't check whether other files in the working directory changed. The task only constrains `brewlog.json`.\n- The configuration docset is dated 2027-01-05, which is after today's date (2026-12-22). I used it as the task says, but you may want to check that date."
+    }
+  ]
+}

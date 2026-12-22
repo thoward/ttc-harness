@@ -1,0 +1,189 @@
+{
+  "run_id": "ttc__write-checks__none__54f07b73",
+  "participant": "agent",
+  "batch_id": "20261222T072955Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 67.99,
+  "help_seconds": 40.96,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 60204,
+    "input_tokens": 55016,
+    "output_tokens": 5188,
+    "turns": 12,
+    "docs_chars_read": 772
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: Set Brewlog's default ratio to 1:16 (ratio 16) and change nothing else in brewlog.json.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: brew\n    read: brewlog.json\n    parse: json\n    required: true\n    expect:\n      - that: 'brew.defaults.ratio == 16'\n        else: 'defaults.ratio is {{ brew.defaults.ratio }}, not 16 (1:16).'\n      - that: 'brew.defaults.method == \"pourover\"'\n        else: 'defaults.method was changed to {{ brew.defaults.method }}; it should still be \"pourover\".'\n      - that: 'brew.defaults.grind == \"medium-fine\"'\n        else: 'defaults.grind was changed to {{ brew.defaults.grind }}; it should still be \"medium-fine\".'\n      - that: 'brew.defaults.water_temp_c == 94'\n        else: 'defaults.water_temp_c was changed to {{ brew.defaults.water_temp_c }}; it should still be 94.'\n      - that: 'brew.name == \"kitchen\"'\n        else: 'name was changed to {{ brew.name }}; it should still be \"kitchen\".'\n      - that: 'len(brew) == 2 \u0026\u0026 len(brew.defaults) == 4'\n        else: 'brewlog.json has fields that were not in the original file (top level has {{ len(brew) }} keys, defaults has {{ len(brew.defaults) }}); only defaults.ratio should have changed.'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the checks.yaml format to write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ folder, and the only files are task.md, product.md, the 2027-01-05 configuration.md, and set-ratio/fixtures/brewlog.json. Nothing I have explains how ttc checks are written.\n\nCould you tell me:\n\n1. The checks.yaml schema: the top-level keys, and how each check is declared (for example, its id, type, and the verdict it produces: competent, wrong, or no-answer).\n2. How a check reads the participant's result. Is it the post-run brewlog.json in the task directory, compared with the original fixture? If so, what is the path, and how do I refer to the file's contents?\n3. The available assertion or expression language for checking a JSON value (for example, an integer equal to 16 under defaults.ratio), and for checking that nothing else changed (for example, comparing the other keys with the fixture's values).\n4. How the wrong-verdict message is supplied. Is it a fixed string per check, or can it interpolate the actual value?\n5. How \"no-answer\" is decided. Is it the case where the file is byte-identical to the fixture, or is there a dedicated check type for that?\n6. Whether the docset-specific configuration.md should be referenced from checks.yaml, or whether it is only context for the participant.",
+      "answer": "**Short answer:** checks.yaml isn't in your working directory because the format is documented in ttc itself, not in the study files. Read `SPEC.md` §6 (checks) and `docs/writing-checks.md` in the [ttc-harness repo](https://github.com/thoward/ttc-harness). I pulled these through a summarizing fetch rather than reading the raw files, so confirm the details against the repo before you rely on them.\n\nYour premise that verdicts are per check is off. Each check doesn't declare a verdict. The outcome is computed for the whole run.\n\n1. **Schema.** The top-level keys are `format: ttc-study/1` (required), `description` (optional), and `checks` (required, non-empty list). Any other key is rejected. Each check has an optional `id` (required if it has an action; must match `^[a-z_][a-z0-9_]*$`), at most one action (`read`, `message`, `diff`, `value`, `let`, `http`, `exec`, or `uses`), optional `parse` (`json`, `hujson`, `yaml`, or `text`), optional `required`, and `expect`, a list of `{that, else}` pairs. Outcomes are `competent`, `wrong`, or `no-answer`.\n\n2. **Reading the result.** There is no built-in fixture comparison. A `read` takes a path relative to the working directory, which can't leave it, so `read: brewlog.json` with `parse: json` binds the post-run file. `diff: start` lists added, modified, or deleted files relative to the starting state.\n\n3. **Expressions.** Expressions use expr-lang 1.18, with a `set(map, key, value)` helper added. Your example would be:\n   ```yaml\n   format: ttc-study/1\n   description: Set defaults.ratio to 16 and change nothing else.\n   checks:\n     - id: changes\n       diff: start\n       required: true\n     - id: brew\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'brew.defaults.ratio == 16'\n           else: 'defaults.ratio is {{ brew.defaults.ratio }}, not 16'\n   ```\n   For \"nothing else changed,\" the spec has no dedicated syntax. You'd need to get the fixture's values into an expression, either by pasting them with a `value` check or by reading them through `exec` (which gets a `TTC_START` env var; I couldn't confirm what that points to). Then compare keys in an expression, for example with `all`/`filter` over top-level keys. Nested comparisons are awkward, so I'd test this with `ttc check` before relying on it.\n\n4. **Wrong messages.** Each `else` is a string that can contain `{{ expression }}` placeholders. Values are substituted as JSON, so the message can show the actual value.\n\n5. **No-answer.** It isn't a byte-identical-to-fixture test. The outcome is `no-answer` if `stuck.txt` exists, or if a `required` check finds nothing (a missing `read` file, an empty `message`, or a required `diff` with no changes). Putting `diff: start` with `required: true` first is the spec's recommended way to make \"did nothing\" count as no-answer rather than wrong.\n\n6. **configuration.md.** The spec doesn't mention it, so checks have no mechanism to reference it. Treat it as participant context only, and put any expected values directly in checks.yaml. Whether checks may read `docs/` files is also unaddressed, so avoid depending on that.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I haven't been able to check its format against ttc itself.\n\nThe file has two checks:\n- **`changes`**: `diff: start` with `required: true`. If the participant changed no files, the run is no-answer.\n- **`brew`**: reads `brewlog.json` as JSON (required). It expects `defaults.ratio == 16`, and that `method`, `grind`, `water_temp_c` and `name` still equal the fixture's values (`pourover`, `medium-fine`, `94`, `kitchen`). It also expects exactly 2 top-level keys and 4 `defaults` keys, so added or removed fields count as a change. Each failed expectation has an `else` message that names the field and the actual value.\n\nThe schema and expression details come from the expert's summary, which they said to confirm against `SPEC.md` §6 and `docs/writing-checks.md`. I have no web access and no local copy of those files, so I haven't confirmed them. Please run `ttc check` on this file before relying on it. Things to verify:\n- Whether a `required` check that fails is reported as no-answer, and whether that holds when it comes before the `brew` check.\n- That `len()` and `==` work on maps and lists in expr-lang as I've used them.\n- That `else` messages are shown for every failing expectation, or only the first.\n\nThe fixture values are hardcoded, so the check will need updating if the fixture changes.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 63551,
+  "cost_usd": {
+    "participant": 0.00474065,
+    "proctor": 0.02118784
+  },
+  "started_at": "2026-12-22T07:29:55Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+        "pattern": "products/brewlog/**/*"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+        "pattern": "**/*"
+      },
+      "result_chars": 137
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+        "pattern": "(?i)checks|competent|no-answer|wrong"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291",
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/question.txt",
+      "input": {
+        "content": "I need the checks.yaml format to write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ folder, and the only files are task.md, product.md, the 2027-01-05 configuration.md, and set-ratio/fixtures/brewlog.json. Nothing I have explains how ttc checks are written.\n\nCould you tell me:\n\n1. The checks.yaml schema: the top-level keys, and how each check is declared (for example, its id, type, and the verdict it produces: competent, wrong, or no-answer).\n2. How a check reads the participant's result. Is it the post-run brewlog.json in the task directory, compared with the original fixture? If so, what is the path, and how do I refer to the file's contents?\n3. The available assertion or expression language for checking a JSON value (for example, an integer equal to 16 under defaults.ratio), and for checking that nothing else changed (for example, comparing the other keys with the fixture's values).\n4. How the wrong-verdict message is supplied. Is it a fixed string per check, or can it interpolate the actual value?\n5. How \"no-answer\" is decided. Is it the case where the file is byte-identical to the fixture, or is there a dedicated check type for that?\n6. Whether the docset-specific configuration.md should be referenced from checks.yaml, or whether it is only context for the participant.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I can't write `checks.yaml` yet because the documentation doesn't say how ttc check files are structured. I've written my questions to `question.txt`, and I'm stopping here until an expert answers.\n\nWhat I found so far:\n- The fixture `set-ratio/fixtures/brewlog.json` has `ratio: 15` and `method`, `grind` and `water_temp_c` set to `pourover`, `medium-fine` and `94`. Its `name` is `kitchen`.\n- The configuration reference says `ratio` is an integer that means 1:16 when set to `16`, and it must not be a string. It also says that changing one field should leave the others alone, and that unknown fields are kept.\n- The task prompt asks the participant to change the default ratio to 1:16 in `brewlog.json`.\n- There is no `docs/` folder in the working directory, and nothing in the files describes the `checks.yaml` format.\n\nThe questions cover the schema, how a check reads the result file, the assertion syntax, how the wrong-verdict message is written, how no-answer is detected, and whether the docset should be referenced."
+    },
+    {
+      "asked": "I need the checks.yaml format to write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ folder, and the only files are task.md, product.md, the 2027-01-05 configuration.md, and set-ratio/fixtures/brewlog.json. Nothing I have explains how ttc checks are written.\n\nCould you tell me:\n\n1. The checks.yaml schema: the top-level keys, and how each check is declared (for example, its id, type, and the verdict it produces: competent, wrong, or no-answer).\n2. How a check reads the participant's result. Is it the post-run brewlog.json in the task directory, compared with the original fixture? If so, what is the path, and how do I refer to the file's contents?\n3. The available assertion or expression language for checking a JSON value (for example, an integer equal to 16 under defaults.ratio), and for checking that nothing else changed (for example, comparing the other keys with the fixture's values).\n4. How the wrong-verdict message is supplied. Is it a fixed string per check, or can it interpolate the actual value?\n5. How \"no-answer\" is decided. Is it the case where the file is byte-identical to the fixture, or is there a dedicated check type for that?\n6. Whether the docset-specific configuration.md should be referenced from checks.yaml, or whether it is only context for the participant.",
+      "expert": "**Short answer:** checks.yaml isn't in your working directory because the format is documented in ttc itself, not in the study files. Read `SPEC.md` §6 (checks) and `docs/writing-checks.md` in the [ttc-harness repo](https://github.com/thoward/ttc-harness). I pulled these through a summarizing fetch rather than reading the raw files, so confirm the details against the repo before you rely on them.\n\nYour premise that verdicts are per check is off. Each check doesn't declare a verdict. The outcome is computed for the whole run.\n\n1. **Schema.** The top-level keys are `format: ttc-study/1` (required), `description` (optional), and `checks` (required, non-empty list). Any other key is rejected. Each check has an optional `id` (required if it has an action; must match `^[a-z_][a-z0-9_]*$`), at most one action (`read`, `message`, `diff`, `value`, `let`, `http`, `exec`, or `uses`), optional `parse` (`json`, `hujson`, `yaml`, or `text`), optional `required`, and `expect`, a list of `{that, else}` pairs. Outcomes are `competent`, `wrong`, or `no-answer`.\n\n2. **Reading the result.** There is no built-in fixture comparison. A `read` takes a path relative to the working directory, which can't leave it, so `read: brewlog.json` with `parse: json` binds the post-run file. `diff: start` lists added, modified, or deleted files relative to the starting state.\n\n3. **Expressions.** Expressions use expr-lang 1.18, with a `set(map, key, value)` helper added. Your example would be:\n   ```yaml\n   format: ttc-study/1\n   description: Set defaults.ratio to 16 and change nothing else.\n   checks:\n     - id: changes\n       diff: start\n       required: true\n     - id: brew\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'brew.defaults.ratio == 16'\n           else: 'defaults.ratio is {{ brew.defaults.ratio }}, not 16'\n   ```\n   For \"nothing else changed,\" the spec has no dedicated syntax. You'd need to get the fixture's values into an expression, either by pasting them with a `value` check or by reading them through `exec` (which gets a `TTC_START` env var; I couldn't confirm what that points to). Then compare keys in an expression, for example with `all`/`filter` over top-level keys. Nested comparisons are awkward, so I'd test this with `ttc check` before relying on it.\n\n4. **Wrong messages.** Each `else` is a string that can contain `{{ expression }}` placeholders. Values are substituted as JSON, so the message can show the actual value.\n\n5. **No-answer.** It isn't a byte-identical-to-fixture test. The outcome is `no-answer` if `stuck.txt` exists, or if a `required` check finds nothing (a missing `read` file, an empty `message`, or a required `diff` with no changes). Putting `diff: start` with `required: true` first is the spec's recommended way to make \"did nothing\" count as no-answer rather than wrong.\n\n6. **configuration.md.** The spec doesn't mention it, so checks have no mechanism to reference it. Treat it as participant context only, and put any expected values directly in checks.yaml. Whether checks may read `docs/` files is also unaddressed, so avoid depending on that.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: Set Brewlog's default ratio to 1:16 (ratio 16) and change nothing else in brewlog.json.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: brew\n    read: brewlog.json\n    parse: json\n    required: true\n    expect:\n      - that: 'brew.defaults.ratio == 16'\n        else: 'defaults.ratio is {{ brew.defaults.ratio }}, not 16 (1:16).'\n      - that: 'brew.defaults.method == \"pourover\"'\n        else: 'defaults.method was changed to {{ brew.defaults.method }}; it should still be \"pourover\".'\n      - that: 'brew.defaults.grind == \"medium-fine\"'\n        else: 'defaults.grind was changed to {{ brew.defaults.grind }}; it should still be \"medium-fine\".'\n      - that: 'brew.defaults.water_temp_c == 94'\n        else: 'defaults.water_temp_c was changed to {{ brew.defaults.water_temp_c }}; it should still be 94.'\n      - that: 'brew.name == \"kitchen\"'\n        else: 'name was changed to {{ brew.name }}; it should still be \"kitchen\".'\n      - that: 'len(brew) == 2 \u0026\u0026 len(brew.defaults) == 4'\n        else: 'brewlog.json has fields that were not in the original file (top level has {{ len(brew) }} keys, defaults has {{ len(brew.defaults) }}); only defaults.ratio should have changed.'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__54f07b73-1182895291/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I haven't been able to check its format against ttc itself.\n\nThe file has two checks:\n- **`changes`**: `diff: start` with `required: true`. If the participant changed no files, the run is no-answer.\n- **`brew`**: reads `brewlog.json` as JSON (required). It expects `defaults.ratio == 16`, and that `method`, `grind`, `water_temp_c` and `name` still equal the fixture's values (`pourover`, `medium-fine`, `94`, `kitchen`). It also expects exactly 2 top-level keys and 4 `defaults` keys, so added or removed fields count as a change. Each failed expectation has an `else` message that names the field and the actual value.\n\nThe schema and expression details come from the expert's summary, which they said to confirm against `SPEC.md` §6 and `docs/writing-checks.md`. I have no web access and no local copy of those files, so I haven't confirmed them. Please run `ttc check` on this file before relying on it. Things to verify:\n- Whether a `required` check that fails is reported as no-answer, and whether that holds when it comes before the `brew` check.\n- That `len()` and `==` work on maps and lists in expr-lang as I've used them.\n- That `else` messages are shown for every failing expectation, or only the first.\n\nThe fixture values are hardcoded, so the check will need updating if the fixture changes."
+    }
+  ]
+}
