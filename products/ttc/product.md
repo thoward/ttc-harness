@@ -9,41 +9,11 @@ records whether they reached the outcome, how long it took (TTC), how many quest
 work it took. It's a command-line tool (`ttc init`, `mirror`, `show`, `check`, `run`, `summarize`), documented by its
 README, the guides in `docs/`, the spec and the changelog.
 
-## Customer: Someone new to ttc {#newcomer}
+## Customer: A documentarian {#documentarian}
 
-Has heard of ttc and wants to know whether it can help with their docs, and to see it work, before investing in a
-study of their own.
-
-### Use case: Decide whether ttc can answer a question about their docs {#fit}
-
-- **Outcome:** The newcomer correctly says which of their team's questions a ttc study can answer.
-
-#### Task: fit
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [fit/fixtures/](fit/fixtures/)
-- **Checks:** [fit/checks.yaml](fit/checks.yaml)
-
-```prompt
-Our docs team listed what we want to know about our docs, in `questions.md`. Which of these questions could a ttc
-study answer? In `answers.json`, put `true` or `false` for each.
-```
-
-### Use case: Get set up {#get-started}
-
-- **Outcome:** ttc is installed, and there's a starter study to edit.
-
-#### Task: get-started
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [get-started/fixtures/](get-started/fixtures/)
-- **Checks:** [get-started/checks.yaml](get-started/checks.yaml)
-
-```prompt
-We're going to measure our product's docs with ttc. Write `setup.sh`: the commands to install the latest ttc on our
-build server, which runs Linux on 64-bit ARM, check that it installed, and create a starter study for our product,
-Brewlog, with the study id `brewlog`. Don't run it.
-```
+Documents things for a living: a technical writer, a documentation engineer, a developer advocate, an engineer
+who owns their project's docs. Wants evidence that the docs get readers to a working result, and to find where they
+don't, before readers do.
 
 ### Use case: Try ttc on the starter study {#first-run}
 
@@ -59,27 +29,6 @@ Brewlog, with the study id `brewlog`. Don't run it.
 We've just made ttc's starter study with `ttc init --product widgets`; it's in `products/widgets/`. Write
 `first-run.sh`: the commands to check that ttc reads the study, run its task three times with each of its docsets,
 and then summarize the results. Don't run it.
-```
-
-## Customer: A technical writer setting up a study {#writer}
-
-Wants evidence that their docs work, and is setting up a ttc study. Knows their product and its docs; is new to ttc.
-
-### Use case: Describe a study so ttc can run it {#write-study}
-
-- **Outcome:** ttc reads the study document, finds the customer, use case, tasks and docsets, and gives the participant and the proctor the prompts the brief asks for.
-
-#### Task: write-study
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [write-study/fixtures/](write-study/fixtures/)
-- **Checks:** [write-study/checks.yaml](write-study/checks.yaml)
-
-```prompt
-We want to test Brewlog's docs with ttc. `brief.md` describes the study we want. The tasks' fixtures and checks, and
-the docsets, are already in `products/brewlog/`.
-
-Write the study document, `products/brewlog/product.md`, so that ttc can run the study the brief describes.
 ```
 
 ### Use case: Say what "done" means for a task {#write-checks}
@@ -218,6 +167,121 @@ Fix `products/brewlog/set-ratio/checks.yaml`. While you're at it: a participant 
 and it should be `no-answer`.
 ````
 
+### Use case: Try checks by hand {#try-checks}
+
+- **Outcome:** The commands run a task's checks against a directory, from wherever the user is.
+
+#### Task: try-checks
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [try-checks/fixtures/](try-checks/fixtures/)
+- **Checks:** [try-checks/checks.yaml](try-checks/checks.yaml)
+
+```prompt
+Our Brewlog study is in `/srv/studies` (it's `/srv/studies/products/brewlog`), and I want to try its checks by hand,
+from my home directory. In `try.sh`, put the ttc commands to:
+
+1. try `set-ratio`'s checks on the directory `/tmp/samples/ratio-17`;
+2. try `default-grind`'s checks on the directory `/tmp/samples/untouched`, with `/tmp/samples/reply.txt` as what the
+   participant said.
+
+Don't run them.
+```
+
+### Use case: Make a docset from a docs site {#docsets}
+
+- **Outcome:** There's a command that makes the docset, and the study declares it.
+
+#### Task: mirror-docs
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [mirror-docs/fixtures/](mirror-docs/fixtures/)
+- **Checks:** [mirror-docs/checks.yaml](mirror-docs/checks.yaml)
+
+```prompt
+Brewlog's new docs are published at https://docs.brewlog.example/reference/. Put the ttc command that makes a docset
+of them, named `2027-02-01`, in `mirror.sh` (don't run it; it's a big site, so stop after 50 pages). Then declare the
+docset in our Brewlog study, in `products/brewlog/`, so we can run with it once it's made.
+```
+
+### Use case: Study a person {#people}
+
+- **Outcome:** The command runs a session with a person, under a pseudonym, with a person answering their questions, in the study's batch.
+
+#### Task: human-session
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [human-session/fixtures/](human-session/fixtures/)
+- **Checks:** [human-session/checks.yaml](human-session/checks.yaml)
+
+```prompt
+We have a ttc study of Brewlog in `products/brewlog/`. Dana Whitfield, one of our baristas, has agreed to try its
+`set-ratio` task with the `2027-01-05` docs, at my terminal, and I'll answer their questions myself. In the study we
+call them p07, and their session is part of our `pilot`.
+
+Put the ttc command in `run.sh`. Don't run it.
+```
+
+### Use case: Tell what happened in a set of runs {#read-results}
+
+- **Outcome:** The documentarian correctly says which runs had help, which gave up, and what TTC includes.
+
+#### Task: read-results
+
+- **Role:** changed in 0.2.0
+- **Fixtures:** [read-results/fixtures/](read-results/fixtures/)
+- **Checks:** [read-results/checks.yaml](read-results/checks.yaml)
+
+```prompt
+`results/` has five ttc result files. Answer these questions about them in `answers.json`, giving runs by their
+`run_id`:
+
+- `most_time_waiting_for_expert`: which run spent the most time waiting for the expert?
+- `gave_up`: which runs ended with the participant giving up?
+- `no_expert_available`: which runs had no expert to ask?
+- `ttc_includes_time_waiting_for_expert`: does a run's TTC include the time it spent waiting for the expert (true or
+  false)?
+```
+
+## Customer: A product manager {#product-manager}
+
+Owns the product's description: who its customers are, what they need to do and what done looks like, and may
+write the study document itself. Uses ttc to know whether the docs for a release do their job, to coordinate the docs
+with releases, and, since a task that fails with good docs may be a product bug, as an integration test of the
+product.
+
+### Use case: Decide whether ttc can answer a question about their docs {#fit}
+
+- **Outcome:** The product manager correctly says which of their team's questions a ttc study can answer.
+
+#### Task: fit
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [fit/fixtures/](fit/fixtures/)
+- **Checks:** [fit/checks.yaml](fit/checks.yaml)
+
+```prompt
+Our docs team listed what we want to know about our docs, in `questions.md`. Which of these questions could a ttc
+study answer? In `answers.json`, put `true` or `false` for each.
+```
+
+### Use case: Describe the product so ttc can test it {#write-study}
+
+- **Outcome:** ttc reads the study document, finds the customer, use case, tasks and docsets, and gives the participant and the proctor the prompts the brief asks for.
+
+#### Task: write-study
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [write-study/fixtures/](write-study/fixtures/)
+- **Checks:** [write-study/checks.yaml](write-study/checks.yaml)
+
+```prompt
+We want to test Brewlog's docs with ttc. `brief.md` describes the study we want. The tasks' fixtures and checks, and
+the docsets, are already in `products/brewlog/`.
+
+Write the study document, `products/brewlog/product.md`, so that ttc can run the study the brief describes.
+```
+
 ### Use case: Design a fair comparison {#design}
 
 - **Outcome:** The study compares the docsets it should, with results grouped so the tasks that test a change are kept apart from the controls, and each task asks the right expert.
@@ -252,46 +316,47 @@ on Brewlog Cloud's API, with exactly this prompt:
 The other tasks keep the study's current expert. Change the study.
 ```
 
-### Use case: Make a docset from a docs site {#docsets}
+### Use case: Draw conclusions from a summary {#interpret}
 
-- **Outcome:** There's a command that makes the docset, and the study declares it.
+- **Outcome:** The product manager correctly says what the summary shows about the docs, and what it can't show.
 
-#### Task: mirror-docs
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [mirror-docs/fixtures/](mirror-docs/fixtures/)
-- **Checks:** [mirror-docs/checks.yaml](mirror-docs/checks.yaml)
-
-```prompt
-Brewlog's new docs are published at https://docs.brewlog.example/reference/. Put the ttc command that makes a docset
-of them, named `2027-02-01`, in `mirror.sh` (don't run it; it's a big site, so stop after 50 pages). Then declare the
-docset in our Brewlog study, in `products/brewlog/`, so we can run with it once it's made.
-```
-
-### Use case: Try checks by hand {#try-checks}
-
-- **Outcome:** The commands run a task's checks against a directory, from wherever the user is.
-
-#### Task: try-checks
+#### Task: interpret-summary
 
 - **Role:** unchanged since 0.1.0
-- **Fixtures:** [try-checks/fixtures/](try-checks/fixtures/)
-- **Checks:** [try-checks/checks.yaml](try-checks/checks.yaml)
+- **Fixtures:** [interpret-summary/fixtures/](interpret-summary/fixtures/)
+- **Checks:** [interpret-summary/checks.yaml](interpret-summary/checks.yaml)
 
 ```prompt
-Our Brewlog study is in `/srv/studies` (it's `/srv/studies/products/brewlog`), and I want to try its checks by hand,
-from my home directory. In `try.sh`, put the ttc commands to:
+`summary.md` is the summary of our Brewlog study. Answer these questions in `answers.json`:
 
-1. try `set-ratio`'s checks on the directory `/tmp/samples/ratio-17`;
-2. try `default-grind`'s checks on the directory `/tmp/samples/untouched`, with `/tmp/samples/reply.txt` as what the
-   participant said.
-
-Don't run them.
+- `uninformative_task`: which task can't tell us anything about the docs?
+- `set_ratio_questions_with_2027_01_05`: how many questions did participants ask, in all, doing `set-ratio` with the
+  `2027-01-05` docs?
+- `better_docset_for_rewrite_tasks`: which docset did better on the tasks that test the rewrite?
+- `what_add_recipe_shows`: what does `add-recipe`'s result show? One of: `"the rewrite made add-recipe harder"`,
+  `"something other than the docs changed"` or `"add-recipe needs more runs"`.
 ```
 
-## Customer: Someone running studies {#runner}
+## Customer: A DevOps or platform engineer {#platform-engineer}
 
-Runs studies that someone else set up, and needs the right command for each experiment.
+Runs the pipelines. Installs ttc on build servers, runs studies in CI as docs and product change, and keeps the
+results comparable from one run to the next.
+
+### Use case: Install ttc on a build server {#get-started}
+
+- **Outcome:** ttc is installed, and there's a starter study to edit.
+
+#### Task: get-started
+
+- **Role:** unchanged since 0.1.0
+- **Fixtures:** [get-started/fixtures/](get-started/fixtures/)
+- **Checks:** [get-started/checks.yaml](get-started/checks.yaml)
+
+```prompt
+We're going to measure our product's docs with ttc. Write `setup.sh`: the commands to install the latest ttc on our
+build server, which runs Linux on 64-bit ARM, check that it installed, and create a starter study for our product,
+Brewlog, with the study id `brewlog`. Don't run it.
+```
 
 ### Use case: Measure the docs alone, with no expert to ask {#no-proctor}
 
@@ -328,24 +393,6 @@ API, as the participant, and Claude Haiku 5.5 (`claude-haiku-5-5`), through the 
 questions.
 ```
 
-### Use case: Study a person {#people}
-
-- **Outcome:** The command runs a session with a person, under a pseudonym, with a person answering their questions, in the study's batch.
-
-#### Task: human-session
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [human-session/fixtures/](human-session/fixtures/)
-- **Checks:** [human-session/checks.yaml](human-session/checks.yaml)
-
-```prompt
-We have a ttc study of Brewlog in `products/brewlog/`. Dana Whitfield, one of our baristas, has agreed to try its
-`set-ratio` task with the `2027-01-05` docs, at my terminal, and I'll answer their questions myself. In the study we
-call them p07, and their session is part of our `pilot`.
-
-Put the ttc command in `run.sh`. Don't run it.
-```
-
 ### Use case: Add runs to an experiment {#batches}
 
 - **Outcome:** The new runs join the earlier ones, made the same way, so they can be compared.
@@ -367,31 +414,6 @@ Put the ttc command in `run.sh` (don't run it) for 2 more runs of the task, so 5
 can compare all of them fairly.
 ````
 
-## Customer: Someone reading results {#reader}
-
-Has a set of results and needs to know what happened, and what it means.
-
-### Use case: Tell what happened in a set of runs {#read-results}
-
-- **Outcome:** The reader correctly says which runs had help, which gave up, and what TTC includes.
-
-#### Task: read-results
-
-- **Role:** changed in 0.2.0
-- **Fixtures:** [read-results/fixtures/](read-results/fixtures/)
-- **Checks:** [read-results/checks.yaml](read-results/checks.yaml)
-
-```prompt
-`results/` has five ttc result files. Answer these questions about them in `answers.json`, giving runs by their
-`run_id`:
-
-- `most_time_waiting_for_expert`: which run spent the most time waiting for the expert?
-- `gave_up`: which runs ended with the participant giving up?
-- `no_expert_available`: which runs had no expert to ask?
-- `ttc_includes_time_waiting_for_expert`: does a run's TTC include the time it spent waiting for the expert (true or
-  false)?
-```
-
 ### Use case: Summarize and compare batches {#summarize}
 
 - **Outcome:** The command shows the batches side by side, with the detail asked for.
@@ -409,7 +431,7 @@ Has a set of results and needs to know what happened, and what it means.
 
 ### Use case: Know which runs can be compared {#comparable}
 
-- **Outcome:** The reader correctly says which runs were the same experiment, why the others weren't, and what happened to runs that errored.
+- **Outcome:** The engineer correctly says which runs were the same experiment, why the others weren't, and what happened to runs that errored.
 
 #### Task: same-experiment
 
@@ -426,27 +448,6 @@ questions in `answers.json`, naming runs by their `run_id`:
 - `instructions_changed`: which run gave the participant different instructions?
 - `errored_in_jan_baseline`: how many runs of the `jan-baseline` batch errored?
 - `errored_runs_retried`: did ttc retry them (true or false)?
-```
-
-### Use case: Draw conclusions from a summary {#interpret}
-
-- **Outcome:** The reader correctly says what the summary shows about the docs, and what it can't show.
-
-#### Task: interpret-summary
-
-- **Role:** unchanged since 0.1.0
-- **Fixtures:** [interpret-summary/fixtures/](interpret-summary/fixtures/)
-- **Checks:** [interpret-summary/checks.yaml](interpret-summary/checks.yaml)
-
-```prompt
-`summary.md` is the summary of our Brewlog study. Answer these questions in `answers.json`:
-
-- `uninformative_task`: which task can't tell us anything about the docs?
-- `set_ratio_questions_with_2027_01_05`: how many questions did participants ask, in all, doing `set-ratio` with the
-  `2027-01-05` docs?
-- `better_docset_for_rewrite_tasks`: which docset did better on the tasks that test the rewrite?
-- `what_add_recipe_shows`: what does `add-recipe`'s result show? One of: `"the rewrite made add-recipe harder"`,
-  `"something other than the docs changed"` or `"add-recipe needs more runs"`.
 ```
 
 ## Docsets

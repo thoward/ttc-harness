@@ -60,29 +60,11 @@ docs are public.
 
 ## Tasks
 
-### fit
-
-Five questions; three are things a study measures (an outcome reached from the docs, two docsets compared, people as participants) and two aren't (the site's speed, readers' enjoyment).
-
-What a participant needs: "The idea, briefly" in `getting-started.md`, the README, and people as participants in `commands.md`.
-
-### get-started
-
-Checks the script's download URL (the release asset for Linux on ARM, by name or as the docs' `uname` form) and that it runs `ttc init --product brewlog`.
-
-What a participant needs: the README's and `getting-started.md`'s install steps, and `ttc init` in `commands.md`.
-
 ### first-run
 
 Checks the commands: `ttc show`, `ttc run` with `set-size` (or `all`), both docsets and 3 reps, and `ttc summarize results/widgets`. The fixtures are the starter study as `ttc init` made it on 5 January 2027.
 
 What a participant needs: `getting-started.md` ("Check the study", "Run it", "Read the results").
-
-### write-study
-
-Graded by `ttc show` (the study parses and has what the brief describes), by comparing the prompt blocks with the brief's, and by grading runs of both tasks with the study, which only works if each task links its checks and fixtures correctly.
-
-What a participant needs: the study format, in `SPEC.md` and `getting-started.md`.
 
 ### write-checks
 
@@ -126,6 +108,45 @@ The checks have an unquoted expression that YAML cuts off at ` #`, and a `diff` 
 
 What a participant needs: YAML pitfalls and `required` in `writing-checks.md`.
 
+### try-checks
+
+Checks both commands, with `--root`.
+
+What a participant needs: `ttc check` in `commands.md`, with `--message`, and `--root` ("Finding studies").
+
+### mirror-docs
+
+Checks the command (`--name`, `--max-pages` and the URL) and that `ttc show` lists the docset, as `MISSING` until it's made.
+
+What a participant needs: `ttc mirror` in `commands.md`, and declaring a docset.
+
+### human-session
+
+Checks the command, and that the person's name isn't in it, outside its comments.
+
+What a participant needs: "People as participants" in `commands.md`.
+
+### read-results
+
+Five real result files from the Tailscale study: three runs with a proctor (ttc 0.1.0 results, which have no
+`proctor_backend` field) and two without (0.2.0 results, with `proctor_backend: none`). Two runs had the same ILF, so
+only `help_seconds` tells which waited longest.
+
+What a participant needs: `docs/results.md`: `outcome` and `check_message`, `help_seconds`, `proctor_backend`, and
+what `ttc_seconds` includes.
+
+### fit
+
+Five questions; three are things a study measures (an outcome reached from the docs, two docsets compared, people as participants) and two aren't (the site's speed, readers' enjoyment).
+
+What a participant needs: "The idea, briefly" in `getting-started.md`, the README, and people as participants in `commands.md`.
+
+### write-study
+
+Graded by `ttc show` (the study parses and has what the brief describes), by comparing the prompt blocks with the brief's, and by grading runs of both tasks with the study, which only works if each task links its checks and fixtures correctly.
+
+What a participant needs: the study format, in `SPEC.md` and `getting-started.md`.
+
 ### roles-and-controls
 
 Checks with `ttc show` that the three docsets are declared and present, and that the roles put `set-ratio` and `set-temp` together, apart from `default-grind` and `add-recipe`.
@@ -138,17 +159,17 @@ Reads the study document: `add-recipe` has a level-5 `Proctor` with the prompt g
 
 What a participant needs: A task's own `Proctor` in `SPEC.md` (5.2 and 5.4).
 
-### mirror-docs
+### interpret-summary
 
-Checks the command (`--name`, `--max-pages` and the URL) and that `ttc show` lists the docset, as `MISSING` until it's made.
+A summary in which one task does as well with no docs, and a control's results change between docsets whose pages for it are the same.
 
-What a participant needs: `ttc mirror` in `commands.md`, and declaring a docset.
+What a participant needs: "Comparing docsets" and the summary tables in `results.md`.
 
-### try-checks
+### get-started
 
-Checks both commands, with `--root`.
+Checks the script's download URL (the release asset for Linux on ARM, by name or as the docs' `uname` form) and that it runs `ttc init --product brewlog`.
 
-What a participant needs: `ttc check` in `commands.md`, with `--message`, and `--root` ("Finding studies").
+What a participant needs: the README's and `getting-started.md`'s install steps, and `ttc init` in `commands.md`.
 
 ### no-proctor-run
 
@@ -162,26 +183,11 @@ Checks `--participant-model` and `--proctor-model`, with their providers.
 
 What a participant needs: "Other models" in `commands.md`: `provider:model`.
 
-### human-session
-
-Checks the command, and that the person's name isn't in it, outside its comments.
-
-What a participant needs: "People as participants" in `commands.md`.
-
 ### add-to-batch
 
 Checks that the command names the same batch, and keeps `--parallel` the same.
 
 What a participant needs: Batches, and "Concurrency", in `commands.md`.
-
-### read-results
-
-Five real result files from the Tailscale study: three runs with a proctor (ttc 0.1.0 results, which have no
-`proctor_backend` field) and two without (0.2.0 results, with `proctor_backend: none`). Two runs had the same ILF, so
-only `help_seconds` tells which waited longest.
-
-What a participant needs: `docs/results.md`: `outcome` and `check_message`, `help_seconds`, `proctor_backend`, and
-what `ttc_seconds` includes.
 
 ### summarize
 
@@ -194,9 +200,3 @@ What a participant needs: `ttc summarize` in `commands.md`.
 Five results: the first; one that was the same experiment; one whose docset had the same name but different docs; one with different participant instructions (a newer ttc); and one with a different participant model, which matches on all four fingerprints.
 
 What a participant needs: "Were two runs the same experiment?" in `results.md`, and batches and errors in `commands.md`.
-
-### interpret-summary
-
-A summary in which one task does as well with no docs, and a control's results change between docsets whose pages for it are the same.
-
-What a participant needs: "Comparing docsets" and the summary tables in `results.md`.
