@@ -189,14 +189,14 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		return nil, err
 	}
 	sandbox, _ = filepath.EvalSymlinks(sandbox)
-	if err := copyTree(docsDir, filepath.Join(sandbox, "docs")); err != nil {
+	if err := copyTree(docsDir, filepath.Join(sandbox, "docs"), false); err != nil {
 		return nil, err
 	}
 	if err := os.WriteFile(filepath.Join(sandbox, "task.md"), []byte(t.Prompt), 0o644); err != nil {
 		return nil, err
 	}
 	if t.Fixtures != "" {
-		if err := copyTree(p.Path(t.Fixtures), sandbox); err != nil {
+		if err := copyTree(p.Path(t.Fixtures), sandbox, true); err != nil {
 			return nil, err
 		}
 	}
@@ -210,7 +210,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	if strings.TrimSpace(proctorPrompt) == "" {
 		proctorPrompt = FallbackProctorPrompt
 	}
-	r.Inputs.Docset = treeHash(docsDir)
+	r.Inputs.Docset = treeHash(docsDir, false)
 	r.Inputs.Task = hashTask(p, t)
 	// The proctor's input is its prompt and what ttc wraps each question in: both change its answers.
 	r.Inputs.ProctorPrompt = sha(proctorPrompt + "\x00" + proctorMessage(nil, ""))
@@ -434,14 +434,15 @@ func readsDocs(st agent.Step, sandbox string) bool {
 	return rel == "" || rel == "." || rel == "docs" || strings.HasPrefix(rel, "docs/") || strings.HasPrefix(pattern, "docs/")
 }
 
-// copyTree copies src into dst, skipping dotfiles (a docset's provenance notes, .gitkeep).
-func copyTree(src, dst string) error {
+// copyTree copies src into dst. A docset's dotfiles (its provenance notes, .gitkeep) aren't part of it,
+// so they're copied only with dots; a task's fixtures are copied whole.
+func copyTree(src, dst string, dots bool) error {
 	return filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(src, path)
-		if rel != "." && strings.HasPrefix(d.Name(), ".") {
+		if !dots && rel != "." && strings.HasPrefix(d.Name(), ".") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -459,15 +460,15 @@ func copyTree(src, dst string) error {
 	})
 }
 
-// treeHash fingerprints a directory's files (paths and contents), skipping dotfiles as copyTree does.
-func treeHash(dir string) string {
+// treeHash fingerprints a directory's files (paths and contents), with or without dotfiles as copyTree copies them.
+func treeHash(dir string, dots bool) string {
 	h := sha256.New()
 	_ = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(dir, path)
-		if rel != "." && strings.HasPrefix(d.Name(), ".") {
+		if !dots && rel != "." && strings.HasPrefix(d.Name(), ".") {
 			if d.IsDir() {
 				return filepath.SkipDir
 			}
@@ -487,7 +488,7 @@ func treeHash(dir string) string {
 func hashTask(p *product.Product, t *product.Task) string {
 	ws := ""
 	if t.Fixtures != "" {
-		ws = treeHash(p.Path(t.Fixtures))
+		ws = treeHash(p.Path(t.Fixtures), true)
 	}
 	return sha(t.Prompt + "\x00" + ws)
 }

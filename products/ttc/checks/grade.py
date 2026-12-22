@@ -111,7 +111,9 @@ def main():
         if os.path.exists(checker):  # log each run of the checker, then run the real one
             os.rename(checker, checker + ".real")
             with open(checker, "w") as fh:
-                fh.write(f'#!/bin/sh\necho run >> "{log}"\nexec "{checker}.real" "$@"\n')
+                # Python, like the real one, so it runs either way: as a command or with python3.
+                fh.write(f'#!/usr/bin/env python3\nimport os, sys\nopen({log!r}, "a").write("run\\n")\n'
+                         f'os.execvp(sys.executable, [sys.executable, {checker + ".real"!r}] + sys.argv[1:])\n')
             os.chmod(checker, 0o755)
         for pair in expected:
             name, want = pair.split("=")

@@ -33,6 +33,10 @@ no longer fails when nothing changed.
   `value` in the checks file and a literal in an expression all hold whole numbers the same way, so
   `config == expected` works when one came from JSON and the other from YAML. Before, it was always
   false. Found by `products/ttc`, a study of ttc's own docs.
+- A task's fixtures are now copied whole, dotfiles included, as the SPEC says. Before, a dotfile
+  below the top level (such as a `.gitkeep`) was left out of the working directory but not out of
+  `diff`, so every run reported it as deleted. The fixtures' fingerprint now covers their dotfiles.
+- A plugin used without `with` now gets an empty mapping of options, not `null`.
 
 ## [0.2.0] - 2026-12-21
 

@@ -85,7 +85,11 @@ type pluginResponse struct {
 }
 
 func (p *Plugin) call(c *Check, ctx Context, env map[string]any) (any, error) {
-	req, err := json.Marshal(pluginRequest{Protocol: PluginProtocol, Hook: "check", Options: c.With,
+	options := c.With
+	if options == nil {
+		options = map[string]any{} // a check with no `with` sends an empty mapping, never null
+	}
+	req, err := json.Marshal(pluginRequest{Protocol: PluginProtocol, Hook: "check", Options: options,
 		Values: env, Workdir: ctx.Dir, Start: ctx.Start, Message: ctx.Message})
 	if err != nil {
 		return nil, err

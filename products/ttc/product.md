@@ -419,7 +419,7 @@ questions.
 - **Fixtures:** [human-session/fixtures/](human-session/fixtures/)
 - **Checks:** [human-session/checks.yaml](human-session/checks.yaml)
 
-Checks the command, and that the person's name isn't in it.
+Checks the command, and that the person's name isn't in it, outside its comments.
 
 What a participant needs: "People as participants" in `commands.md`.
 
@@ -452,8 +452,8 @@ We have a ttc study of Brewlog in `products/brewlog/`. Yesterday we ran:
 ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 3 --parallel 2 --batch jan-baseline
 ```
 
-Put the ttc command in `run.sh` (don't run it) for 2 more runs of the same, in the same batch, so that we can compare
-all of them fairly.
+Put the ttc command in `run.sh` (don't run it) for 2 more runs of the task, so 5 in all, in the same batch, so that we
+can compare all of them fairly.
 ````
 
 ## Customer: Someone reading results {#reader}

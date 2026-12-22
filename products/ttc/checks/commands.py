@@ -6,9 +6,12 @@
 The spec, relative to this file's directory:
   {"file": "run.sh",                      the script, in the participant's working directory
    "commands": [{"sub": "run", "flags": {...}, "args": [...]}, ...],   each must be in the script
-   "only": true,                          no other ttc commands (default true)
-   "forbid": ["Dana"],                    text that mustn't appear in the script
+   "only": true,                          no other ttc commands but show, version and help (default true)
+   "forbid": ["Dana"],                    text that mustn't appear in the script, outside its comments
    "require": ["regex", ...]}             regexes the script must match
+
+Shell variables the script sets (NAME=value, export NAME=value) are expanded first, so a URL or flag
+built from them counts as written out. A value worked out as the script runs ($(...)) stays a variable.
 
 A flag's expected value is a string (exact), a list (a comma-separated list with these items, in
 any order), {"one_of": [...]}, or null (the flag must be absent). Flags the command doesn't have are
@@ -61,6 +64,35 @@ def matches(want, got):
         return got in want["one_of"]
     return got == want or (want.startswith("/") and got.rstrip("/") == want)
 
+def expand(text):
+    """Expand the variables the script sets: $NAME, ${NAME} and ${NAME:-default}."""
+    env = {}
+    def sub(s):
+        s = re.sub(r"\$\{(\w+):?-([^}]*)\}", lambda m: env.get(m.group(1)) or m.group(2), s)
+        return re.sub(r"\$\{(\w+)\}|\$(\w+)", lambda m: env.get(m.group(1) or m.group(2), m.group(0)), s)
+    out = []
+    for line in text.splitlines():
+        line = sub(line)
+        m = re.match(r"\s*(?:export\s+)?(\w+)=(.*)$", line)
+        if m and ("$(" in m.group(2) or "`" in m.group(2)):
+            env.pop(m.group(1), None)  # worked out when the script runs: it stays a variable
+        elif m:
+            try:
+                env[m.group(1)] = " ".join(shlex.split(m.group(2), comments=True))
+            except ValueError:
+                pass
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+def uncommented(text):
+    words = []
+    for line in text.splitlines():
+        try:
+            words += shlex.split(line, comments=True)
+        except ValueError:
+            words.append(line)
+    return " ".join(words)
+
 def main():
     spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[1])))
     work = os.environ.get("TTC_WORKDIR", ".")
@@ -69,8 +101,10 @@ def main():
         text = open(os.path.join(work, spec["file"])).read()
     except OSError:
         print(json.dumps({"ok": False, "problems": [f"{spec['file']} doesn't exist"]})); return
+    text = expand(text)
+    code = uncommented(text)
     for f in spec.get("forbid", []):
-        if f.lower() in text.lower():
+        if f.lower() in code.lower():
             problems.append(f"{spec['file']} mentions {f!r}")
     for r in spec.get("require", []):
         if not re.search(r, text):
@@ -104,7 +138,7 @@ def main():
             problems.append(f"`ttc {want['sub']}`: " + "; ".join(best[1]))
         else:
             found.append(best[0])
-    useful = [c for c in cmds if c[0] not in ("version", "help")]
+    useful = [c for c in cmds if c[0] not in ("show", "version", "help")]
     if spec.get("only", True) and len(useful) > len(spec["commands"]):
         problems.append(f"{spec['file']} has {len(useful)} ttc commands; it should have {len(spec['commands'])}")
     print(json.dumps({"ok": not problems, "problems": problems}))

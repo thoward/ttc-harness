@@ -353,7 +353,7 @@ JSON object to its standard input:
 |---|---|
 | `protocol` | `ttc-plugin/1` |
 | `hook` | `check` |
-| `options` | the check's `with` mapping |
+| `options` | the check's `with` mapping, or an empty mapping if it has none |
 | `values` | every name bound so far, and its value |
 | `workdir` | the ending state's working directory |
 | `start` | the task's fixtures directory, or empty |
@@ -399,7 +399,7 @@ For each run, a runner MUST create a new working directory, outside the product 
 directory containing it, holding exactly:
 
 - `task.md`: the task's prompt (5.4);
-- the contents of the task's `Fixtures` directory, if it has one, at the top level;
+- the contents of the task's `Fixtures` directory, if it has one, dotfiles included, at the top level;
 - `docs/`: a copy of the docset, without its dotfiles (9).
 
 The participant MUST be able to read, search and write files in its working directory, and MUST NOT be

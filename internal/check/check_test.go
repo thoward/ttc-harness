@@ -95,6 +95,15 @@ func TestEvaluate(t *testing.T) {
 	if v, _ := untouched.Evaluate(Context{Dir: start, Start: start}); v.Outcome != Competent {
 		t.Fatalf("unchanged, not required: %#v", v)
 	}
+	// A check with no `with` sends the plugin an empty mapping of options, not null.
+	write(t, filepath.Join(root, "plugins", "opts", "plugin.yaml"),
+		"format: ttc-plugin/1\nname: opts\nhooks: [check]\ncommand: [./run.sh]\n")
+	write(t, filepath.Join(root, "plugins", "opts", "run.sh"),
+		"#!/bin/sh\nif grep -q '\"options\":{}'; then echo '{\"value\": \"empty\"}'; else echo '{\"value\": \"other\"}'; fi\n")
+	opts := suite(t, root, "  - id: o\n    uses: opts\n    expect:\n      - that: 'o == \"empty\"'\n        else: 'options were {{ o }}'\n")
+	if v, _ := opts.Evaluate(Context{Dir: end, Start: start}); v.Outcome != Competent {
+		t.Fatalf("no options: %#v", v)
+	}
 	os.Remove(filepath.Join(end, "added.yaml"))
 	write(t, filepath.Join(end, "other.txt"), "x")
 	reads := suite(t, root, "  - {id: config, read: added.yaml}\n")

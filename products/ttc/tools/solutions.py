@@ -179,7 +179,7 @@ add("other-models", "no-providers", "wrong", script("run.sh",
 add("human-session", "reference", "competent", script("run.sh",
     "ttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --proctor human --batch pilot"))
 add("human-session", "real-name", "wrong", script("run.sh",
-    "# Dana Whitfield\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --proctor human --batch pilot"))
+    "ttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id dana-whitfield --proctor human --batch pilot"))
 add("human-session", "agent-expert", "wrong", script("run.sh",
     "ttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot"))
 add("add-to-batch", "reference", "competent", script("run.sh",
