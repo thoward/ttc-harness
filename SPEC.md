@@ -484,7 +484,7 @@ A runner MUST write one JSON object per run, with at least these members:
 | `qa` | the questions and answers, in order |
 | `participant_model`, `proctor_model` | the models requested |
 | `participant_models_reported` | the models the backend reported using |
-| `inputs` | SHA-256 of the docset, the task (prompt and fixtures), the participant instructions, and the proctor prompt |
+| `inputs` | SHA-256 of the docset, the task (prompt and fixtures), the participant instructions, and the proctor's input: its prompt and what the runner adds to each question |
 | `transcript` | every tool call the participant made, and each question and answer |
 
 `docs_chars_read` counts the characters returned to the participant by reads and searches of `docs/`.

@@ -100,7 +100,7 @@ Each result is a JSON object. Its fields:
 | `cost_usd` | the backend's own usage estimate for the participant and proctor, in API-price dollars; not part of the measures |
 | `started_at` | when the run started (UTC) |
 | `concurrent_runs` | how many runs were executing at once |
-| `inputs` | SHA-256 fingerprints of the docset, the task (its prompt and fixtures), the participant's instructions and the proctor's prompt |
+| `inputs` | SHA-256 fingerprints of the docset, the task (its prompt and fixtures), the participant's instructions, and the proctor's prompt with what `ttc` adds to each question |
 
 Each `transcript` entry is one of:
 
@@ -115,4 +115,6 @@ The `inputs` fingerprints answer that. Two results with the same four fingerprin
 models gave the participant exactly the same docs, task, instructions and proctor. If a docset's
 fingerprint differs, its docs changed in between: a re-fetched docs site, for example. If
 `participant_prompt_sha256` differs, the runs used different versions of `ttc`, whose instructions
-to the participant changed. Either can change results, so compare such runs with care.
+to the participant changed. If `proctor_prompt_sha256` differs, the study's proctor prompt changed,
+or what `ttc` sends the proctor with each question did. Any of these can change results, so compare
+such runs with care.

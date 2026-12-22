@@ -16,6 +16,8 @@ The study format now allows dots in docset names. Studies that were valid stay v
   said.
 - The proctor is told that the participant reads its own copy of the docs, so a path it mentions
   (`docs/...`) may not be where the page is published.
+- `proctor_prompt_sha256` now also covers what `ttc` sends the proctor with each question, so it
+  differs from earlier results with the same proctor prompt.
 
 ### Added
 

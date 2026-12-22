@@ -212,7 +212,8 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 	}
 	r.Inputs.Docset = treeHash(docsDir)
 	r.Inputs.Task = hashTask(p, t)
-	r.Inputs.ProctorPrompt = sha(proctorPrompt)
+	// The proctor's input is its prompt and what ttc wraps each question in: both change its answers.
+	r.Inputs.ProctorPrompt = sha(proctorPrompt + "\x00" + proctorMessage(nil, ""))
 	if cfg.NoProctor {
 		r.ProctorBackend, r.ProctorModel, r.Inputs.ProctorPrompt = "none", "", ""
 	} else if cfg.Human != nil && cfg.Human.HumanProctor {
