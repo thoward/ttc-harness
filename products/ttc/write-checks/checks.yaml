@@ -1,0 +1,16 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: written
+    let: 'any(changes, {.path == "products/brewlog/set-ratio/checks.yaml"})'
+    expect:
+      - that: written
+        else: products/brewlog/set-ratio/checks.yaml wasn't written
+  - id: grading
+    exec: [../checks/grade_answers.py, competent=competent, ratio-as-string=wrong, grind-changed=wrong, unchanged=no-answer]
+    parse: json
+    expect:
+      - that: grading.stdout?.ok == true
+        else: "the checks grade answers wrongly: {{ join(grading.stdout?.problems ?? [grading.stderr], '; ') }}"

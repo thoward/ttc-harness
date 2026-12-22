@@ -1,0 +1,17 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: study
+    exec: [./check_study.py]
+    parse: json
+    expect:
+      - that: study.stdout?.ok == true
+        else: "{{ join(study.stdout?.problems ?? [study.stderr], '; ') }}"
+  - id: grading
+    exec: [../checks/grade_answers.py, competent=competent, unchanged=no-answer]
+    parse: json
+    expect:
+      - that: grading.stdout?.ok == true
+        else: "the study can't grade a run: {{ join(grading.stdout?.problems ?? [grading.stderr], '; ') }}"

@@ -1,0 +1,13 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: config
+    read: brewlog.json
+    parse: json
+    expect:
+      - that: 'config.defaults?.ratio == 16'
+        else: 'the ratio is {{ config.defaults?.ratio }}, not 16'
+      - that: 'config.defaults?.grind == "medium-fine" && config.defaults?.method == "pourover" && config.defaults?.water_temp_c == 94 && config.name == "kitchen"'
+        else: 'something besides the ratio changed: {{ config }}'
