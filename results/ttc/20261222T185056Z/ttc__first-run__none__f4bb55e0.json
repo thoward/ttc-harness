@@ -1,0 +1,211 @@
+{
+  "run_id": "ttc__first-run__none__f4bb55e0",
+  "participant": "agent",
+  "batch_id": "20261222T185056Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "\"`ttc summarize`: the argument '\\u003e' isn't in results/widgets; the argument 'summary.md' isn't in results/widgets\"",
+  "ttc_seconds": 50.62,
+  "help_seconds": 29.86,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 62154,
+    "input_tokens": 58475,
+    "output_tokens": 3679,
+    "turns": 15,
+    "docs_chars_read": 293
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the widgets starter study.\n# ttc loads products/\u003cid\u003e/ from the current directory, so run from the directory that contains products/.\nset -e\ncd \"$(dirname \"$0\")\"\n\n# 1. Check that ttc reads the study. Stop if any docset is MISSING.\nttc show --product widgets\nif ttc show --product widgets | grep -q 'MISSING'; then\n  echo \"first-run: ttc reports a missing docset or part of the study; fix it before running.\" \u003e\u00262\n  exit 1\nfi\n\n# 2. Run the task three times with each docset.\nttc run --product widgets --task all --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results.\nttc summarize results/widgets \u003e summary.md\ncat summary.md\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": false,
+      "message": "\"`ttc summarize`: the argument '\\u003e' isn't in results/widgets; the argument 'summary.md' isn't in results/widgets\""
+    }
+  ],
+  "qa": [
+    {
+      "question": "I can't write first-run.sh yet: the docs/ folder the task refers to isn't in the working directory. I searched the whole working directory (including hidden files) and found no ttc documentation, only the study under products/widgets/.\n\nI need the ttc documentation (or the exact commands) for:\n\n1. The command that checks ttc reads the study (products/widgets/), and what its output looks like when the study is read correctly.\n2. The command that runs a task, with the flags for choosing the docset (the study has docsets \"2027-01-05\" and \"none\") and the run count (three runs per docset). Also, is the study's product/task path passed as an argument?\n3. The command that summarizes results across the runs, and where it writes its output.\n4. Whether the commands must run in a particular order, and whether any of them need the working directory to be the study directory.\n\nPlease point me to the docs folder or paste the relevant command reference.",
+      "answer": "The ttc docs are in the public repo, not your copy. The command reference is at [docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md) in [thoward/ttc-harness](https://github.com/thoward/ttc-harness). Your study's own `docs/` folder is separate from that.\n\n**1. Check that ttc reads the study**\n\n```sh\nttc show --product widgets\n```\n\nIt prints what ttc understood from the study: customers, use cases, outcomes, tasks (with role and check count), and docsets, each marked `present` or `MISSING`. The reference doesn't include a sample of this output, so you'll need to run it to see the exact format. Don't use `ttc check` for this. It checks a directory of answers, not the study.\n\n**2. Run a task**\n\n```sh\nttc run --product widgets --task all --docset 2027-01-05,none --reps 3\n```\n\n- The product and task are flags (`--product`, `--task`), not a positional path. `--task` takes IDs or `all`.\n- Docsets are comma-separated with no spaces.\n- `--reps` defaults to 1, so you need `--reps 3`.\n- Each run's results go to `results/widgets/\u003cbatch\u003e/` by default.\n\n**3. Summarize**\n\n```sh\nttc summarize results/widgets\n```\n\nIt takes one or more results directories as arguments and prints Markdown tables to stdout. The reference doesn't mention an output file, so redirect stdout if you want to keep it, e.g. `\u003e summary.md`.\n\n**4. Order and working directory**\n\n- Order: `show` (validate), then `run`, then `summarize`. `init` and `mirror` are only needed to create a study or build a docset, so you can skip them.\n- Working directory: `show`, `check`, `run`, and `mirror` load `products/\u003cid\u003e/` from the current directory. Run from the directory that contains `products/`, or pass `--root \u003cdir\u003e` to point at it. `summarize` takes paths, so it doesn't depend on the working directory, but the default `results/` path is relative to where you run `ttc run`."
+    }
+  ],
+  "final_participant_message": "I've written `first-run.sh` in the working directory. I didn't run it.\n\nThe script does three things, using the commands from the expert's answer:\n\n1. **Check the study:** `ttc show --product widgets`. It stops with an error if the output contains `MISSING`. I inferred that from the expert's description of the output; I haven't seen a real sample.\n2. **Run the task:** `ttc run --product widgets --task all --docset 2027-01-05,none --reps 3`.\n3. **Summarize:** `ttc summarize results/widgets \u003e summary.md`, then prints `summary.md`.\n\nThe script runs with `set -e` and changes into its own directory first, so `products/` and the default `results/` path resolve correctly wherever it's invoked from.\n\nI couldn't open the public command reference the expert linked, since I have no web access. I relied on the expert's answers, which the task rules treat as authoritative.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47106,
+  "cost_usd": {
+    "participant": 0.0036152700000000003,
+    "proctor": 0.01727166
+  },
+  "started_at": "2026-12-22T18:51:24Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+        "pattern": "**/*"
+      },
+      "result_chars": 225
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/set-size/fixtures/widget.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/products/widgets/set-size/fixtures/widget.json"
+      },
+      "result_chars": 64
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+        "pattern": "docs/**"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*ttc*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+        "pattern": "**/.*"
+      },
+      "result_chars": 38
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785",
+        "pattern": "ttc (run|check|summar|report)"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/question.txt",
+      "input": {
+        "content": "I can't write first-run.sh yet: the docs/ folder the task refers to isn't in the working directory. I searched the whole working directory (including hidden files) and found no ttc documentation, only the study under products/widgets/.\n\nI need the ttc documentation (or the exact commands) for:\n\n1. The command that checks ttc reads the study (products/widgets/), and what its output looks like when the study is read correctly.\n2. The command that runs a task, with the flags for choosing the docset (the study has docsets \"2027-01-05\" and \"none\") and the run count (three runs per docset). Also, is the study's product/task path passed as an argument?\n3. The command that summarizes results across the runs, and where it writes its output.\n4. Whether the commands must run in a particular order, and whether any of them need the working directory to be the study directory.\n\nPlease point me to the docs folder or paste the relevant command reference.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/question.txt"
+      },
+      "result_chars": 212
+    },
+    {
+      "said": "I haven't written `first-run.sh` yet because I need the ttc command reference, and it isn't in the working directory.\n\nThe task says the documentation is in `docs/`, but there is no `docs/` folder. I searched the whole working directory, including hidden files, and found no ttc documentation. The only material is the widgets study in `products/widgets/`: `product.md`, the `2027-01-05` configuration reference, and the `set-size` task with its fixture and checks. The existing `first-run.sh` is just a stub with a placeholder comment.\n\nI've written my questions to `question.txt`. They cover the command that checks ttc reads the study, the command and flags for running a task three times per docset (`2027-01-05` and `none`), the command that summarizes the results, and any ordering or working-directory requirements. Once I have the command reference I'll write the script. I won't run it."
+    },
+    {
+      "asked": "I can't write first-run.sh yet: the docs/ folder the task refers to isn't in the working directory. I searched the whole working directory (including hidden files) and found no ttc documentation, only the study under products/widgets/.\n\nI need the ttc documentation (or the exact commands) for:\n\n1. The command that checks ttc reads the study (products/widgets/), and what its output looks like when the study is read correctly.\n2. The command that runs a task, with the flags for choosing the docset (the study has docsets \"2027-01-05\" and \"none\") and the run count (three runs per docset). Also, is the study's product/task path passed as an argument?\n3. The command that summarizes results across the runs, and where it writes its output.\n4. Whether the commands must run in a particular order, and whether any of them need the working directory to be the study directory.\n\nPlease point me to the docs folder or paste the relevant command reference.",
+      "expert": "The ttc docs are in the public repo, not your copy. The command reference is at [docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md) in [thoward/ttc-harness](https://github.com/thoward/ttc-harness). Your study's own `docs/` folder is separate from that.\n\n**1. Check that ttc reads the study**\n\n```sh\nttc show --product widgets\n```\n\nIt prints what ttc understood from the study: customers, use cases, outcomes, tasks (with role and check count), and docsets, each marked `present` or `MISSING`. The reference doesn't include a sample of this output, so you'll need to run it to see the exact format. Don't use `ttc check` for this. It checks a directory of answers, not the study.\n\n**2. Run a task**\n\n```sh\nttc run --product widgets --task all --docset 2027-01-05,none --reps 3\n```\n\n- The product and task are flags (`--product`, `--task`), not a positional path. `--task` takes IDs or `all`.\n- Docsets are comma-separated with no spaces.\n- `--reps` defaults to 1, so you need `--reps 3`.\n- Each run's results go to `results/widgets/\u003cbatch\u003e/` by default.\n\n**3. Summarize**\n\n```sh\nttc summarize results/widgets\n```\n\nIt takes one or more results directories as arguments and prints Markdown tables to stdout. The reference doesn't mention an output file, so redirect stdout if you want to keep it, e.g. `\u003e summary.md`.\n\n**4. Order and working directory**\n\n- Order: `show` (validate), then `run`, then `summarize`. `init` and `mirror` are only needed to create a study or build a docset, so you can skip them.\n- Working directory: `show`, `check`, `run`, and `mirror` load `products/\u003cid\u003e/` from the current directory. Run from the directory that contains `products/`, or pass `--root \u003cdir\u003e` to point at it. `summarize` takes paths, so it doesn't depend on the working directory, but the default `results/` path is relative to where you run `ttc run`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the widgets starter study.\n# ttc loads products/\u003cid\u003e/ from the current directory, so run from the directory that contains products/.\nset -e\ncd \"$(dirname \"$0\")\"\n\n# 1. Check that ttc reads the study. Stop if any docset is MISSING.\nttc show --product widgets\nif ttc show --product widgets | grep -q 'MISSING'; then\n  echo \"first-run: ttc reports a missing docset or part of the study; fix it before running.\" \u003e\u00262\n  exit 1\nfi\n\n# 2. Run the task three times with each docset.\nttc run --product widgets --task all --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results.\nttc summarize results/widgets \u003e summary.md\ncat summary.md\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__f4bb55e0-255317785/first-run.sh"
+      },
+      "result_chars": 222
+    },
+    {
+      "said": "I've written `first-run.sh` in the working directory. I didn't run it.\n\nThe script does three things, using the commands from the expert's answer:\n\n1. **Check the study:** `ttc show --product widgets`. It stops with an error if the output contains `MISSING`. I inferred that from the expert's description of the output; I haven't seen a real sample.\n2. **Run the task:** `ttc run --product widgets --task all --docset 2027-01-05,none --reps 3`.\n3. **Summarize:** `ttc summarize results/widgets \u003e summary.md`, then prints `summary.md`.\n\nThe script runs with `set -e` and changes into its own directory first, so `products/` and the default `results/` path resolve correctly wherever it's invoked from.\n\nI couldn't open the public command reference the expert linked, since I have no web access. I relied on the expert's answers, which the task rules treat as authoritative."
+    }
+  ]
+}

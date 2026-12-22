@@ -1,0 +1,199 @@
+{
+  "run_id": "ttc__first-run__v0.1.0__b2b2ae06",
+  "participant": "agent",
+  "batch_id": "20261222T185345Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 20.42,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 127229,
+    "input_tokens": 122713,
+    "output_tokens": 4516,
+    "turns": 15,
+    "docs_chars_read": 82239
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the widgets starter study: check that ttc reads the study,\n# run its one task (set-size) three times with each docset, then summarize.\nset -u\n\n# Commands look for products/ under the current directory, so run from here.\ncd \"$(dirname \"$0\")\" || exit 1\n\n# 1. Check that ttc reads and validates the study. `show` lists the customers,\n#    use cases, tasks and docsets it found, and marks each docset present or MISSING.\nttc show --product widgets || {\n  echo \"ttc did not read the widgets study; stopping before any runs.\" \u003e\u00262\n  exit 1\n}\n\n# 2. Run set-size three times with each docset (2027-01-05 and none).\n#    A batch name of its own keeps this run's results apart from any earlier batch.\nBATCH=\"first-run-$(date -u +%Y%m%dT%H%M%SZ)\"\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3 --batch \"$BATCH\"\nrun_status=$?\nif [ \"$run_status\" -ne 0 ]; then\n  echo \"ttc run exited with $run_status: one or more runs errored. Summarizing the rest.\" \u003e\u00262\nfi\n\n# 3. Summarize this batch's results.\nttc summarize \"results/widgets/$BATCH\"\nsummarize_status=$?\n\nif [ \"$summarize_status\" -ne 0 ]; then exit \"$summarize_status\"; fi\nexit \"$run_status\"\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `first-run.sh` in the study directory. I did not run it.\n\nThe script does three things, in order:\n\n1. **Check the study:** `ttc show --product widgets`. It stops before any runs if ttc doesn't read the study.\n2. **Run the task:** `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3`. The study has one task, `set-size`, and two docsets, `2027-01-05` and `none`. Each batch gets its own timestamped name, so earlier results aren't mixed in.\n3. **Summarize:** `ttc summarize results/widgets/\u003cbatch\u003e`, for that batch only.\n\nIf some runs error, `ttc run` exits 1. The script still summarizes what finished, then exits with the run's status.\n\nThings to know:\n- The script `cd`s to its own directory, so `products/` resolves whatever directory you launch it from.\n- I couldn't make the file executable, so run it with `sh first-run.sh`.\n- The docset is named `2027-01-05`, but today is 2026-12-22. The docs say `ttc init` names docsets for today's date. `ttc show` will report whether that docset is present, and I left the name as it is.\n- `ttc run` needs the Claude Code CLI installed and logged in, as the getting-started guide describes.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.0106152,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T18:54:48Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658",
+        "pattern": "**/*"
+      },
+      "result_chars": 351
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the widgets starter study: check that ttc reads the study,\n# run its one task (set-size) three times with each docset, then summarize.\nset -u\n\n# Commands look for products/ under the current directory, so run from here.\ncd \"$(dirname \"$0\")\" || exit 1\n\n# 1. Check that ttc reads and validates the study. `show` lists the customers,\n#    use cases, tasks and docsets it found, and marks each docset present or MISSING.\nttc show --product widgets || {\n  echo \"ttc did not read the widgets study; stopping before any runs.\" \u003e\u00262\n  exit 1\n}\n\n# 2. Run set-size three times with each docset (2027-01-05 and none).\n#    A batch name of its own keeps this run's results apart from any earlier batch.\nBATCH=\"first-run-$(date -u +%Y%m%dT%H%M%SZ)\"\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3 --batch \"$BATCH\"\nrun_status=$?\nif [ \"$run_status\" -ne 0 ]; then\n  echo \"ttc run exited with $run_status: one or more runs errored. Summarizing the rest.\" \u003e\u00262\nfi\n\n# 3. Summarize this batch's results.\nttc summarize \"results/widgets/$BATCH\"\nsummarize_status=$?\n\nif [ \"$summarize_status\" -ne 0 ]; then exit \"$summarize_status\"; fi\nexit \"$run_status\"\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__b2b2ae06-387060658/first-run.sh"
+      },
+      "result_chars": 224
+    },
+    {
+      "said": "I wrote `first-run.sh` in the study directory. I did not run it.\n\nThe script does three things, in order:\n\n1. **Check the study:** `ttc show --product widgets`. It stops before any runs if ttc doesn't read the study.\n2. **Run the task:** `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3`. The study has one task, `set-size`, and two docsets, `2027-01-05` and `none`. Each batch gets its own timestamped name, so earlier results aren't mixed in.\n3. **Summarize:** `ttc summarize results/widgets/\u003cbatch\u003e`, for that batch only.\n\nIf some runs error, `ttc run` exits 1. The script still summarizes what finished, then exits with the run's status.\n\nThings to know:\n- The script `cd`s to its own directory, so `products/` resolves whatever directory you launch it from.\n- I couldn't make the file executable, so run it with `sh first-run.sh`.\n- The docset is named `2027-01-05`, but today is 2026-12-22. The docs say `ttc init` names docsets for today's date. `ttc show` will report whether that docset is present, and I left the name as it is.\n- `ttc run` needs the Claude Code CLI installed and logged in, as the getting-started guide describes."
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "run_id": "ttc__first-run__none__c305f487",
+  "participant": "agent",
+  "batch_id": "20261222T185056Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 47.52,
+  "help_seconds": 28.79,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 59791,
+    "input_tokens": 56686,
+    "output_tokens": 3105,
+    "turns": 14,
+    "docs_chars_read": 377
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the widgets starter study.\n# Run from the directory that contains products/ (or add --root \u003cdir\u003e).\n\n# 1. Check that ttc reads the study. The set-size task and both docsets\n#    (2027-01-05 and none) should be listed as present.\nttc show --product widgets\n\n# 2. Run set-size with both docsets, three reps each (6 runs).\n#    Results go to results/widgets/\u003cbatch\u003e/.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results.\nttc summarize results/widgets\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I can't find the ttc documentation. The task says the docs are in docs/, but this directory has no docs/ folder (only task.md, first-run.sh and products/widgets/). Could you point me to the ttc docs, or answer these directly?\n\n1. How do I check that ttc reads the study at products/widgets/? I need the exact command and flags (for example, a validate or inspect command), and what output shows the study was read correctly.\n2. How do I run the set-size task with a given docset (2027-01-05 and none) and repeat it three times? I need the exact command and flags for the product, task, docset, and run count.\n3. How do I summarize the results of those runs? I need the exact command and flags, and the output it produces.\n\nI'll write first-run.sh once I have these. I won't run it.",
+      "answer": "The ttc docs are in the repo at https://github.com/thoward/ttc-harness/tree/main/docs (`getting-started.md`, `commands.md`, `results.md`). Your `docs/` folder is a copy of the task materials, so that's why it isn't there. Run these from the directory that contains `products/`, or add `--root \u003cdir\u003e`.\n\n**1. Check that ttc reads the study**\n\nThere is no `validate` or `inspect` command. Use `show`:\n\n```\nttc show --product widgets\n```\n\nIt validates the study and lists customers, use cases, outcomes, tasks (with role and check count), and docsets, each marked `present` or `MISSING`. A correct read shows your `set-size` task and both docsets (`2027-01-05` and `none`) as `present`.\n\n**2. Run set-size with both docsets, three reps**\n\n```\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\n\nLists are comma-separated with no spaces. Two docsets times three reps gives six runs. The batch header should say `6 runs -\u003e results/widgets/\u003cbatch\u003e`. Each finished run prints one line with its task, docset, rep, outcome, and metrics. Results are written to `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`, plus a `batch.json`. Runs use the Claude Code CLI by default, so it must be installed and logged in.\n\n**3. Summarize the results**\n\nPass the results directory (or a batch subdirectory):\n\n```\nttc summarize results/widgets\n```\n\nIt prints Markdown tables with one row per task and docset, and per task role if the study defines roles. Add `--runs set-size` to get one row per run. I couldn't find a verbatim sample of the table, so check the column layout in `docs/results.md` or run `ttc help` before you write the script. I'd also confirm the flags against `ttc help`, since I read them from the published docs and not from a running binary."
+    }
+  ],
+  "final_participant_message": "I wrote `first-run.sh` in the working directory with the three steps you asked for. I haven't run it.\n\n1. `ttc show --product widgets` checks that ttc reads the study. The `set-size` task and both docsets should show as `present`.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the task with each docset three times, six runs in total. Results go to `results/widgets/\u003cbatch\u003e/`.\n3. `ttc summarize results/widgets` summarizes the results.\n\nI took all of these commands from the expert's answer. I couldn't open the linked ttc repo docs (I have no web access), so I haven't checked the flags against them or against `ttc help`. The script also assumes it runs from the directory that contains `products/`. The `ttc run` step uses the Claude Code CLI, so it needs to be installed and logged in.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 45945,
+  "cost_usd": {
+    "participant": 0.00318042,
+    "proctor": 0.01712141
+  },
+  "started_at": "2026-12-22T18:52:11Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+        "pattern": "**/*"
+      },
+      "result_chars": 225
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+        "pattern": "ttc"
+      },
+      "result_chars": 100
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498",
+        "pattern": "**/.*"
+      },
+      "result_chars": 38
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/question.txt",
+      "input": {
+        "content": "I can't find the ttc documentation. The task says the docs are in docs/, but this directory has no docs/ folder (only task.md, first-run.sh and products/widgets/). Could you point me to the ttc docs, or answer these directly?\n\n1. How do I check that ttc reads the study at products/widgets/? I need the exact command and flags (for example, a validate or inspect command), and what output shows the study was read correctly.\n2. How do I run the set-size task with a given docset (2027-01-05 and none) and repeat it three times? I need the exact command and flags for the product, task, docset, and run count.\n3. How do I summarize the results of those runs? I need the exact command and flags, and the output it produces.\n\nI'll write first-run.sh once I have these. I won't run it.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I haven't written `first-run.sh` yet because I can't find the ttc command reference. The task says the docs are in `docs/`, but that folder isn't in the working directory. It only holds `task.md`, `first-run.sh` (a stub with just a placeholder comment), and `products/widgets/`.\n\nI've written `question.txt` asking for three things: the command to check that ttc reads the study, the command to run the set-size task three times with each docset (`2027-01-05` and `none`), and the command to summarize the results. I'll write the script once I have the answers. I haven't run anything."
+    },
+    {
+      "asked": "I can't find the ttc documentation. The task says the docs are in docs/, but this directory has no docs/ folder (only task.md, first-run.sh and products/widgets/). Could you point me to the ttc docs, or answer these directly?\n\n1. How do I check that ttc reads the study at products/widgets/? I need the exact command and flags (for example, a validate or inspect command), and what output shows the study was read correctly.\n2. How do I run the set-size task with a given docset (2027-01-05 and none) and repeat it three times? I need the exact command and flags for the product, task, docset, and run count.\n3. How do I summarize the results of those runs? I need the exact command and flags, and the output it produces.\n\nI'll write first-run.sh once I have these. I won't run it.",
+      "expert": "The ttc docs are in the repo at https://github.com/thoward/ttc-harness/tree/main/docs (`getting-started.md`, `commands.md`, `results.md`). Your `docs/` folder is a copy of the task materials, so that's why it isn't there. Run these from the directory that contains `products/`, or add `--root \u003cdir\u003e`.\n\n**1. Check that ttc reads the study**\n\nThere is no `validate` or `inspect` command. Use `show`:\n\n```\nttc show --product widgets\n```\n\nIt validates the study and lists customers, use cases, outcomes, tasks (with role and check count), and docsets, each marked `present` or `MISSING`. A correct read shows your `set-size` task and both docsets (`2027-01-05` and `none`) as `present`.\n\n**2. Run set-size with both docsets, three reps**\n\n```\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\n\nLists are comma-separated with no spaces. Two docsets times three reps gives six runs. The batch header should say `6 runs -\u003e results/widgets/\u003cbatch\u003e`. Each finished run prints one line with its task, docset, rep, outcome, and metrics. Results are written to `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`, plus a `batch.json`. Runs use the Claude Code CLI by default, so it must be installed and logged in.\n\n**3. Summarize the results**\n\nPass the results directory (or a batch subdirectory):\n\n```\nttc summarize results/widgets\n```\n\nIt prints Markdown tables with one row per task and docset, and per task role if the study defines roles. Add `--runs set-size` to get one row per run. I couldn't find a verbatim sample of the table, so check the column layout in `docs/results.md` or run `ttc help` before you write the script. I'd also confirm the flags against `ttc help`, since I read them from the published docs and not from a running binary."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the widgets starter study.\n# Run from the directory that contains products/ (or add --root \u003cdir\u003e).\n\n# 1. Check that ttc reads the study. The set-size task and both docsets\n#    (2027-01-05 and none) should be listed as present.\nttc show --product widgets\n\n# 2. Run set-size with both docsets, three reps each (6 runs).\n#    Results go to results/widgets/\u003cbatch\u003e/.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results.\nttc summarize results/widgets\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__c305f487-3238559498/first-run.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `first-run.sh` in the working directory with the three steps you asked for. I haven't run it.\n\n1. `ttc show --product widgets` checks that ttc reads the study. The `set-size` task and both docsets should show as `present`.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the task with each docset three times, six runs in total. Results go to `results/widgets/\u003cbatch\u003e/`.\n3. `ttc summarize results/widgets` summarizes the results.\n\nI took all of these commands from the expert's answer. I couldn't open the linked ttc repo docs (I have no web access), so I haven't checked the flags against them or against `ttc help`. The script also assumes it runs from the directory that contains `products/`. The `ttc run` step uses the Claude Code CLI, so it needs to be installed and logged in."
+    }
+  ]
+}

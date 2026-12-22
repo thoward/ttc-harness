@@ -123,9 +123,10 @@ def main():
             words = split(line)
         except ValueError:
             continue
-        for j, w in enumerate(words):  # a ttc command anywhere on the line: after sudo, &&, cd ... ;
-            if os.path.basename(w) in ("ttc", "ttc.exe") and (j == 0 or words[j - 1] in ("&&", ";", "||", "sudo", "then", "do", "else", "!", "if", "elif", "while", "until", "exec", "time")):
-                end = next((k for k in range(j + 1, len(words)) if words[k] in ("&&", ";", "||", "|")), len(words))
+        for j, w in enumerate(words):
+            # a ttc command anywhere: `ttc <subcommand>`, also after if, !, sudo, &&, or inside $(...)
+            if os.path.basename(w.lstrip("$(`")) in ("ttc", "ttc.exe") and j + 1 < len(words) and words[j + 1] in FLAGS:
+                end = next((k for k in range(j + 1, len(words)) if words[k] in ("&&", ";", "||", "|", ")") or words[k].endswith(("`", ")"))), len(words))
                 cmds.append(parse(words[j + 1:end]))
     for sub, flags, args, probs in cmds:
         problems += probs

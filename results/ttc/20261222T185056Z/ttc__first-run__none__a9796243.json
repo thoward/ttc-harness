@@ -1,0 +1,220 @@
+{
+  "run_id": "ttc__first-run__none__a9796243",
+  "participant": "agent",
+  "batch_id": "20261222T185056Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 45.88,
+  "help_seconds": 25.97,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 62155,
+    "input_tokens": 58563,
+    "output_tokens": 3592,
+    "turns": 16,
+    "docs_chars_read": 391
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the widgets starter study with ttc.\n# Not run yet: review, then run from anywhere.\nset -eu\n\n# ttc reads products/widgets/ relative to the current directory,\n# so start from the folder that contains products/.\ncd \"$(dirname \"$0\")\"\n\n# 1. Check that ttc reads the study.\nttc show --product widgets\n\n# 2. Run the set-size task with each docset, three repetitions each.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results, with one row per run of the task.\nttc summarize results/widgets --runs set-size\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the ttc command reference to write first-run.sh, but there is no docs/ directory in the working directory. A search of the whole working directory finds no ttc documentation: only task.md, first-run.sh (a stub with just \"#!/bin/sh\" and a comment), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/.gitkeep, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nPlease tell me the exact ttc commands for:\n1. Checking that ttc reads the study at products/widgets/ (which subcommand, and what flags/arguments it takes, e.g. the study path).\n2. Running the task \"set-size\" once with a given docset (2027-01-05 and none), and how to pass the docset and the run number so that three runs per docset are recorded separately.\n3. Summarizing the results of those runs (which subcommand, and how to point it at the results).\n\nAlso: where does ttc write run output, and does \"none\" need any special flag, or is it just the docset name?",
+      "answer": "The ttc docs I checked are the GitHub README and `docs/commands.md`. Your copy may differ, so check it against your version.\n\n**1. Check that ttc reads the study**\n```sh\nttc show --product widgets\n```\nNo command takes a study path. ttc reads `products/widgets/` under the current directory, so run it from the folder that contains `products/`. `--root \u003cdir\u003e` changes that base if needed.\n\n**2. Run set-size with each docset, three reps**\n```sh\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\nThere is no run-number flag. `--reps 3` runs each docset three times, and each run gets its own run ID. The docs don't say how reps are numbered internally. If you need each repetition in its own labelled batch, run `--reps 1 --batch rep1`, then `rep2`, then `rep3`.\n\n**3. Summarize**\n```sh\nttc summarize results/widgets\n```\nTo add one row per run of the task, use `ttc summarize results/widgets --runs set-size`.\n\n**Where output goes:** `--out` defaults to `results/\u003cproduct\u003e`, so results land in `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`. Each batch directory also has a `batch.json`. Run IDs look like `widgets__set-size__2027-01-05__\u003chash\u003e`.\n\n**The `none` docset:** No special flag. You pass it by name like any other docset. The docs describe it as an empty docset declared in the study, which serves as the no-docs comparison."
+    }
+  ],
+  "final_participant_message": "I wrote `first-run.sh` in the working directory. I did not run it.\n\nThe script does three things:\n1. `ttc show --product widgets` checks that ttc reads the study.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the set-size task three times with each docset.\n3. `ttc summarize results/widgets --runs set-size` summarizes the results, with one row per run.\n\nThe script first changes into its own folder, because ttc reads `products/widgets/` relative to the current directory.\n\nThe commands come from the expert's answers, not from docs in this directory, since none exist here. I couldn't check them against the docs, so confirm them against your ttc version before running.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 33229,
+  "cost_usd": {
+    "participant": 0.0035432000000000003,
+    "proctor": 0.0054769400000000005
+  },
+  "started_at": "2026-12-22T18:52:59Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+        "pattern": "**/*"
+      },
+      "result_chars": 225
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/set-size/fixtures/widget.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/products/widgets/set-size/fixtures/widget.json"
+      },
+      "result_chars": 64
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+        "pattern": "ttc"
+      },
+      "result_chars": 100
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404",
+        "pattern": "**/.*"
+      },
+      "result_chars": 38
+    },
+    {
+      "said": "The docs folder the task refers to isn't in the working directory. I can't find any ttc command reference, so I'll ask rather than guess the command syntax."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/question.txt",
+      "input": {
+        "content": "I need the ttc command reference to write first-run.sh, but there is no docs/ directory in the working directory. A search of the whole working directory finds no ttc documentation: only task.md, first-run.sh (a stub with just \"#!/bin/sh\" and a comment), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/.gitkeep, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nPlease tell me the exact ttc commands for:\n1. Checking that ttc reads the study at products/widgets/ (which subcommand, and what flags/arguments it takes, e.g. the study path).\n2. Running the task \"set-size\" once with a given docset (2027-01-05 and none), and how to pass the docset and the run number so that three runs per docset are recorded separately.\n3. Summarizing the results of those runs (which subcommand, and how to point it at the results).\n\nAlso: where does ttc write run output, and does \"none\" need any special flag, or is it just the docset name?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I haven't written `first-run.sh` yet because I don't have the ttc command reference it needs. The working directory has no `docs/` folder, and a search of the whole directory finds no ttc documentation.\n\nI wrote the questions to `question.txt`. They ask for:\n1. The command that checks ttc reads the study at `products/widgets/`.\n2. The command that runs the `set-size` task once with a given docset, and how to record three runs per docset separately. The docsets are `2027-01-05` and `none`.\n3. The command that summarizes the results, and where ttc writes run output.\n\nOnce I have those answers I'll write `first-run.sh` without running it. The existing `first-run.sh` is only a stub with `#!/bin/sh` and a placeholder comment."
+    },
+    {
+      "asked": "I need the ttc command reference to write first-run.sh, but there is no docs/ directory in the working directory. A search of the whole working directory finds no ttc documentation: only task.md, first-run.sh (a stub with just \"#!/bin/sh\" and a comment), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/.gitkeep, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nPlease tell me the exact ttc commands for:\n1. Checking that ttc reads the study at products/widgets/ (which subcommand, and what flags/arguments it takes, e.g. the study path).\n2. Running the task \"set-size\" once with a given docset (2027-01-05 and none), and how to pass the docset and the run number so that three runs per docset are recorded separately.\n3. Summarizing the results of those runs (which subcommand, and how to point it at the results).\n\nAlso: where does ttc write run output, and does \"none\" need any special flag, or is it just the docset name?",
+      "expert": "The ttc docs I checked are the GitHub README and `docs/commands.md`. Your copy may differ, so check it against your version.\n\n**1. Check that ttc reads the study**\n```sh\nttc show --product widgets\n```\nNo command takes a study path. ttc reads `products/widgets/` under the current directory, so run it from the folder that contains `products/`. `--root \u003cdir\u003e` changes that base if needed.\n\n**2. Run set-size with each docset, three reps**\n```sh\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\nThere is no run-number flag. `--reps 3` runs each docset three times, and each run gets its own run ID. The docs don't say how reps are numbered internally. If you need each repetition in its own labelled batch, run `--reps 1 --batch rep1`, then `rep2`, then `rep3`.\n\n**3. Summarize**\n```sh\nttc summarize results/widgets\n```\nTo add one row per run of the task, use `ttc summarize results/widgets --runs set-size`.\n\n**Where output goes:** `--out` defaults to `results/\u003cproduct\u003e`, so results land in `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`. Each batch directory also has a `batch.json`. Run IDs look like `widgets__set-size__2027-01-05__\u003chash\u003e`.\n\n**The `none` docset:** No special flag. You pass it by name like any other docset. The docs describe it as an empty docset declared in the study, which serves as the no-docs comparison."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the widgets starter study with ttc.\n# Not run yet: review, then run from anywhere.\nset -eu\n\n# ttc reads products/widgets/ relative to the current directory,\n# so start from the folder that contains products/.\ncd \"$(dirname \"$0\")\"\n\n# 1. Check that ttc reads the study.\nttc show --product widgets\n\n# 2. Run the set-size task with each docset, three repetitions each.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results, with one row per run of the task.\nttc summarize results/widgets --runs set-size\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__a9796243-1133134404/first-run.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `first-run.sh` in the working directory. I did not run it.\n\nThe script does three things:\n1. `ttc show --product widgets` checks that ttc reads the study.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the set-size task three times with each docset.\n3. `ttc summarize results/widgets --runs set-size` summarizes the results, with one row per run.\n\nThe script first changes into its own folder, because ttc reads `products/widgets/` relative to the current directory.\n\nThe commands come from the expert's answers, not from docs in this directory, since none exist here. I couldn't check them against the docs, so confirm them against your ttc version before running."
+    }
+  ]
+}
