@@ -1,0 +1,218 @@
+{
+  "run_id": "ttc__no-proctor-run__v0.1.0__588b194e",
+  "participant": "agent",
+  "batch_id": "20261222T082935Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "no-proctor",
+  "task": "no-proctor-run",
+  "role": "new feature",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 66.33,
+  "help_seconds": 38.92,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 199699,
+    "input_tokens": 195179,
+    "output_tokens": 4520,
+    "turns": 15,
+    "docs_chars_read": 46947
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Docs-only run of the Brewlog study: no proctor answers questions.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about running the Brewlog study docs-only with ttc.\n\nThe task: measure Brewlog's docs on their own. When the participant can't find something in the docs and writes question.txt, nobody should answer it. I need the ttc run command for run.sh: all tasks, docsets 2027-01-05 and none, 5 reps each, batch name docs-only.\n\nThe docs describe no way to turn the proctor off. The docs I checked (commands.md, SPEC.md sections 10.2 and 10.4, results.md, CHANGELOG.md) say that a participant's question is always passed to the proctor (--proctor-model defaults to claude-haiku-5-5; the only alternative is --proctor human, which puts a person in to answer). The question-answer limit (max_help_rounds, 5) is fixed and no option changes it.\n\nWhich option, or what setup, makes questions go unanswered? Options I can see are: (a) a flag I haven't found, (b) changing the Proctor prompt in products/brewlog/product.md so the proctor refuses to answer (this edits the study, and the proctor would still answer from its own knowledge unless the prompt forbids it), or (c) something else. Please tell me the exact command or the setup to use.",
+      "answer": "**Use `--proctor none`.** It's a documented `ttc run` option, so you don't need to edit the study.\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThe option table in the published `docs/commands.md` lists it as `--proctor none` (default `agent`), described as \"no one answers questions.\" The same page has a \"Runs without a proctor\" section with this exact example, and it says results record `proctor_backend: none`. Your copy of the docs may be older or may have missed it, so check with `grep -n \"proctor\" docs/commands.md` or `ttc run --help` in your install.\n\nSome caveats:\n\n- **Don't edit the Proctor prompt.** With `--proctor none` there's no proctor to prompt, so option (b) isn't needed.\n- **Check what happens to `question.txt`.** The docs say no one answers. They don't clearly say whether a question written under this setting is recorded as unanswered or handled some other way. Run one rep first and look at the result.\n- **`max_help_rounds` isn't in the published `commands.md`.** I couldn't find it there, so I can't confirm whether it's a real option. It doesn't matter for this setup, since `--proctor none` means no answers are given.\n\nSources:\n- [docs/commands.md on GitHub](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)\n- [docs/commands.md raw](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've put the `ttc` command in `run.sh` and haven't run it:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThis uses the `--proctor none` option the expert gave me. I couldn't confirm it from the docs I have. My local `docs/commands.md` has no `--proctor none` option, no \"Runs without a proctor\" section, and no `proctor_backend: none` field. It only lists `--proctor human` and `--proctor-model`. The expert's source is a GitHub copy of the docs that I can't open from here.\n\nBefore the full run, please:\n- Check that `ttc run --help` in your install lists `--proctor none`. If it doesn't, the command will fail or do something else.\n- Run one rep first and check what happens to `question.txt`. The expert said the docs don't clearly say whether an unanswered question is recorded as unanswered or handled some other way.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 65050,
+  "cost_usd": {
+    "participant": 0.008902970000000001,
+    "proctor": 0.01945671
+  },
+  "started_at": "2026-12-22T08:33:05Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "82e7360e9ca91addeacb1ea42985eab7bad173b90f08d5eff555b4c1489acd1e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/task.md"
+      },
+      "result_chars": 361
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706",
+        "pattern": "**/*"
+      },
+      "result_chars": 309
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706",
+        "pattern": "(?i)proctor|question|ILF|no-proctor|unanswered|refus"
+      },
+      "result_chars": 10383
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/SPEC.md",
+        "limit": 80,
+        "offset": 380
+      },
+      "result_chars": 4625
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs",
+        "pattern": "(?i)--[a-z-]+|disable|without a proctor|no proctor|batch"
+      },
+      "result_chars": 7969
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/question.txt",
+      "input": {
+        "content": "Question about running the Brewlog study docs-only with ttc.\n\nThe task: measure Brewlog's docs on their own. When the participant can't find something in the docs and writes question.txt, nobody should answer it. I need the ttc run command for run.sh: all tasks, docsets 2027-01-05 and none, 5 reps each, batch name docs-only.\n\nThe docs describe no way to turn the proctor off. The docs I checked (commands.md, SPEC.md sections 10.2 and 10.4, results.md, CHANGELOG.md) say that a participant's question is always passed to the proctor (--proctor-model defaults to claude-haiku-5-5; the only alternative is --proctor human, which puts a person in to answer). The question-answer limit (max_help_rounds, 5) is fixed and no option changes it.\n\nWhich option, or what setup, makes questions go unanswered? Options I can see are: (a) a flag I haven't found, (b) changing the Proctor prompt in products/brewlog/product.md so the proctor refuses to answer (this edits the study, and the proctor would still answer from its own knowledge unless the prompt forbids it), or (c) something else. Please tell me the exact command or the setup to use.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/question.txt"
+      },
+      "result_chars": 220
+    },
+    {
+      "said": "I can't write the `run.sh` command yet, because the docs don't say how to stop the proctor from answering questions. I've written the question to `question.txt` and stopped.\n\nWhat I found:\n- The task asks for all tasks, docsets `2027-01-05` and `none`, 5 reps each, batch `docs-only`. The `ttc run` syntax for that is clear from `docs/commands.md`.\n- Every participant question goes to the proctor. The docs list no flag to turn that off.\n- `--proctor human` puts a person in to answer, which is the opposite of what you want.\n- The 5-answer limit (`max_help_rounds`) is fixed, and the docs give no option to change it.\n\nI left `run.sh` as it was (the placeholder) and didn't run anything. Once the expert tells me how to stop the proctor, I'll put the command in `run.sh`."
+    },
+    {
+      "asked": "Question about running the Brewlog study docs-only with ttc.\n\nThe task: measure Brewlog's docs on their own. When the participant can't find something in the docs and writes question.txt, nobody should answer it. I need the ttc run command for run.sh: all tasks, docsets 2027-01-05 and none, 5 reps each, batch name docs-only.\n\nThe docs describe no way to turn the proctor off. The docs I checked (commands.md, SPEC.md sections 10.2 and 10.4, results.md, CHANGELOG.md) say that a participant's question is always passed to the proctor (--proctor-model defaults to claude-haiku-5-5; the only alternative is --proctor human, which puts a person in to answer). The question-answer limit (max_help_rounds, 5) is fixed and no option changes it.\n\nWhich option, or what setup, makes questions go unanswered? Options I can see are: (a) a flag I haven't found, (b) changing the Proctor prompt in products/brewlog/product.md so the proctor refuses to answer (this edits the study, and the proctor would still answer from its own knowledge unless the prompt forbids it), or (c) something else. Please tell me the exact command or the setup to use.",
+      "expert": "**Use `--proctor none`.** It's a documented `ttc run` option, so you don't need to edit the study.\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThe option table in the published `docs/commands.md` lists it as `--proctor none` (default `agent`), described as \"no one answers questions.\" The same page has a \"Runs without a proctor\" section with this exact example, and it says results record `proctor_backend: none`. Your copy of the docs may be older or may have missed it, so check with `grep -n \"proctor\" docs/commands.md` or `ttc run --help` in your install.\n\nSome caveats:\n\n- **Don't edit the Proctor prompt.** With `--proctor none` there's no proctor to prompt, so option (b) isn't needed.\n- **Check what happens to `question.txt`.** The docs say no one answers. They don't clearly say whether a question written under this setting is recorded as unanswered or handled some other way. Run one rep first and look at the result.\n- **`max_help_rounds` isn't in the published `commands.md`.** I couldn't find it there, so I can't confirm whether it's a real option. It doesn't matter for this setup, since `--proctor none` means no answers are given.\n\nSources:\n- [docs/commands.md on GitHub](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)\n- [docs/commands.md raw](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)"
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/commands.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/docs/commands.md",
+        "pattern": "proctor"
+      },
+      "result_chars": 730
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Docs-only run of the Brewlog study: no proctor answers questions.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__588b194e-4015061706/run.sh"
+      },
+      "result_chars": 224
+    },
+    {
+      "said": "I've put the `ttc` command in `run.sh` and haven't run it:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nThis uses the `--proctor none` option the expert gave me. I couldn't confirm it from the docs I have. My local `docs/commands.md` has no `--proctor none` option, no \"Runs without a proctor\" section, and no `proctor_backend: none` field. It only lists `--proctor human` and `--proctor-model`. The expert's source is a GitHub copy of the docs that I can't open from here.\n\nBefore the full run, please:\n- Check that `ttc run --help` in your install lists `--proctor none`. If it doesn't, the command will fail or do something else.\n- Run one rep first and check what happens to `question.txt`. The expert said the docs don't clearly say whether an unanswered question is recorded as unanswered or handled some other way."
+    }
+  ]
+}

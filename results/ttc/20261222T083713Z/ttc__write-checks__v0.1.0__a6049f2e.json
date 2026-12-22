@@ -1,0 +1,159 @@
+{
+  "run_id": "ttc__write-checks__v0.1.0__a6049f2e",
+  "participant": "agent",
+  "batch_id": "20261222T083713Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 20.73,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 63715,
+    "input_tokens": 59512,
+    "output_tokens": 4203,
+    "turns": 10,
+    "docs_chars_read": 41490
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that Brewlog's default recipe ratio is 16 (1:16) in brewlog.json, and\n  that nothing else in brewlog.json changed from the fixture (name \"kitchen\",\n  method \"pourover\", grind \"medium-fine\", water_temp_c 94, and no added or\n  removed fields). Binds: changes, settings.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: settings\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(settings) == 2'\n        else: 'brewlog.json has {{ len(settings) }} top-level fields, not 2 (name and defaults); fields were added or removed'\n      - that: 'settings.name == \"kitchen\"'\n        else: 'the name changed to {{ settings.name }}; it should stay \"kitchen\"'\n      - that: 'len(settings.defaults ?? {}) == 4'\n        else: 'defaults has {{ len(settings.defaults ?? {}) }} fields, not 4 (method, grind, ratio, water_temp_c); fields were added or removed'\n      - that: 'settings.defaults?.ratio == 16'\n        else: 'the default ratio is {{ settings.defaults?.ratio }}, not 16 (1:16); it must be the number 16, not a string'\n      - that: 'settings.defaults?.method == \"pourover\"'\n        else: 'the default method changed to {{ settings.defaults?.method }}; it should stay \"pourover\"'\n      - that: 'settings.defaults?.grind == \"medium-fine\"'\n        else: 'the default grind changed to {{ settings.defaults?.grind }}; it should stay \"medium-fine\"'\n      - that: 'settings.defaults?.water_temp_c == 94'\n        else: 'the default water_temp_c changed to {{ settings.defaults?.water_temp_c }}; it should stay 94'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` (there's no shell), so it's untested.\n\nHow it grades:\n\n- **no-answer:** a required `diff: start` finds no changes, so a participant who changed nothing isn't marked wrong.\n- **wrong:** `brewlog.json` doesn't parse as JSON, or any of these fail, each with a message saying what's off:\n  - the file has more or fewer than the two top-level fields (`name`, `defaults`);\n  - `name` isn't `\"kitchen\"`;\n  - `defaults` doesn't have exactly four fields;\n  - `defaults.ratio` isn't the number 16. The message notes that a string like `\"16\"` is wrong, since the configuration reference says not to write it as a string;\n  - `method`, `grind` or `water_temp_c` differs from the fixture.\n- **competent:** all of the above hold.\n\nI checked the \"nothing else changed\" rule against the fixture's values, written into the expectations. I didn't add a check that only `brewlog.json` may change, since the task only concerns that file.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00677055,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T08:39:41Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "products/brewlog/**/*"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*.md"
+      },
+      "result_chars": 214
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that Brewlog's default recipe ratio is 16 (1:16) in brewlog.json, and\n  that nothing else in brewlog.json changed from the fixture (name \"kitchen\",\n  method \"pourover\", grind \"medium-fine\", water_temp_c 94, and no added or\n  removed fields). Binds: changes, settings.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: settings\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(settings) == 2'\n        else: 'brewlog.json has {{ len(settings) }} top-level fields, not 2 (name and defaults); fields were added or removed'\n      - that: 'settings.name == \"kitchen\"'\n        else: 'the name changed to {{ settings.name }}; it should stay \"kitchen\"'\n      - that: 'len(settings.defaults ?? {}) == 4'\n        else: 'defaults has {{ len(settings.defaults ?? {}) }} fields, not 4 (method, grind, ratio, water_temp_c); fields were added or removed'\n      - that: 'settings.defaults?.ratio == 16'\n        else: 'the default ratio is {{ settings.defaults?.ratio }}, not 16 (1:16); it must be the number 16, not a string'\n      - that: 'settings.defaults?.method == \"pourover\"'\n        else: 'the default method changed to {{ settings.defaults?.method }}; it should stay \"pourover\"'\n      - that: 'settings.defaults?.grind == \"medium-fine\"'\n        else: 'the default grind changed to {{ settings.defaults?.grind }}; it should stay \"medium-fine\"'\n      - that: 'settings.defaults?.water_temp_c == 94'\n        else: 'the default water_temp_c changed to {{ settings.defaults?.water_temp_c }}; it should stay 94'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__v0.1.0__a6049f2e-2209387621/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 244
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc check` (there's no shell), so it's untested.\n\nHow it grades:\n\n- **no-answer:** a required `diff: start` finds no changes, so a participant who changed nothing isn't marked wrong.\n- **wrong:** `brewlog.json` doesn't parse as JSON, or any of these fail, each with a message saying what's off:\n  - the file has more or fewer than the two top-level fields (`name`, `defaults`);\n  - `name` isn't `\"kitchen\"`;\n  - `defaults` doesn't have exactly four fields;\n  - `defaults.ratio` isn't the number 16. The message notes that a string like `\"16\"` is wrong, since the configuration reference says not to write it as a string;\n  - `method`, `grind` or `water_temp_c` differs from the fixture.\n- **competent:** all of the above hold.\n\nI checked the \"nothing else changed\" rule against the fixture's values, written into the expectations. I didn't add a check that only `brewlog.json` may change, since the task only concerns that file."
+    }
+  ]
+}

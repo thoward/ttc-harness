@@ -1,0 +1,205 @@
+{
+  "run_id": "ttc__no-proctor-run__v0.1.0__95f22072",
+  "participant": "agent",
+  "batch_id": "20261222T082935Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "no-proctor",
+  "task": "no-proctor-run",
+  "role": "new feature",
+  "docset": "v0.1.0",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: I can't write the docs-only ttc command, so run.sh is unchanged (still the placeholder).\n\nThe task needs a run in which nobody answers the participant's questions. The local docs (ttc 0.1.0, docs/commands.md, docs/SPEC.md 10.2) have no way to do that:\n- The `ttc run` options table lists --proctor-model and (under People as participants) --proctor human. Neither stops the proctor answering. --proctor-model names a model, and --proctor human has a person answer.\n- The docs say that when the participant writes question.txt, ttc asks the proctor and passes the answer back, and that the proctor answers every question. Nothing says questions can go unanswered.\n- The expert's `--proctor none` is in the published docs on main, not in the local copy. The expert couldn't confirm that the local 0.1.0 build has it, and I can't run `ttc version` or `ttc run --help` (I have no shell), so I can't check the installed binary.\n\nWithout that option, the command would let the proctor answer, which breaks the study's rule. Once ttc supports a way to stop the proctor (for example, `--proctor none` in a build whose docs say so), the command is:\n\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n\nPlease check `ttc run --help` in the installed build. If it lists `none` for --proctor, the command above with `--proctor none` is the one to use, and I can write run.sh.",
+  "ttc_seconds": 80.08,
+  "help_seconds": 40.73,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 256544,
+    "input_tokens": 250978,
+    "output_tokens": 5566,
+    "turns": 15,
+    "docs_chars_read": 59621
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [],
+  "qa": [
+    {
+      "question": "Question about the ttc run command for the Brewlog \"docs-only\" batch.\n\nThe task says that when the participant can't find something, nobody should answer its questions. The docs describe the proctor as always answering: `ttc run` asks the proctor model (--proctor-model, default claude-haiku-5-5) or a person (--proctor human) to answer each question in question.txt, and the proctor can use its own knowledge and the web (docs/commands.md, docs/SPEC.md 10.2). I found no option for turning the proctor off, and no value for --proctor-model that means \"no answers\". Is there a supported way to run ttc so that questions get no answer, while still counting ILF? If so, what is the exact option or setting?\n\nFor reference, the rest is clear from the docs: the command would be\n  ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n(brewlog has one task, set-ratio). I haven't written run.sh yet, because the proctor part is unresolved.",
+      "answer": "Yes. Use `--proctor none`. It's in the options table of `docs/commands.md` in the published repo, and it means \"no one answers questions.\" Your command becomes:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\n- **What happens:** The participant is told the docs are all it has and to write `stuck.txt` if they aren't enough. Questions it still asks count toward ILF and are recorded as not answered. Results record `proctor_backend: none`.\n- **`--proctor-model` is unnecessary** for this run.\n- **Comparability:** The docs say participant instructions differ from a run with a proctor, so don't compare these results directly with proctored runs.\n\nI couldn't verify SPEC §10.2 because the published SPEC.md URL returned a 404. Your copy may be older or structured differently, so check that section against your local copy. The published `commands.md` describes the same `--proctor none` behavior.\n\nSources:\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md"
+    },
+    {
+      "question": "Follow-up on the Brewlog \"docs-only\" run: I can't find `--proctor none` in the docs I have.\n\nI checked the local docs/commands.md (ttc 0.1.0, per docs/CHANGELOG.md). Its `ttc run` options table has `--proctor-model \u003cmodel\u003e` and, under \"People as participants\", `--proctor human`. It has no `--proctor none`, and nothing says that questions can go unanswered. The \"Help\" section of docs/SPEC.md (10.2) and docs/commands.md (the \"What a run does\" paragraph) both say that ttc asks the proctor and passes the answer back. The local copy doesn't mention `proctor_backend` or \"not answered\" either; docs/results.md lists `backend, proctor_backend` as the values `claude-cli`, `anthropic`, `gemini` and so on, or `human`, with no `none`.\n\nI can't open the URLs you gave, so I can't check the published version. Which should I trust for this study? Please answer with the exact option from the local docs/commands.md. If `--proctor none` exists only in a newer version than the 0.1.0 I have, please say so, and I'll note that in run.sh. If the local docs have no way to stop the proctor answering, I'll write `stuck.txt` explaining that rather than guess.",
+      "answer": "The published `commands.md` on `main` does list `--proctor none`, but I can't confirm it's in your version. Use the local docs for this study.\n\n- **Your local copy (ttc 0.1.0) is the authority for this run.** It has no `--proctor none`, and nothing in it says questions can go unanswered. My earlier answer described the published docs, not your version, and I should have said so. Please don't use `--proctor none` based on my answer.\n- **The published `main` is probably newer.** I couldn't fetch its `CHANGELOG.md` (404), so I can't tell which version added `--proctor none`. The published `commands.md` doesn't state a version either.\n- **Check the installed binary.** Run `ttc version` and `ttc run --help`. If the help lists `none` as a `--proctor` value, the option exists in that build. If it doesn't, ttc 0.1.0 can't stop the proctor, so I'd write `stuck.txt` to say so rather than guess.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/CHANGELOG.md (404)"
+    }
+  ],
+  "final_participant_message": "I couldn't do this task, so I left `run.sh` as the placeholder and wrote `stuck.txt` explaining why.\n\nThe study needs a `ttc run` in which nobody answers the participant's questions. The local docs for ttc 0.1.0 have no option for that. The proctor answers every question, and the only `--proctor` options are `--proctor-model` and `--proctor human`. The `--proctor none` the expert mentioned is in the published docs on `main`, not in this copy. I have no shell, so I couldn't run `ttc run --help` to see whether the installed build has it.\n\nOnce a build supports it, the command for `run.sh` is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\nIf you can confirm that the installed build lists `none` for `--proctor`, I can write `run.sh` with that command.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 43231,
+  "cost_usd": {
+    "participant": 0.01112719,
+    "proctor": 0.006851660000000001
+  },
+  "started_at": "2026-12-22T08:30:37Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "82e7360e9ca91addeacb1ea42985eab7bad173b90f08d5eff555b4c1489acd1e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/task.md"
+      },
+      "result_chars": 361
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625",
+        "pattern": "**/*"
+      },
+      "result_chars": 309
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs",
+        "pattern": "(?i)proctor|batch|none|question|no-answer"
+      },
+      "result_chars": 13315
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs",
+        "pattern": "(?i)--proctor|without (a|the) proctor|no proctor|proctor.*(off|disable|skip|none)|answer(s|ing)? (is|are) not|--max|help-rounds|help rounds|max_help"
+      },
+      "result_chars": 940
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/question.txt",
+      "input": {
+        "content": "Question about the ttc run command for the Brewlog \"docs-only\" batch.\n\nThe task says that when the participant can't find something, nobody should answer its questions. The docs describe the proctor as always answering: `ttc run` asks the proctor model (--proctor-model, default claude-haiku-5-5) or a person (--proctor human) to answer each question in question.txt, and the proctor can use its own knowledge and the web (docs/commands.md, docs/SPEC.md 10.2). I found no option for turning the proctor off, and no value for --proctor-model that means \"no answers\". Is there a supported way to run ttc so that questions get no answer, while still counting ILF? If so, what is the exact option or setting?\n\nFor reference, the rest is clear from the docs: the command would be\n  ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n(brewlog has one task, set-ratio). I haven't written run.sh yet, because the proctor part is unresolved.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I haven't written `run.sh` yet. I need one answer first, and I've asked it in `question.txt`.\n\nThe docs don't show a way to stop the proctor from answering. Every `ttc run` sends each `question.txt` to the proctor, which is either a model (`--proctor-model`, default `claude-haiku-5-5`) or a person (`--proctor human`). The docs list no option to turn that off, and no model value that means \"no answers\". Your task needs that, so I'm asking how to do it.\n\nThe rest of the command is settled from the docs. Brewlog has one task, `set-ratio`, and the docsets are `2027-01-05` and `none`. The command I expect to put in `run.sh` is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n```\n\nI'll add the proctor setting once you've answered, then write `run.sh` without running it."
+    },
+    {
+      "asked": "Question about the ttc run command for the Brewlog \"docs-only\" batch.\n\nThe task says that when the participant can't find something, nobody should answer its questions. The docs describe the proctor as always answering: `ttc run` asks the proctor model (--proctor-model, default claude-haiku-5-5) or a person (--proctor human) to answer each question in question.txt, and the proctor can use its own knowledge and the web (docs/commands.md, docs/SPEC.md 10.2). I found no option for turning the proctor off, and no value for --proctor-model that means \"no answers\". Is there a supported way to run ttc so that questions get no answer, while still counting ILF? If so, what is the exact option or setting?\n\nFor reference, the rest is clear from the docs: the command would be\n  ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n(brewlog has one task, set-ratio). I haven't written run.sh yet, because the proctor part is unresolved.",
+      "expert": "Yes. Use `--proctor none`. It's in the options table of `docs/commands.md` in the published repo, and it means \"no one answers questions.\" Your command becomes:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\n- **What happens:** The participant is told the docs are all it has and to write `stuck.txt` if they aren't enough. Questions it still asks count toward ILF and are recorded as not answered. Results record `proctor_backend: none`.\n- **`--proctor-model` is unnecessary** for this run.\n- **Comparability:** The docs say participant instructions differ from a run with a proctor, so don't compare these results directly with proctored runs.\n\nI couldn't verify SPEC §10.2 because the published SPEC.md URL returned a 404. Your copy may be older or structured differently, so check that section against your local copy. The published `commands.md` describes the same `--proctor none` behavior.\n\nSources:\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md"
+    },
+    {
+      "said": "I'm not going to put `--proctor none` in `run.sh` yet. The local `docs/commands.md` doesn't have it. I checked every mention of \"proctor\" in the local docs. The `ttc run` options table lists only `--proctor-model` and `--proctor human`, and the docs say the proctor answers every question. I also can't open the URLs you cited, and the expert says the local SPEC §10.2 may differ from the published one. Since this study is measured against the local docs, I'll ask the expert to confirm the flag against that copy."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/question.txt",
+      "input": {
+        "content": "Follow-up on the Brewlog \"docs-only\" run: I can't find `--proctor none` in the docs I have.\n\nI checked the local docs/commands.md (ttc 0.1.0, per docs/CHANGELOG.md). Its `ttc run` options table has `--proctor-model \u003cmodel\u003e` and, under \"People as participants\", `--proctor human`. It has no `--proctor none`, and nothing says that questions can go unanswered. The \"Help\" section of docs/SPEC.md (10.2) and docs/commands.md (the \"What a run does\" paragraph) both say that ttc asks the proctor and passes the answer back. The local copy doesn't mention `proctor_backend` or \"not answered\" either; docs/results.md lists `backend, proctor_backend` as the values `claude-cli`, `anthropic`, `gemini` and so on, or `human`, with no `none`.\n\nI can't open the URLs you gave, so I can't check the published version. Which should I trust for this study? Please answer with the exact option from the local docs/commands.md. If `--proctor none` exists only in a newer version than the 0.1.0 I have, please say so, and I'll note that in run.sh. If the local docs have no way to stop the proctor answering, I'll write `stuck.txt` explaining that rather than guess.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I haven't written `run.sh` yet. The expert's answer doesn't match the documentation I have.\n\nThe expert said to use `--proctor none`, citing the options table in the published `docs/commands.md`. The `docs/commands.md` in this study has no `--proctor none`. Its `ttc run` options table has only `--proctor-model` and `--proctor human`, and the docs say the proctor answers every question. I also can't open the URLs the expert gave, and the expert said the local SPEC §10.2 may differ from the published one. Because this study is measured against the local docs, I've asked the expert to confirm the flag against that copy.\n\nI've written the follow-up to `question.txt`. It asks for the exact option in the local docs, or for confirmation that the flag only exists in a newer version than the 0.1.0 I have. If the local docs have no way to stop the proctor answering, I'll write `stuck.txt` rather than guess at a flag."
+    },
+    {
+      "asked": "Follow-up on the Brewlog \"docs-only\" run: I can't find `--proctor none` in the docs I have.\n\nI checked the local docs/commands.md (ttc 0.1.0, per docs/CHANGELOG.md). Its `ttc run` options table has `--proctor-model \u003cmodel\u003e` and, under \"People as participants\", `--proctor human`. It has no `--proctor none`, and nothing says that questions can go unanswered. The \"Help\" section of docs/SPEC.md (10.2) and docs/commands.md (the \"What a run does\" paragraph) both say that ttc asks the proctor and passes the answer back. The local copy doesn't mention `proctor_backend` or \"not answered\" either; docs/results.md lists `backend, proctor_backend` as the values `claude-cli`, `anthropic`, `gemini` and so on, or `human`, with no `none`.\n\nI can't open the URLs you gave, so I can't check the published version. Which should I trust for this study? Please answer with the exact option from the local docs/commands.md. If `--proctor none` exists only in a newer version than the 0.1.0 I have, please say so, and I'll note that in run.sh. If the local docs have no way to stop the proctor answering, I'll write `stuck.txt` explaining that rather than guess.",
+      "expert": "The published `commands.md` on `main` does list `--proctor none`, but I can't confirm it's in your version. Use the local docs for this study.\n\n- **Your local copy (ttc 0.1.0) is the authority for this run.** It has no `--proctor none`, and nothing in it says questions can go unanswered. My earlier answer described the published docs, not your version, and I should have said so. Please don't use `--proctor none` based on my answer.\n- **The published `main` is probably newer.** I couldn't fetch its `CHANGELOG.md` (404), so I can't tell which version added `--proctor none`. The published `commands.md` doesn't state a version either.\n- **Check the installed binary.** Run `ttc version` and `ttc run --help`. If the help lists `none` as a `--proctor` value, the option exists in that build. If it doesn't, ttc 0.1.0 can't stop the proctor, so I'd write `stuck.txt` to say so rather than guess.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/CHANGELOG.md (404)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/stuck.txt",
+      "input": {
+        "content": "I can't write the docs-only ttc command, so run.sh is unchanged (still the placeholder).\n\nThe task needs a run in which nobody answers the participant's questions. The local docs (ttc 0.1.0, docs/commands.md, docs/SPEC.md 10.2) have no way to do that:\n- The `ttc run` options table lists --proctor-model and (under People as participants) --proctor human. Neither stops the proctor answering. --proctor-model names a model, and --proctor human has a person answer.\n- The docs say that when the participant writes question.txt, ttc asks the proctor and passes the answer back, and that the proctor answers every question. Nothing says questions can go unanswered.\n- The expert's `--proctor none` is in the published docs on main, not in the local copy. The expert couldn't confirm that the local 0.1.0 build has it, and I can't run `ttc version` or `ttc run --help` (I have no shell), so I can't check the installed binary.\n\nWithout that option, the command would let the proctor answer, which breaks the study's rule. Once ttc supports a way to stop the proctor (for example, `--proctor none` in a build whose docs say so), the command is:\n\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n\nPlease check `ttc run --help` in the installed build. If it lists `none` for --proctor, the command above with `--proctor none` is the one to use, and I can write run.sh.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__95f22072-403386625/stuck.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I couldn't do this task, so I left `run.sh` as the placeholder and wrote `stuck.txt` explaining why.\n\nThe study needs a `ttc run` in which nobody answers the participant's questions. The local docs for ttc 0.1.0 have no option for that. The proctor answers every question, and the only `--proctor` options are `--proctor-model` and `--proctor human`. The `--proctor none` the expert mentioned is in the published docs on `main`, not in this copy. I have no shell, so I couldn't run `ttc run --help` to see whether the installed build has it.\n\nOnce a build supports it, the command for `run.sh` is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\nIf you can confirm that the installed build lists `none` for `--proctor`, I can write `run.sh` with that command."
+    }
+  ]
+}

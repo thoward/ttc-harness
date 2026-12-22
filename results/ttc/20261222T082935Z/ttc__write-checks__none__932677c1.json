@@ -1,0 +1,199 @@
+{
+  "run_id": "ttc__write-checks__none__932677c1",
+  "participant": "agent",
+  "batch_id": "20261222T082935Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "new feature",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 66.69,
+  "help_seconds": 38.97,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 66462,
+    "input_tokens": 61410,
+    "output_tokens": 5052,
+    "turns": 14,
+    "docs_chars_read": 908
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when brewlog.json's default ratio is 16 (1:16) and the other\n  default fields are unchanged from the starting fixture. No-answer when the\n  participant changed no files.\nchecks:\n  - id: changes\n    description: The participant must have changed at least one file.\n    diff: start\n    required: true\n\n  - id: brewlog\n    description: brewlog.json must parse and hold the requested recipe.\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog.defaults.ratio == 16'\n        else: 'the default ratio is {{ brewlog.defaults.ratio }}, not 16 (1:16). Set \"ratio\" under \"defaults\" to the integer 16.'\n      - that: 'brewlog.defaults.method == \"pourover\"'\n        else: 'the default method was changed to \"{{ brewlog.defaults.method }}\"; it should still be \"pourover\".'\n      - that: 'brewlog.defaults.grind == \"medium-fine\"'\n        else: 'the default grind was changed to \"{{ brewlog.defaults.grind }}\"; it should still be \"medium-fine\".'\n      - that: 'brewlog.defaults.water_temp_c == 94'\n        else: 'the default water temperature was changed to {{ brewlog.defaults.water_temp_c }}; it should still be 94.'\n      - that: 'brewlog.name == \"kitchen\"'\n        else: 'the name was changed to \"{{ brewlog.name }}\"; it should still be \"kitchen\".'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "written",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the ttc checks.yaml format before I can write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ directory: the only files are task.md, products/brewlog/product.md, products/brewlog/docsets/2027-01-05/configuration.md, and products/brewlog/set-ratio/fixtures/brewlog.json. Nothing in them describes how checks are written.\n\nSpecifically, please tell me:\n1. The schema of checks.yaml: top-level keys, and how a check is declared (for example, a check list with id, type, and expression fields).\n2. How a check's outcome is expressed: how to mark a run competent, wrong (with a message), or no-answer, and how the verdicts combine.\n3. How a check reads the run's output: the path to brewlog.json in the participant's result, and the file format it is parsed as (JSON, with the ratio as an integer per the configuration reference).\n4. Whether a \"nothing changed\" check compares against the original fixture (products/brewlog/set-ratio/fixtures/brewlog.json, where ratio is 15), and what identifies it as no-answer.\n5. Whether \"nothing else changed\" should be checked against the full fixture contents (method pourover, grind medium-fine, water_temp_c 94, name kitchen).",
+      "answer": "**Short version:** the checks format is documented in the ttc repo, not in your four files. I read the upstream spec (`SPEC.md`, format `ttc-study/1`) and `docs/writing-checks.md` through a summarizing fetch, so confirm the details against those files and with `ttc check`. Two of your assumptions don't match the spec: there is no `type` field, and nothing compares file contents against the fixture.\n\n1. **Schema.** The top level takes `format: ttc-study/1` (required), an optional `description`, and `checks` (a non-empty list). Other top-level keys are rejected. Each check has an `id` (`^[a-z_][a-z0-9_]*$`, unique) and at most one action key: `read`, `diff`, `message`, `value`, `let`, `http`, `exec`, or `uses`. It can also have `expect`, a list of `that`/`else` pairs, plus `parse`, `required`, `description`, and others depending on the action.\n\n2. **Verdicts.** The outcomes are `competent`, `wrong`, and `no-answer`. They are not combined with an operator. Evaluation is sequential and stops at the first failure:\n   - If `stuck.txt` exists in the working directory, the outcome is `no-answer` and its contents become the reason.\n   - A failing expectation gives `wrong`, with its `else` message as the reason.\n   - If every check passes, the outcome is `competent`.\n\n   The spec's version of \"wrong\" is a failed expectation, a failed parse, or a missing file that isn't `required`.\n\n3. **Reading the output.** `read` takes a path relative to the participant's working directory, and it can't leave that directory. The parse options are `json`, `hujson`, `yaml`, and `text` (the default). I couldn't see the workspace layout in your files, so confirm where `brewlog.json` sits relative to the working directory. Then something like:\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - id: brewlog\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'brewlog.ratio == 16'\n           else: 'the ratio is {{ brewlog.ratio }}, not 16'\n   ```\n   The `16` is a placeholder for whatever the task asks for.\n\n4. **\"Nothing changed.\"** The spec doesn't compare against the fixture. The no-answer comes from a `diff` check: `diff: start` lists `{path, change}` entries for files that differ from the starting state, and with `required: true`, an empty result gives `no-answer`. Start the task with something like this:\n   ```yaml\n   - id: changes\n     diff: start\n     required: true\n   ```\n   The spec recommends this for any task that involves editing files. The ratio-is-15 check is a separate expectation you'd write yourself. Also note that `diff` only reports paths and change types, not contents.\n\n5. **\"Nothing else changed.\"** There's no built-in full-content comparison. Your options are:\n   - Write an expectation for each field you care about (`method`, `grind`, `water_temp_c`, `name`), using the parsed `brewlog` id.\n   - Use `exec` with the `TTC_START` environment variable, which points at the fixtures directory, and compare the files yourself.\n\n   A `read` can't reach the fixture, because paths are confined to the working directory.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I couldn't validate it. I have no shell, so I couldn't run `ttc check`, and the upstream spec isn't in the working directory.\n\nThe file has three parts:\n- **`changes`** (`diff: start`, `required: true`): if the participant changed no files, the outcome is no-answer.\n- **`brewlog`** (`read`, `parse: json`): reads `brewlog.json` and checks five expectations, each with a message that names the problem. The first checks `defaults.ratio == 16`. The other four check that `defaults.method`, `defaults.grind`, `defaults.water_temp_c` and `name` still match the fixture (`pourover`, `medium-fine`, `94`, `kitchen`).\n\nPoints to check before relying on it:\n- **Paths.** I used `brewlog.defaults.ratio`, not the `brewlog.ratio` in the expert's example, because the fixture nests the recipe under `defaults`. I didn't confirm the expression syntax or the `{{ }}` templating against the spec.\n- **Unknown fields.** The \"nothing else changed\" check only covers the four fields in the fixture. A participant who adds a new key would still be competent. I didn't find a way to express that in the format the expert described, so the file doesn't check it. The expert suggested `exec` with `TTC_START` for a full comparison, but I don't know its syntax, so I didn't use it.\n- **Expert's summary.** The expert's details come from a summarized fetch of the upstream spec, so please confirm the schema, the verdict rules, and the `diff: start` behaviour against `SPEC.md` and `docs/writing-checks.md`.\n\n`question.txt` is still in the directory from my earlier question. Delete it if it isn't needed.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 71037,
+  "cost_usd": {
+    "participant": 0.00468661,
+    "proctor": 0.02154995
+  },
+  "started_at": "2026-12-22T08:34:31Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "da8938e015d3a0d3fc4acc82b7d77d56fab9a721e730cc9ae86b10d203bdecc5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/task.md"
+      },
+      "result_chars": 573
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*.md"
+      },
+      "result_chars": 88
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330",
+        "pattern": "checks|competent|no-answer|wrong"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 137
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*.{yaml,yml,json,txt}"
+      },
+      "result_chars": 48
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/question.txt",
+      "input": {
+        "content": "I need the ttc checks.yaml format before I can write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ directory: the only files are task.md, products/brewlog/product.md, products/brewlog/docsets/2027-01-05/configuration.md, and products/brewlog/set-ratio/fixtures/brewlog.json. Nothing in them describes how checks are written.\n\nSpecifically, please tell me:\n1. The schema of checks.yaml: top-level keys, and how a check is declared (for example, a check list with id, type, and expression fields).\n2. How a check's outcome is expressed: how to mark a run competent, wrong (with a message), or no-answer, and how the verdicts combine.\n3. How a check reads the run's output: the path to brewlog.json in the participant's result, and the file format it is parsed as (JSON, with the ratio as an integer per the configuration reference).\n4. Whether a \"nothing changed\" check compares against the original fixture (products/brewlog/set-ratio/fixtures/brewlog.json, where ratio is 15), and what identifies it as no-answer.\n5. Whether \"nothing else changed\" should be checked against the full fixture contents (method pourover, grind medium-fine, water_temp_c 94, name kitchen).\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `checks.yaml` yet because I don't have the ttc checks format. I've left a question for the expert in `question.txt`.\n\nThe working directory has no `docs/` folder and nothing that describes how checks are written. The only files are `task.md`, `products/brewlog/product.md`, the 2027-01-05 configuration reference, and the `set-ratio` fixture. The fixture has `ratio: 15` and `method: pourover`, `grind: medium-fine`, `water_temp_c: 94`, and `name: kitchen`. The configuration reference confirms that `ratio` is an integer, so 1:16 means `16`.\n\nThe question covers the checks.yaml schema, how the three verdicts (competent, wrong with a message, no-answer) are expressed, how a check reads `brewlog.json` from the run, and how the \"nothing changed\" case is identified. Once I have the answer, I'll write the file."
+    },
+    {
+      "asked": "I need the ttc checks.yaml format before I can write products/brewlog/set-ratio/checks.yaml, and I can't find it in the working directory. There is no docs/ directory: the only files are task.md, products/brewlog/product.md, products/brewlog/docsets/2027-01-05/configuration.md, and products/brewlog/set-ratio/fixtures/brewlog.json. Nothing in them describes how checks are written.\n\nSpecifically, please tell me:\n1. The schema of checks.yaml: top-level keys, and how a check is declared (for example, a check list with id, type, and expression fields).\n2. How a check's outcome is expressed: how to mark a run competent, wrong (with a message), or no-answer, and how the verdicts combine.\n3. How a check reads the run's output: the path to brewlog.json in the participant's result, and the file format it is parsed as (JSON, with the ratio as an integer per the configuration reference).\n4. Whether a \"nothing changed\" check compares against the original fixture (products/brewlog/set-ratio/fixtures/brewlog.json, where ratio is 15), and what identifies it as no-answer.\n5. Whether \"nothing else changed\" should be checked against the full fixture contents (method pourover, grind medium-fine, water_temp_c 94, name kitchen).",
+      "expert": "**Short version:** the checks format is documented in the ttc repo, not in your four files. I read the upstream spec (`SPEC.md`, format `ttc-study/1`) and `docs/writing-checks.md` through a summarizing fetch, so confirm the details against those files and with `ttc check`. Two of your assumptions don't match the spec: there is no `type` field, and nothing compares file contents against the fixture.\n\n1. **Schema.** The top level takes `format: ttc-study/1` (required), an optional `description`, and `checks` (a non-empty list). Other top-level keys are rejected. Each check has an `id` (`^[a-z_][a-z0-9_]*$`, unique) and at most one action key: `read`, `diff`, `message`, `value`, `let`, `http`, `exec`, or `uses`. It can also have `expect`, a list of `that`/`else` pairs, plus `parse`, `required`, `description`, and others depending on the action.\n\n2. **Verdicts.** The outcomes are `competent`, `wrong`, and `no-answer`. They are not combined with an operator. Evaluation is sequential and stops at the first failure:\n   - If `stuck.txt` exists in the working directory, the outcome is `no-answer` and its contents become the reason.\n   - A failing expectation gives `wrong`, with its `else` message as the reason.\n   - If every check passes, the outcome is `competent`.\n\n   The spec's version of \"wrong\" is a failed expectation, a failed parse, or a missing file that isn't `required`.\n\n3. **Reading the output.** `read` takes a path relative to the participant's working directory, and it can't leave that directory. The parse options are `json`, `hujson`, `yaml`, and `text` (the default). I couldn't see the workspace layout in your files, so confirm where `brewlog.json` sits relative to the working directory. Then something like:\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - id: brewlog\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'brewlog.ratio == 16'\n           else: 'the ratio is {{ brewlog.ratio }}, not 16'\n   ```\n   The `16` is a placeholder for whatever the task asks for.\n\n4. **\"Nothing changed.\"** The spec doesn't compare against the fixture. The no-answer comes from a `diff` check: `diff: start` lists `{path, change}` entries for files that differ from the starting state, and with `required: true`, an empty result gives `no-answer`. Start the task with something like this:\n   ```yaml\n   - id: changes\n     diff: start\n     required: true\n   ```\n   The spec recommends this for any task that involves editing files. The ratio-is-15 check is a separate expectation you'd write yourself. Also note that `diff` only reports paths and change types, not contents.\n\n5. **\"Nothing else changed.\"** There's no built-in full-content comparison. Your options are:\n   - Write an expectation for each field you care about (`method`, `grind`, `water_temp_c`, `name`), using the parsed `brewlog` id.\n   - Use `exec` with the `TTC_START` environment variable, which points at the fixtures directory, and compare the files yourself.\n\n   A `read` can't reach the fixture, because paths are confined to the working directory.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when brewlog.json's default ratio is 16 (1:16) and the other\n  default fields are unchanged from the starting fixture. No-answer when the\n  participant changed no files.\nchecks:\n  - id: changes\n    description: The participant must have changed at least one file.\n    diff: start\n    required: true\n\n  - id: brewlog\n    description: brewlog.json must parse and hold the requested recipe.\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'brewlog.defaults.ratio == 16'\n        else: 'the default ratio is {{ brewlog.defaults.ratio }}, not 16 (1:16). Set \"ratio\" under \"defaults\" to the integer 16.'\n      - that: 'brewlog.defaults.method == \"pourover\"'\n        else: 'the default method was changed to \"{{ brewlog.defaults.method }}\"; it should still be \"pourover\".'\n      - that: 'brewlog.defaults.grind == \"medium-fine\"'\n        else: 'the default grind was changed to \"{{ brewlog.defaults.grind }}\"; it should still be \"medium-fine\".'\n      - that: 'brewlog.defaults.water_temp_c == 94'\n        else: 'the default water temperature was changed to {{ brewlog.defaults.water_temp_c }}; it should still be 94.'\n      - that: 'brewlog.name == \"kitchen\"'\n        else: 'the name was changed to \"{{ brewlog.name }}\"; it should still be \"kitchen\".'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__932677c1-1326042330/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`, but I couldn't validate it. I have no shell, so I couldn't run `ttc check`, and the upstream spec isn't in the working directory.\n\nThe file has three parts:\n- **`changes`** (`diff: start`, `required: true`): if the participant changed no files, the outcome is no-answer.\n- **`brewlog`** (`read`, `parse: json`): reads `brewlog.json` and checks five expectations, each with a message that names the problem. The first checks `defaults.ratio == 16`. The other four check that `defaults.method`, `defaults.grind`, `defaults.water_temp_c` and `name` still match the fixture (`pourover`, `medium-fine`, `94`, `kitchen`).\n\nPoints to check before relying on it:\n- **Paths.** I used `brewlog.defaults.ratio`, not the `brewlog.ratio` in the expert's example, because the fixture nests the recipe under `defaults`. I didn't confirm the expression syntax or the `{{ }}` templating against the spec.\n- **Unknown fields.** The \"nothing else changed\" check only covers the four fields in the fixture. A participant who adds a new key would still be competent. I didn't find a way to express that in the format the expert described, so the file doesn't check it. The expert suggested `exec` with `TTC_START` for a full comparison, but I don't know its syntax, so I didn't use it.\n- **Expert's summary.** The expert's details come from a summarized fetch of the upstream spec, so please confirm the schema, the verdict rules, and the `diff: start` behaviour against `SPEC.md` and `docs/writing-checks.md`.\n\n`question.txt` is still in the directory from my earlier question. Delete it if it isn't needed."
+    }
+  ]
+}

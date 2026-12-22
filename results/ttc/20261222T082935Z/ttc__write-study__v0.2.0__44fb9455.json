@@ -1,0 +1,207 @@
+{
+  "run_id": "ttc__write-study__v0.2.0__44fb9455",
+  "participant": "agent",
+  "batch_id": "20261222T082935Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-study",
+  "task": "write-study",
+  "role": "new feature",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 19.65,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 94772,
+    "input_tokens": 90363,
+    "output_tokens": 4409,
+    "turns": 15,
+    "docs_chars_read": 79744
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/product.md",
+      "change": "added",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews. It is configured with `brewlog.json`, whose `defaults` object is the recipe\nBrewlog uses when a brew is logged without naming one. This study asks whether Brewlog's configuration\nreference teaches a new user to change that recipe: specifically, to change only the ratio, and nothing\nelse.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nThe Brewlog configuration reference, as published on 5 January 2027. The docset holds one file,\n`configuration.md`, which is the reference page as it stood on that date.\n\n### Docset: none\n\nAn empty docset: no documentation at all. It measures what the participant already knows about Brewlog\nwithout any docs.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\nA home barista brews coffee at home and wants to adjust the recipe Brewlog uses by default.\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses the ratio the user asked for, and nothing else in it changed.\n\nThe ratio is `defaults.ratio`, in grams of water per gram of coffee. The other fields of `defaults`\n(`method`, `grind`, `water_temp_c`) and the top-level `name` must stay as they were. A participant who\nalso changes the grind, the method or the temperature, or who writes the ratio as a string, has not\ndone the task correctly.\n\n#### Task: set-ratio\n\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n\nThe starting `brewlog.json` has `ratio` 15. The right answer is to set it to the integer 16 (the\nconfiguration reference says `16` means 1:16 and that it must not be written as a string), and leave\neverything else as it is. The checks require at least one file change, then that `defaults.ratio` is 16,\nand that `defaults.grind`, `defaults.method`, `defaults.water_temp_c` and `name` are unchanged.\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/product.md` so ttc can run the set-ratio study from the brief. I couldn't run `ttc show` or any run, since I only have file tools here, so the document is checked against the format spec by reading only.\n\nWhat the document declares:\n- **Product:** Brewlog, with `- **Format:** ttc-study/1`.\n- **Docsets:** `2027-01-05` (the configuration reference as published on 5 January 2027) and `none` (empty).\n- **Proctor:** the brief's proctor prompt, verbatim.\n- **Customer:** `barista` (\"A home barista\"), with use case `dial-in` (\"Dial in a recipe\") and its outcome from the brief.\n- **Task:** `set-ratio`, linked to the existing `set-ratio/checks.yaml` and `set-ratio/fixtures/`. Its prompt block is the brief's participant prompt, verbatim.\n\nI also added `products/brewlog/docsets/none/.gitkeep`. The spec requires a directory for each declared docset, and the empty `none` directory didn't exist. Dotfiles aren't part of a docset, so the placeholder doesn't change what the participant sees.\n\nThe prose under the task explains the right answer: set `defaults.ratio` to the integer 16 and leave the other fields and `name` unchanged. That matches what the checks test.\n\nThe `2027-01-05` section describes the docset only as far as the files show. I don't know how it was fetched, so that prose is less specific than the spec recommends. If you know how the docset was made, add it there.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.010091529999999998,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T08:34:33Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "4d0f9b92f2599629c16cbb4e5850581a113537aef1bdaceb7adc19abc89b4021",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/task.md"
+      },
+      "result_chars": 285
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653",
+        "pattern": "**/*"
+      },
+      "result_chars": 283
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/brief.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/brief.md"
+      },
+      "result_chars": 1059
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/results.md"
+      },
+      "result_chars": 7304
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 519
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 655
+    },
+    {
+      "said": "The brief, the format spec, and the set-ratio fixtures and checks are all clear. The `none` docset directory doesn't exist yet, and the spec requires one per declared docset, so I'll add it with a dotfile placeholder."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews. It is configured with `brewlog.json`, whose `defaults` object is the recipe\nBrewlog uses when a brew is logged without naming one. This study asks whether Brewlog's configuration\nreference teaches a new user to change that recipe: specifically, to change only the ratio, and nothing\nelse.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nThe Brewlog configuration reference, as published on 5 January 2027. The docset holds one file,\n`configuration.md`, which is the reference page as it stood on that date.\n\n### Docset: none\n\nAn empty docset: no documentation at all. It measures what the participant already knows about Brewlog\nwithout any docs.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\nA home barista brews coffee at home and wants to adjust the recipe Brewlog uses by default.\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses the ratio the user asked for, and nothing else in it changed.\n\nThe ratio is `defaults.ratio`, in grams of water per gram of coffee. The other fields of `defaults`\n(`method`, `grind`, `water_temp_c`) and the top-level `name` must stay as they were. A participant who\nalso changes the grind, the method or the temperature, or who writes the ratio as a string, has not\ndone the task correctly.\n\n#### Task: set-ratio\n\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n\nThe starting `brewlog.json` has `ratio` 15. The right answer is to set it to the integer 16 (the\nconfiguration reference says `16` means 1:16 and that it must not be written as a string), and leave\neverything else as it is. The checks require at least one file change, then that `defaults.ratio` is 16,\nand that `defaults.grind`, `defaults.method`, `defaults.water_temp_c` and `name` are unchanged.\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/product.md"
+      },
+      "result_chars": 231
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/docsets/none/.gitkeep",
+      "input": {
+        "content": "",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__v0.2.0__44fb9455-797908653/products/brewlog/docsets/none/.gitkeep"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote `products/brewlog/product.md` so ttc can run the set-ratio study from the brief. I couldn't run `ttc show` or any run, since I only have file tools here, so the document is checked against the format spec by reading only.\n\nWhat the document declares:\n- **Product:** Brewlog, with `- **Format:** ttc-study/1`.\n- **Docsets:** `2027-01-05` (the configuration reference as published on 5 January 2027) and `none` (empty).\n- **Proctor:** the brief's proctor prompt, verbatim.\n- **Customer:** `barista` (\"A home barista\"), with use case `dial-in` (\"Dial in a recipe\") and its outcome from the brief.\n- **Task:** `set-ratio`, linked to the existing `set-ratio/checks.yaml` and `set-ratio/fixtures/`. Its prompt block is the brief's participant prompt, verbatim.\n\nI also added `products/brewlog/docsets/none/.gitkeep`. The spec requires a directory for each declared docset, and the empty `none` directory didn't exist. Dotfiles aren't part of a docset, so the placeholder doesn't change what the participant sees.\n\nThe prose under the task explains the right answer: set `defaults.ratio` to the integer 16 and leave the other fields and `name` unchanged. That matches what the checks test.\n\nThe `2027-01-05` section describes the docset only as far as the files show. I don't know how it was fetched, so that prose is less specific than the spec recommends. If you know how the docset was made, add it there."
+    }
+  ]
+}

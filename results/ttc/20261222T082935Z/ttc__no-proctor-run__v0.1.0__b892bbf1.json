@@ -1,0 +1,209 @@
+{
+  "run_id": "ttc__no-proctor-run__v0.1.0__b892bbf1",
+  "participant": "agent",
+  "batch_id": "20261222T082935Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "no-proctor",
+  "task": "no-proctor-run",
+  "role": "new feature",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 47.72,
+  "help_seconds": 21.85,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 11,
+    "tokens": 143494,
+    "input_tokens": 139752,
+    "output_tokens": 3742,
+    "turns": 13,
+    "docs_chars_read": 33389
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Docs-only study of Brewlog: every task, both docsets, 5 reps each, with no proctor.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "You want the docs-only batch so that nobody answers the participant's questions when it can't find something. The docs (commands.md, SPEC.md 10.2, results.md) don't show a way to do that with `ttc run`:\n\n- `--proctor-model` always picks a model, which answers.\n- `--proctor human` has a person answer, which isn't \"nobody\".\n- The help limit is fixed: 5 questions are answered per run, and later ones still count toward ILF. I found no flag to set it to 0.\n\nIs there a supported option that stops the proctor answering (for example, a limit of 0)? If not, should run.sh keep the ttc command as it is, with the docset and batch settings only, and leave the proctor answering?",
+      "answer": "**Use `--proctor none`.** The current ttc docs describe it as the way to turn the proctor off, so you don't need a limit of 0.\n\n- **`--proctor none`** disables proctor answers. The participant is told the docs are all it has and to write `stuck.txt` if they aren't enough. Results record `proctor_backend: none`, so compare these runs only with other no-proctor runs.\n- **Questions past the limit** still count toward ILF but go unanswered. Under `--proctor none`, any question the participant asks is recorded as unanswered.\n- **No question-limit flag is documented.** The spec says 5 answers per run, and it doesn't say whether that can be changed or whether 0 is allowed. Don't rely on a zero limit. `--proctor none` is the supported route.\n\nSo in run.sh, don't leave the proctor at its default (`agent`). Add `--proctor none` to the ttc command alongside the docset and batch settings.\n\nYour copy of the docs may be older than the current ones, which is why you didn't find it. Confirm the flag with `ttc run --help` in your installed version before you commit the script.\n\nSources: [docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md), [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md), [repo README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I've written the ttc command into `run.sh` and haven't run it:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\nThe `--proctor none` flag came from the expert. My copy of the docs (the v0.1.0 `commands.md`) doesn't list it. It lists `--proctor human` and nothing that turns the proctor off, so the expert's flag may only exist in a newer version. Before you run the script, check it with `ttc run --help`. If `none` isn't accepted, the command will fail before spending anything, since `ttc` validates its options first.\n\nUnder `--proctor none`, runs record `proctor_backend: none`, so compare them only with other no-proctor runs.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 56467,
+  "cost_usd": {
+    "participant": 0.006806980000000001,
+    "proctor": 0.017791919999999996
+  },
+  "started_at": "2026-12-22T08:35:21Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "82e7360e9ca91addeacb1ea42985eab7bad173b90f08d5eff555b4c1489acd1e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "a2ffc9cc17a4c67b44c9d6f07e7ccba94a430dfbf4fa63872cf0d0dd91c27866"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/task.md"
+      },
+      "result_chars": 361
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524",
+        "pattern": "**/*"
+      },
+      "result_chars": 309
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/products/brewlog/product.md"
+      },
+      "result_chars": 1081
+    },
+    {
+      "said": "The study has one task (`set-ratio`) and two docsets. The `run` options don't obviously cover \"nobody answers questions\", so I'll check the rest of the docs for that."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs",
+        "pattern": "(?i)(proctor|question|answer|docs-only|docs only|no-proctor|unanswered)"
+      },
+      "result_chars": 11612
+    },
+    {
+      "said": "The run options don't show a way to switch the proctor off. I'll read the spec's section on questions and the changelog to check."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/SPEC.md",
+        "limit": 50,
+        "offset": 380
+      },
+      "result_chars": 2748
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "said": "The docs say the proctor answers up to 5 questions per run, but I haven't found a way to turn that off. Before I ask, I'll check every flag the docs mention."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs",
+      "input": {
+        "-o": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/docs",
+        "pattern": "--[a-z][a-z-]+"
+      },
+      "result_chars": 3036
+    },
+    {
+      "said": "I've found no option that stops the proctor from answering, so I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/question.txt",
+      "input": {
+        "content": "You want the docs-only batch so that nobody answers the participant's questions when it can't find something. The docs (commands.md, SPEC.md 10.2, results.md) don't show a way to do that with `ttc run`:\n\n- `--proctor-model` always picks a model, which answers.\n- `--proctor human` has a person answer, which isn't \"nobody\".\n- The help limit is fixed: 5 questions are answered per run, and later ones still count toward ILF. I found no flag to set it to 0.\n\nIs there a supported option that stops the proctor answering (for example, a limit of 0)? If not, should run.sh keep the ttc command as it is, with the docset and batch settings only, and leave the proctor answering?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/question.txt"
+      },
+      "result_chars": 220
+    },
+    {
+      "said": "I haven't written `run.sh` yet. The docs don't say how to stop the proctor from answering questions, so I've asked in `question.txt`.\n\nThe study has one task, `set-ratio`, and two docsets, `2027-01-05` and `none`. The `ttc run` command takes `--task all`, `--docset 2027-01-05,none`, `--reps 5` and `--batch docs-only`, so the command itself is clear.\n\nThe gap is the proctor. `ttc run` has no option to turn it off. `--proctor-model` picks a model that answers, and `--proctor human` has a person answer. The help limit is fixed at 5 answered questions per run, and I found no setting to change it to 0.\n\nOnce you tell me how to disable the proctor, I'll write the command into `run.sh` without running it."
+    },
+    {
+      "asked": "You want the docs-only batch so that nobody answers the participant's questions when it can't find something. The docs (commands.md, SPEC.md 10.2, results.md) don't show a way to do that with `ttc run`:\n\n- `--proctor-model` always picks a model, which answers.\n- `--proctor human` has a person answer, which isn't \"nobody\".\n- The help limit is fixed: 5 questions are answered per run, and later ones still count toward ILF. I found no flag to set it to 0.\n\nIs there a supported option that stops the proctor answering (for example, a limit of 0)? If not, should run.sh keep the ttc command as it is, with the docset and batch settings only, and leave the proctor answering?",
+      "expert": "**Use `--proctor none`.** The current ttc docs describe it as the way to turn the proctor off, so you don't need a limit of 0.\n\n- **`--proctor none`** disables proctor answers. The participant is told the docs are all it has and to write `stuck.txt` if they aren't enough. Results record `proctor_backend: none`, so compare these runs only with other no-proctor runs.\n- **Questions past the limit** still count toward ILF but go unanswered. Under `--proctor none`, any question the participant asks is recorded as unanswered.\n- **No question-limit flag is documented.** The spec says 5 answers per run, and it doesn't say whether that can be changed or whether 0 is allowed. Don't rely on a zero limit. `--proctor none` is the supported route.\n\nSo in run.sh, don't leave the proctor at its default (`agent`). Add `--proctor none` to the ttc command alongside the docset and batch settings.\n\nYour copy of the docs may be older than the current ones, which is why you didn't find it. Confirm the flag with `ttc run --help` in your installed version before you commit the script.\n\nSources: [docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md), [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md), [repo README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Docs-only study of Brewlog: every task, both docsets, 5 reps each, with no proctor.\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__b892bbf1-3715844524/run.sh"
+      },
+      "result_chars": 224
+    },
+    {
+      "said": "I've written the ttc command into `run.sh` and haven't run it:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --proctor none --batch docs-only\n```\n\nThe `--proctor none` flag came from the expert. My copy of the docs (the v0.1.0 `commands.md`) doesn't list it. It lists `--proctor human` and nothing that turns the proctor off, so the expert's flag may only exist in a newer version. Before you run the script, check it with `ttc run --help`. If `none` isn't accepted, the command will fail before spending anything, since `ttc` validates its options first.\n\nUnder `--proctor none`, runs record `proctor_backend: none`, so compare them only with other no-proctor runs."
+    }
+  ]
+}
