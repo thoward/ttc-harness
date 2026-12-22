@@ -1,0 +1,273 @@
+{
+  "run_id": "ttc__read-results__v0.1.0__161583b3",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "read-results",
+  "task": "read-results",
+  "role": "changed in 0.2.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 4 checks pass",
+  "ttc_seconds": 46.23,
+  "help_seconds": 13.47,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 18,
+    "tokens": 543597,
+    "input_tokens": 537438,
+    "output_tokens": 6159,
+    "turns": 20,
+    "docs_chars_read": 27692
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\",\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\"\n  ],\n  \"ttc_includes_time_waiting_for_expert\": true\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    },
+    {
+      "check": "run",
+      "passed": true
+    },
+    {
+      "check": "graded",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about the ttc results in results/ (tailscale-policy batch 20261221T063746Z and the posture batch).\n\nTwo of the five result files have \"proctor_backend\": \"none\", \"proctor_model\": \"\" and \"proctor_tokens\": 0, and no qa entries:\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\n\nThe other three runs have proctor_backend \"claude-cli\" with a proctor model set.\n\ndocs/results.md lists proctor_backend as \"claude-cli, anthropic, gemini and so on, or human\", and does not mention \"none\". The docs don't define \"no expert available\" either.\n\nMy question: for the task \"which runs had no expert to ask?\", should I answer with the runs whose proctor_backend is \"none\" (2251805d and afa013c6), i.e. runs where no proctor was configured so there was no expert to ask? Or does \"no expert available\" mean something else in these results, such as a run where the participant could not ask because the proctor failed or was unreachable?",
+      "answer": "**Short answer:** Use the `proctor_backend: \"none\"` runs (2251805d and afa013c6) only if \"no expert to ask\" means \"no proctor was configured.\" The docs don't define \"no expert available,\" so I wouldn't count proctor failures as \"none\" without checking the transcripts.\n\n- **Upstream docs support the first reading.** The current `docs/results.md` on GitHub says `proctor_backend` is `none` for a run without a proctor. That fits your two runs, which have no `qa` entries and no proctor model. Your copy doesn't mention `none`, so it may be older than the upstream version. I read this through a summarizing fetch, not the raw file, so check the line yourself.\n- **A proctor failure would look different.** Those runs would still have `proctor_backend` set to a real backend (`claude-cli` in your batch). The signal would be in the transcript: an `asked` entry with no `expert` answer, or an error where the answer should be. Neither upstream nor your copy defines that case.\n- **Your copy's `no-answer` outcome doesn't help.** Upstream defines it as the participant giving up (writing `stuck.txt`) or making no attempt, with no proctor meaning.\n\nFor the task, I'd answer with the two `none` runs and say explicitly that \"no expert\" means \"no proctor configured.\" If the question means \"asked but got no answer,\" you'd need the transcripts for the three `claude-cli` runs, and the task author should confirm which definition they want.\n\nSources:\n- [thoward/ttc-harness docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    }
+  ],
+  "final_participant_message": "All four answers are now in `answers.json`.\n\n- **`most_time_waiting_for_expert`**: `…posture-failure-alerts…3a77b6e4`, with 44.16 s of help time.\n- **`gave_up`**: `…node-sharing-receive…afa013c6` and `…posture-failure-alerts…e7fd75c7`. Both wrote `stuck.txt`.\n- **`no_expert_available`**: `…node-sharing-receive…2251805d` and `…node-sharing-receive…afa013c6`. These are the two runs with `proctor_backend: \"none\"` and no proctor model. I've taken \"no expert\" to mean no proctor was configured, as the expert suggested. The three `claude-cli` runs each have a question with an expert answer, so none of them shows a proctor failure.\n- **`ttc_includes_time_waiting_for_expert`**: `true`, per the docs.\n\nThe expert's reference to the upstream `docs/results.md` on GitHub isn't in the docs I was given, so I didn't rely on it. The answer for `no_expert_available` rests on the `none` value in the run files and the absence of any question in those runs. The `question.txt` I wrote earlier is still in the directory.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 30874,
+  "cost_usd": {
+    "participant": 0.021452240000000004,
+    "proctor": 0.014397870000000002
+  },
+  "started_at": "2026-12-22T10:11:28Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "fab75b17fa9ff13ad4624d2ceed65470a38e5ebb503f429bed2328fcb54fd183",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/task.md"
+      },
+      "result_chars": 476
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148",
+        "pattern": "**/*"
+      },
+      "result_chars": 560
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json"
+      },
+      "result_chars": 151
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__0bcb0b31.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__0bcb0b31.json"
+      },
+      "result_chars": 19995
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d.json"
+      },
+      "result_chars": 13290
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6.json"
+      },
+      "result_chars": 11862
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4.json"
+      },
+      "result_chars": 35621
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/results/tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7.json"
+      },
+      "result_chars": 37474
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+        "pattern": "(?i)(proctor|expert).*(none|absent|unavailable|no proctor)|(none|no|without).*(proctor|expert)|help_seconds|ttc.*(includ|wait)"
+      },
+      "result_chars": 1087
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+        "pattern": "(?i)proctor_backend|proctor.*backend|\"none\"|no-proctor|--proctor|expert.*(unavailable|available|none)|ask.*(nobody|no one)"
+      },
+      "result_chars": 768
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/commands.md",
+        "limit": 130,
+        "offset": 95
+      },
+      "result_chars": 7599
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/SPEC.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/SPEC.md",
+        "pattern": "(?i)proctor|expert"
+      },
+      "result_chars": 1672
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs/SPEC.md",
+        "limit": 80,
+        "offset": 380
+      },
+      "result_chars": 4625
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/docs",
+        "pattern": "(?i)\\bnone\\b|no expert|proctor_backend|gave.up|stuck"
+      },
+      "result_chars": 4134
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/question.txt",
+      "input": {
+        "content": "Question about the ttc results in results/ (tailscale-policy batch 20261221T063746Z and the posture batch).\n\nTwo of the five result files have \"proctor_backend\": \"none\", \"proctor_model\": \"\" and \"proctor_tokens\": 0, and no qa entries:\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\n\nThe other three runs have proctor_backend \"claude-cli\" with a proctor model set.\n\ndocs/results.md lists proctor_backend as \"claude-cli, anthropic, gemini and so on, or human\", and does not mention \"none\". The docs don't define \"no expert available\" either.\n\nMy question: for the task \"which runs had no expert to ask?\", should I answer with the runs whose proctor_backend is \"none\" (2251805d and afa013c6), i.e. runs where no proctor was configured so there was no expert to ask? Or does \"no expert available\" mean something else in these results, such as a run where the participant could not ask because the proctor failed or was unreachable?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json",
+      "input": {
+        "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": null,\n  \"ttc_includes_time_waiting_for_expert\": true\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json"
+      },
+      "result_chars": 227
+    },
+    {
+      "said": "I've answered three of the four questions in `answers.json`. The fourth, `no_expert_available`, is left as `null` because the docs don't define it, so I've asked the expert in `question.txt`.\n\n**Answered:**\n- **`most_time_waiting_for_expert`**: `tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4`, with 44.16 s of `help_seconds`. The next highest is e7fd75c7 at 42.84 s.\n- **`gave_up`**: `node-sharing-receive…afa013c6` and `posture-failure-alerts…e7fd75c7`. Both ended `no-answer` with a `stuck.txt`. The other three runs finished and submitted an answer.\n- **`ttc_includes_time_waiting_for_expert`**: `true`. `docs/SPEC.md` (10.4) and `docs/results.md` both say TTC includes time spent waiting for the proctor, and the results report that time separately as `help_seconds`.\n\n**Pending:**\n- **`no_expert_available`**: Runs `node-sharing-receive…2251805d` and `node-sharing-receive…afa013c6` have `proctor_backend: \"none\"` and no proctor model, but the docs never define \"none\" for the proctor. My question asks whether those two are the intended answer."
+    },
+    {
+      "asked": "Question about the ttc results in results/ (tailscale-policy batch 20261221T063746Z and the posture batch).\n\nTwo of the five result files have \"proctor_backend\": \"none\", \"proctor_model\": \"\" and \"proctor_tokens\": 0, and no qa entries:\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\n- tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\n\nThe other three runs have proctor_backend \"claude-cli\" with a proctor model set.\n\ndocs/results.md lists proctor_backend as \"claude-cli, anthropic, gemini and so on, or human\", and does not mention \"none\". The docs don't define \"no expert available\" either.\n\nMy question: for the task \"which runs had no expert to ask?\", should I answer with the runs whose proctor_backend is \"none\" (2251805d and afa013c6), i.e. runs where no proctor was configured so there was no expert to ask? Or does \"no expert available\" mean something else in these results, such as a run where the participant could not ask because the proctor failed or was unreachable?",
+      "expert": "**Short answer:** Use the `proctor_backend: \"none\"` runs (2251805d and afa013c6) only if \"no expert to ask\" means \"no proctor was configured.\" The docs don't define \"no expert available,\" so I wouldn't count proctor failures as \"none\" without checking the transcripts.\n\n- **Upstream docs support the first reading.** The current `docs/results.md` on GitHub says `proctor_backend` is `none` for a run without a proctor. That fits your two runs, which have no `qa` entries and no proctor model. Your copy doesn't mention `none`, so it may be older than the upstream version. I read this through a summarizing fetch, not the raw file, so check the line yourself.\n- **A proctor failure would look different.** Those runs would still have `proctor_backend` set to a real backend (`claude-cli` in your batch). The signal would be in the transcript: an `asked` entry with no `expert` answer, or an error where the answer should be. Neither upstream nor your copy defines that case.\n- **Your copy's `no-answer` outcome doesn't help.** Upstream defines it as the participant giving up (writing `stuck.txt`) or making no attempt, with no proctor meaning.\n\nFor the task, I'd answer with the two `none` runs and say explicitly that \"no expert\" means \"no proctor configured.\" If the question means \"asked but got no answer,\" you'd need the transcripts for the three `claude-cli` runs, and the task author should confirm which definition they want.\n\nSources:\n- [thoward/ttc-harness docs/results.md](https://github.com/thoward/ttc-harness/blob/main/docs/results.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json",
+      "input": {
+        "content": "{\n  \"most_time_waiting_for_expert\": \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__3a77b6e4\",\n  \"gave_up\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\",\n    \"tailscale-policy__posture-failure-alerts__2026-12-16-ablated__e7fd75c7\"\n  ],\n  \"no_expert_available\": [\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__2251805d\",\n    \"tailscale-policy__node-sharing-receive__2026-12-16-ablated__afa013c6\"\n  ],\n  \"ttc_includes_time_waiting_for_expert\": true\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__read-results__v0.1.0__161583b3-637682148/answers.json"
+      },
+      "result_chars": 227
+    },
+    {
+      "said": "All four answers are now in `answers.json`.\n\n- **`most_time_waiting_for_expert`**: `…posture-failure-alerts…3a77b6e4`, with 44.16 s of help time.\n- **`gave_up`**: `…node-sharing-receive…afa013c6` and `…posture-failure-alerts…e7fd75c7`. Both wrote `stuck.txt`.\n- **`no_expert_available`**: `…node-sharing-receive…2251805d` and `…node-sharing-receive…afa013c6`. These are the two runs with `proctor_backend: \"none\"` and no proctor model. I've taken \"no expert\" to mean no proctor was configured, as the expert suggested. The three `claude-cli` runs each have a question with an expert answer, so none of them shows a proctor failure.\n- **`ttc_includes_time_waiting_for_expert`**: `true`, per the docs.\n\nThe expert's reference to the upstream `docs/results.md` on GitHub isn't in the docs I was given, so I didn't rely on it. The answer for `no_expert_available` rests on the `none` value in the run files and the absence of any question in those runs. The `question.txt` I wrote earlier is still in the directory."
+    }
+  ]
+}

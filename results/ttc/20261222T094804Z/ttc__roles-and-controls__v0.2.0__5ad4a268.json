@@ -1,0 +1,273 @@
+{
+  "run_id": "ttc__roles-and-controls__v0.2.0__5ad4a268",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "design",
+  "task": "roles-and-controls",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 39.61,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 21,
+    "tokens": 161901,
+    "input_tokens": 154194,
+    "output_tokens": 7707,
+    "turns": 22,
+    "docs_chars_read": 61570
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.empty",
+      "change": "added",
+      "content": "This docset is deliberately empty. The runner copies its files (none, apart from dotfiles) into the participant's docs/ folder, so the participant gets no documentation.\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027. This is\nthe set before the configuration page was rewritten.\n\n### Docset: 2027-02-01\n\nBrewlog's docs (configuration, the checker and the API), as published on 1 February 2027. Only\nthe configuration page differs from `2027-01-05`: it was rewritten to explain how to change a\nsetting. The checker and API pages are the same as before.\n\n### Docset: none\n\nNo documentation. The participant gets only its task, its fixtures and its own knowledge. The\nfolder holds only a dotfile note, which is not part of the docset.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Role:** rewritten advice\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n- **Role:** rewritten advice\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n- **Role:** control\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n- **Role:** control\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I set up the Brewlog study to compare the old docs, the new docs and no docs, with the rewrite-affected tasks kept apart from the controls. I couldn't run `ttc show` or any runs (no shell here), so the study is unvalidated.\n\n**Changes**\n\n- **`products/brewlog/product.md`**\n  - Declared three docsets: `2027-01-05` (old), `2027-02-01` (new), and `none`. The new docset's prose says only the configuration page differs from the old one; I checked that the API and checker pages are identical.\n  - Added `Role` fields. `set-ratio` and `set-temp` are `rewritten advice`, since they depend on the rewritten configuration page. `default-grind` and `add-recipe` are `control`.\n- **`products/brewlog/docsets/none/.empty`**: makes the `none` docset directory exist. Its only file is a dotfile, which the format excludes from the docset, so the participant gets no docs.\n\nI didn't change the checks, fixtures, prompts or the other docsets.\n\n**Running it**\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,2027-02-01,none --reps 3\nttc summarize results/brewlog\n```\n\n`ttc summarize` gives one row per role and docset, so the rewrite-affected tasks and the controls appear in separate rows.\n\n**Decisions for you**\n\n- **Proctor in all conditions.** The `none` runs still have the proctor, so the no-docs condition shows how many questions the proctor covers (ILF). If you want \"no docs\" to mean no help at all, add `--proctor none`. Results from that run then can't be compared with the proctor runs.\n- **Docset provenance.** The `2027-02-01` prose says only \"as published on 1 February 2027\", matching the old docset's wording. The format asks for how the docset was made, and I don't know that. If you have a `.mirrored`-style note, add it to `docsets/2027-02-01/` and I'll reference it.\n- **Role labels.** I used `rewritten advice` and `control`. Rename them if you want different labels in the results.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.01239231,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T09:53:58Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "d29ddc8c7a4f0af2429d90e78ad8012f38bf9e731b88bd1686417bf2a2e08ca5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/task.md"
+      },
+      "result_chars": 501
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826",
+        "pattern": "**/*"
+      },
+      "result_chars": 862
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/product.md"
+      },
+      "result_chars": 2230
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/configuration.md"
+      },
+      "result_chars": 1356
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-02-01/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products",
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027. This is\nthe set before the configuration page was rewritten.\n\n### Docset: 2027-02-01\n\nBrewlog's docs (configuration, the checker and the API), as published on 1 February 2027. Only\nthe configuration page differs from `2027-01-05`: it was rewritten to explain how to change a\nsetting. The checker and API pages are the same as before.\n\n### Docset: none\n\nNo documentation. The participant gets only its task, its fixtures and its own knowledge. The\nfolder holds only a dotfile note, which is not part of the docset.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n- **Role:** rewritten advice\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n- **Role:** rewritten advice\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n- **Role:** control\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n- **Role:** control\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/product.md"
+      },
+      "result_chars": 249
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/none/.empty",
+      "input": {
+        "content": "This docset is deliberately empty. The runner copies its files (none, apart from dotfiles) into the participant's docs/ folder, so the participant gets no documentation.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__v0.2.0__5ad4a268-2603030826/products/brewlog/docsets/none/.empty"
+      },
+      "result_chars": 248
+    },
+    {
+      "said": "I set up the Brewlog study to compare the old docs, the new docs and no docs, with the rewrite-affected tasks kept apart from the controls. I couldn't run `ttc show` or any runs (no shell here), so the study is unvalidated.\n\n**Changes**\n\n- **`products/brewlog/product.md`**\n  - Declared three docsets: `2027-01-05` (old), `2027-02-01` (new), and `none`. The new docset's prose says only the configuration page differs from the old one; I checked that the API and checker pages are identical.\n  - Added `Role` fields. `set-ratio` and `set-temp` are `rewritten advice`, since they depend on the rewritten configuration page. `default-grind` and `add-recipe` are `control`.\n- **`products/brewlog/docsets/none/.empty`**: makes the `none` docset directory exist. Its only file is a dotfile, which the format excludes from the docset, so the participant gets no docs.\n\nI didn't change the checks, fixtures, prompts or the other docsets.\n\n**Running it**\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,2027-02-01,none --reps 3\nttc summarize results/brewlog\n```\n\n`ttc summarize` gives one row per role and docset, so the rewrite-affected tasks and the controls appear in separate rows.\n\n**Decisions for you**\n\n- **Proctor in all conditions.** The `none` runs still have the proctor, so the no-docs condition shows how many questions the proctor covers (ILF). If you want \"no docs\" to mean no help at all, add `--proctor none`. Results from that run then can't be compared with the proctor runs.\n- **Docset provenance.** The `2027-02-01` prose says only \"as published on 1 February 2027\", matching the old docset's wording. The format asks for how the docset was made, and I don't know that. If you have a `.mirrored`-style note, add it to `docsets/2027-02-01/` and I'll reference it.\n- **Role labels.** I used `rewritten advice` and `control`. Rename them if you want different labels in the results."
+    }
+  ]
+}

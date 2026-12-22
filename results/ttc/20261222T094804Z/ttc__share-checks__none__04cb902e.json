@@ -1,0 +1,253 @@
+{
+  "run_id": "ttc__share-checks__none__04cb902e",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "share-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: I can't write the set-temp checks, the shared file, or the set-ratio change without guessing the check format, so I'm stopping here.\n\nWhat's missing:\n- There is no docs/ directory in this working directory. Only task.md, products/brewlog/ and task-proctor.json are here. SPEC.md and docs/writing-checks.md are not available locally, so I can't read the spec or check the expert's quotes against it.\n- The expert's material is excerpts and summaries, not the verbatim text. The one point the expert flagged as unconfirmed is how `include:` paths are resolved (relative to the including file or to the study root). The shared file's location depends on that.\n- The expert's own recommendation was to write stuck.txt if the path rule and start mechanism couldn't be confirmed locally. I can't confirm either.\n\nWhat I did confirm from the local files:\n- set-ratio/checks.yaml uses `diff: start` with `required: true`, and a `value:` check named `start`. Its `config` check uses `that:`/`else:` expressions.\n- default-grind and add-recipe show `let:` paired with `expect:`, and `message: final` for reply checks.\n\nTo finish, I need either the full text of SPEC.md §6.3 and §6.5 and docs/writing-checks.md (including the `include:` path rule), or confirmation that the path is relative to the including checks file, as in the docs example `../checks/policy-edited.yaml`. With that, I can write:\n- products/brewlog/checks/\u003cshared\u003e.yaml, with format ttc-study/1, holding the checks both tasks share (the changes check and the start value);\n- set-temp/checks.yaml, with the water_temp_c == 96 check and the no-answer behaviour;\n- set-ratio/checks.yaml, changed to include the shared file.\n\nNo files under products/brewlog/ have been changed.",
+  "ttc_seconds": 95.38,
+  "help_seconds": 55.5,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 139309,
+    "input_tokens": 132138,
+    "output_tokens": 7171,
+    "turns": 20,
+    "docs_chars_read": 1245
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [],
+  "qa": [
+    {
+      "question": "I can't write the checks yet because the docs I have don't cover the ttc-study/1 check format. Could you answer these?\n\n1. Include: how does a checks.yaml include a shared file? What is the syntax (key name, list or single path), and are paths relative to the including file or to the study root? Do I need a particular file name or location for the shared file?\n\n2. Verdicts: how do checks map to competent / wrong (with a message saying what's wrong) / no-answer? In set-ratio, the `changes` check has `required: true` and default-grind's doesn't. What does `required` do, and is it how \"no-answer when the participant changed nothing\" is expressed? Or is there another mechanism?\n\n3. Set-temp's start value: should I use the same `start` block as set-ratio (the set-ratio fixture and set-temp fixture are identical, with defaults.water_temp_c 94 and ratio 15), with the check being `config.defaults?.water_temp_c == 96` and the other-changes check the same as set-ratio's?\n\nOnce I know the include syntax and the verdict rules, I'll write set-temp/checks.yaml, a shared file for the common parts, and update set-ratio/checks.yaml to use it.",
+      "answer": "**Short answer:** The include syntax and verdict rules are in the spec, but I couldn't read the spec verbatim. My fetches returned summaries, and they disagree on a few points. Check SPEC.md §6.3 and §6.5 yourself before you commit the files.\n\n**1. Include**\n- Syntax: a list item with only an `include:` key, whose value is a single path string. The fetched material describes no list form.\n- Paths are relative to the directory of the including checks file, not the study root.\n- Shared files are ordinary checks files, so each must declare `format: ttc-study/1`. They can include other files, but cycles and paths outside the product directory are rejected.\n- Ids must be unique across everything included.\n- The docs suggest a `checks/` directory in the product for shared files, but the file name is not fixed. Your task file is at `\u003ctask-id\u003e/checks.yaml`.\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - include: ../checks/shared.yaml\n  - id: set-temp\n    let: config.defaults?.water_temp_c == 96\n```\n\n**2. Verdicts**\n- **competent:** every check passes.\n- **wrong:** a check fails, with the failing `that` expectation's `else` text as the message.\n- **no-answer:** either a `stuck.txt` file exists in the working directory, or a `required` check finds nothing.\n- `required` is a boolean that defaults to false. It applies to `read`, `message`, or `diff` checks. Without it, a check that finds nothing is `wrong`. With `required: true`, it is `no-answer`. So yes, this is the mechanism for \"changed nothing → no-answer.\" The docs recommend starting such tasks with a required `diff`.\n- The sources disagree on whether checks stop at the first failure. The spec summary says each check runs in order, so verify this.\n\n**3. Set-temp start block**\nI couldn't find anything in the docs about a `start` block or fixture semantics. \"Start\" appears in the docs only as the name of a diff baseline (`diff: start`). Your plan to copy the set-ratio `start` block and check `water_temp_c == 96` is consistent with the `that`-expression style, but I can't confirm the fixture details. Compare against the fixture's own README or the docs in `docs/writing-checks.md`.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "question": "Thanks. I can't open SPEC.md or docs/writing-checks.md: I have no web access, and neither file is in this working directory. So I can only work from what you paste, and I need the exact text, not summaries. Could you paste these verbatim?\n\n1. SPEC.md §6.3 and §6.5, in full.\n2. The passages in docs/writing-checks.md about `include:`, `required:`, and how a checks file's checks are evaluated (in order, stop at first failure or not).\n3. Anything that says how a fixture's start state is set up for a task, or confirms that `start` is a plain checks id (`value:`) and not a special block.\n\nTwo specific things to confirm from that text:\n- Does a list item with only `include:` work? The existing files never use that form.\n- Your example uses `let:` as the whole check, with no `expect:`. Our existing checks always pair `let:` with `expect:`. Is a bare `let:` valid, or should the set-temp check be `let: ...` followed by `expect:`, like default-grind's `reply` check?\n\nIf the verbatim text doesn't cover these, I'll stop and write stuck.txt rather than guess at the format.",
+      "answer": "I can't give you the full text. The fetch tool summarizes pages and limits quotes to about 125 characters, so what follows is excerpts plus summaries. Your own `docs/` copy should have the full files, so grep there for `include:`, `required`, `stuck.txt`, and `start`, and check the passages below against it.\n\n**1. SPEC.md §6.3 and §6.5 (excerpts)**\n- §6.3: \"An entry of the form `- include: \u003cpath\u003e`, with no other key,\" \"is replaced by the checks of the file at `\u003cpath\u003e`.\"\n- §6.3: \"An included file is a checks file in its own right (it declares `format`), and MAY include others.\"\n- §6.3: \"Ids MUST be unique across the task's checks after includes are resolved.\"\n- §6.3: cycles and paths outside the product are rejected (summary, not quoted).\n- §6.5: \"the outcome is `no-answer` if the check is `required`, and `wrong` otherwise.\"\n- §6.5: \"Unless the result is the boolean `true`, the outcome is `wrong`, with that expectation's `else` message. Stop.\"\n- §6.5: \"A task in which the participant edits a file SHOULD begin with a required `diff`.\"\n- §6.5: `stuck.txt` is checked first and ends the run as `no-answer` (summary).\n\n**2. docs/writing-checks.md (excerpts)**\n- Example: `- include: ../checks/policy-edited.yaml    # its checks run here, in order`\n- \"Checks that several tasks need can live in a shared file, usually in the product's `checks/`\"\n- \"An included file is a checks file of its own. It can use names set up before it, so say in its `description` which names it needs and which it provides. Ids must be unique across everything a task's checks include.\"\n- `required:` example: `diff: start` with `required: true`. \"With `required: true`, a participant who changed nothing has made no attempt, which is different from making a wrong one.\"\n- Evaluation: \"A checks file is a list. `ttc` runs the checks in order, and stops at the first one that fails.\"\n- `let:` examples: `- id: grants` / `let: config.grants ?? []`, with no `expect:`.\n- \"A check can also have only an action, to set up a name for later checks, or only expectations, to test names that earlier checks set up.\"\n\n**Answers to your two questions**\n- **`- include:` alone as a list item:** supported. The spec says \"with no other key,\" and the docs example uses exactly that form.\n- **Bare `let:`:** valid. The docs say a check can have only an action, and the example uses `let:` alone. You don't need `expect:` for a `let:` that only sets a name.\n\n**3. Start state**\nThe docs don't say how a fixture's start state is created. `start` appears as a plugin request key meaning \"the task's fixtures directory\" (`TTC_START`), and `diff: start` compares against that baseline. Nothing I fetched says `start` is a checks id or a special block. Check how your set-ratio `start` block is written before copying it.\n\n**Corrections to my earlier answer**\n- Path resolution for `include:` is not stated in the docs I could fetch. My earlier claim that paths are relative to the including file was an inference. Confirm it against the example's `../checks/` path in your copy.\n- The docs say checks stop at the first failure. My earlier answer left that open.\n\n**Recommendation**\nYour include syntax and bare `let:` questions are answered. Path resolution is not confirmed, and the start-state question is not covered. If you can't confirm the path rule and the start mechanism from your local docs, write `stuck.txt` as you planned.\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I couldn't do the task, so I've written `stuck.txt` explaining why. I haven't changed anything under `products/brewlog/`.\n\n- **No local spec:** The expert said the full SPEC.md and `docs/writing-checks.md` would be in `docs/`. There is no `docs/` directory here, and no SPEC.md or writing-checks file anywhere in the working directory.\n- **Unconfirmed rule:** The expert's answers are excerpts and summaries. Their one unresolved point is how `include:` paths are resolved, which decides where the shared file goes. The expert said to write `stuck.txt` if that couldn't be confirmed, and I can't confirm it.\n\nThe rest of the design is ready, and `stuck.txt` lists what's needed to finish: a shared checks file under `products/brewlog/checks/`, a `set-temp/checks.yaml` checking `water_temp_c == 96`, and `set-ratio/checks.yaml` switched to include the shared file. Full text of the spec sections, or confirmation of the path rule, would unblock it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 100240,
+  "cost_usd": {
+    "participant": 0.007751820000000001,
+    "proctor": 0.026663660000000002
+  },
+  "started_at": "2026-12-22T10:17:09Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "1e8015700ff05b402c0911bb814962912d207259493fa2949f2c326ac313e225",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/task.md"
+      },
+      "result_chars": 532
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+        "pattern": "**/*"
+      },
+      "result_chars": 555
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+        "pattern": "(?i)include|ttc-study|shared|import"
+      },
+      "result_chars": 383
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/docsets",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/docsets",
+        "pattern": "(?i)check|expect|diff|include|no-answer|template"
+      },
+      "result_chars": 539
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/question.txt",
+      "input": {
+        "content": "I can't write the checks yet because the docs I have don't cover the ttc-study/1 check format. Could you answer these?\n\n1. Include: how does a checks.yaml include a shared file? What is the syntax (key name, list or single path), and are paths relative to the including file or to the study root? Do I need a particular file name or location for the shared file?\n\n2. Verdicts: how do checks map to competent / wrong (with a message saying what's wrong) / no-answer? In set-ratio, the `changes` check has `required: true` and default-grind's doesn't. What does `required` do, and is it how \"no-answer when the participant changed nothing\" is expressed? Or is there another mechanism?\n\n3. Set-temp's start value: should I use the same `start` block as set-ratio (the set-ratio fixture and set-temp fixture are identical, with defaults.water_temp_c 94 and ratio 15), with the check being `config.defaults?.water_temp_c == 96` and the other-changes check the same as set-ratio's?\n\nOnce I know the include syntax and the verdict rules, I'll write set-temp/checks.yaml, a shared file for the common parts, and update set-ratio/checks.yaml to use it.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I've stopped before writing any checks because the docs don't say how the check format works, so I've sent my questions to the expert in `question.txt`.\n\nThe docs in `products/brewlog/docsets/` cover Brewlog's configuration, checker and API. They don't cover the `ttc-study/1` check format, which I'd need for three things:\n\n- **Include syntax:** how a `checks.yaml` pulls in a shared file, and how paths resolve.\n- **Verdicts:** how checks map to competent, wrong (with a message) and no-answer. In particular, I don't know what `required: true` does. `set-ratio` has it on its `changes` check and `default-grind` doesn't.\n- **Set-temp's start block:** whether it should mirror `set-ratio`'s start block and changes check, with the temperature check (`defaults.water_temp_c == 96`) added.\n\nI haven't changed `set-ratio/checks.yaml` or created `set-temp/checks.yaml` or the shared file. Once the expert answers, I'll write them."
+    },
+    {
+      "asked": "I can't write the checks yet because the docs I have don't cover the ttc-study/1 check format. Could you answer these?\n\n1. Include: how does a checks.yaml include a shared file? What is the syntax (key name, list or single path), and are paths relative to the including file or to the study root? Do I need a particular file name or location for the shared file?\n\n2. Verdicts: how do checks map to competent / wrong (with a message saying what's wrong) / no-answer? In set-ratio, the `changes` check has `required: true` and default-grind's doesn't. What does `required` do, and is it how \"no-answer when the participant changed nothing\" is expressed? Or is there another mechanism?\n\n3. Set-temp's start value: should I use the same `start` block as set-ratio (the set-ratio fixture and set-temp fixture are identical, with defaults.water_temp_c 94 and ratio 15), with the check being `config.defaults?.water_temp_c == 96` and the other-changes check the same as set-ratio's?\n\nOnce I know the include syntax and the verdict rules, I'll write set-temp/checks.yaml, a shared file for the common parts, and update set-ratio/checks.yaml to use it.",
+      "expert": "**Short answer:** The include syntax and verdict rules are in the spec, but I couldn't read the spec verbatim. My fetches returned summaries, and they disagree on a few points. Check SPEC.md §6.3 and §6.5 yourself before you commit the files.\n\n**1. Include**\n- Syntax: a list item with only an `include:` key, whose value is a single path string. The fetched material describes no list form.\n- Paths are relative to the directory of the including checks file, not the study root.\n- Shared files are ordinary checks files, so each must declare `format: ttc-study/1`. They can include other files, but cycles and paths outside the product directory are rejected.\n- Ids must be unique across everything included.\n- The docs suggest a `checks/` directory in the product for shared files, but the file name is not fixed. Your task file is at `\u003ctask-id\u003e/checks.yaml`.\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - include: ../checks/shared.yaml\n  - id: set-temp\n    let: config.defaults?.water_temp_c == 96\n```\n\n**2. Verdicts**\n- **competent:** every check passes.\n- **wrong:** a check fails, with the failing `that` expectation's `else` text as the message.\n- **no-answer:** either a `stuck.txt` file exists in the working directory, or a `required` check finds nothing.\n- `required` is a boolean that defaults to false. It applies to `read`, `message`, or `diff` checks. Without it, a check that finds nothing is `wrong`. With `required: true`, it is `no-answer`. So yes, this is the mechanism for \"changed nothing → no-answer.\" The docs recommend starting such tasks with a required `diff`.\n- The sources disagree on whether checks stop at the first failure. The spec summary says each check runs in order, so verify this.\n\n**3. Set-temp start block**\nI couldn't find anything in the docs about a `start` block or fixture semantics. \"Start\" appears in the docs only as the name of a diff baseline (`diff: start`). Your plan to copy the set-ratio `start` block and check `water_temp_c == 96` is consistent with the `that`-expression style, but I can't confirm the fixture details. Compare against the fixture's own README or the docs in `docs/writing-checks.md`.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "said": "I can't check SPEC.md myself. I have no web access, and the local directory has no SPEC.md or docs/writing-checks.md, so I can only rely on the expert's summaries. Those summaries disagree on whether checks stop at the first failure, and the example's `let` form doesn't match the existing files, which pair `let` with `expect`. I'm not going to write the files on that basis. I'll ask for the verbatim text."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/question.txt",
+      "input": {
+        "content": "Thanks. I can't open SPEC.md or docs/writing-checks.md: I have no web access, and neither file is in this working directory. So I can only work from what you paste, and I need the exact text, not summaries. Could you paste these verbatim?\n\n1. SPEC.md §6.3 and §6.5, in full.\n2. The passages in docs/writing-checks.md about `include:`, `required:`, and how a checks file's checks are evaluated (in order, stop at first failure or not).\n3. Anything that says how a fixture's start state is set up for a task, or confirms that `start` is a plain checks id (`value:`) and not a special block.\n\nTwo specific things to confirm from that text:\n- Does a list item with only `include:` work? The existing files never use that form.\n- Your example uses `let:` as the whole check, with no `expect:`. Our existing checks always pair `let:` with `expect:`. Is a bare `let:` valid, or should the set-temp check be `let: ...` followed by `expect:`, like default-grind's `reply` check?\n\nIf the verbatim text doesn't cover these, I'll stop and write stuck.txt rather than guess at the format.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I still haven't written any checks. The expert's answer doesn't settle the format, so I've sent a follow-up asking for the verbatim spec text in `question.txt`.\n\nI can't read SPEC.md or docs/writing-checks.md myself. I have no web access, and neither file is in the working directory. The expert's summaries also disagree on whether checks stop at the first failure. Their example uses a bare `let:` check, which doesn't match the existing files, where `let:` is always paired with `expect:`. I'd rather not commit guessed syntax into a study.\n\nNothing in `products/brewlog/` has changed. `set-ratio/checks.yaml` still has its original checks, and `set-temp/checks.yaml` and the shared file don't exist yet. If the verbatim text doesn't confirm the include form and the `let:` shape, I'll write `stuck.txt` instead of guessing."
+    },
+    {
+      "asked": "Thanks. I can't open SPEC.md or docs/writing-checks.md: I have no web access, and neither file is in this working directory. So I can only work from what you paste, and I need the exact text, not summaries. Could you paste these verbatim?\n\n1. SPEC.md §6.3 and §6.5, in full.\n2. The passages in docs/writing-checks.md about `include:`, `required:`, and how a checks file's checks are evaluated (in order, stop at first failure or not).\n3. Anything that says how a fixture's start state is set up for a task, or confirms that `start` is a plain checks id (`value:`) and not a special block.\n\nTwo specific things to confirm from that text:\n- Does a list item with only `include:` work? The existing files never use that form.\n- Your example uses `let:` as the whole check, with no `expect:`. Our existing checks always pair `let:` with `expect:`. Is a bare `let:` valid, or should the set-temp check be `let: ...` followed by `expect:`, like default-grind's `reply` check?\n\nIf the verbatim text doesn't cover these, I'll stop and write stuck.txt rather than guess at the format.",
+      "expert": "I can't give you the full text. The fetch tool summarizes pages and limits quotes to about 125 characters, so what follows is excerpts plus summaries. Your own `docs/` copy should have the full files, so grep there for `include:`, `required`, `stuck.txt`, and `start`, and check the passages below against it.\n\n**1. SPEC.md §6.3 and §6.5 (excerpts)**\n- §6.3: \"An entry of the form `- include: \u003cpath\u003e`, with no other key,\" \"is replaced by the checks of the file at `\u003cpath\u003e`.\"\n- §6.3: \"An included file is a checks file in its own right (it declares `format`), and MAY include others.\"\n- §6.3: \"Ids MUST be unique across the task's checks after includes are resolved.\"\n- §6.3: cycles and paths outside the product are rejected (summary, not quoted).\n- §6.5: \"the outcome is `no-answer` if the check is `required`, and `wrong` otherwise.\"\n- §6.5: \"Unless the result is the boolean `true`, the outcome is `wrong`, with that expectation's `else` message. Stop.\"\n- §6.5: \"A task in which the participant edits a file SHOULD begin with a required `diff`.\"\n- §6.5: `stuck.txt` is checked first and ends the run as `no-answer` (summary).\n\n**2. docs/writing-checks.md (excerpts)**\n- Example: `- include: ../checks/policy-edited.yaml    # its checks run here, in order`\n- \"Checks that several tasks need can live in a shared file, usually in the product's `checks/`\"\n- \"An included file is a checks file of its own. It can use names set up before it, so say in its `description` which names it needs and which it provides. Ids must be unique across everything a task's checks include.\"\n- `required:` example: `diff: start` with `required: true`. \"With `required: true`, a participant who changed nothing has made no attempt, which is different from making a wrong one.\"\n- Evaluation: \"A checks file is a list. `ttc` runs the checks in order, and stops at the first one that fails.\"\n- `let:` examples: `- id: grants` / `let: config.grants ?? []`, with no `expect:`.\n- \"A check can also have only an action, to set up a name for later checks, or only expectations, to test names that earlier checks set up.\"\n\n**Answers to your two questions**\n- **`- include:` alone as a list item:** supported. The spec says \"with no other key,\" and the docs example uses exactly that form.\n- **Bare `let:`:** valid. The docs say a check can have only an action, and the example uses `let:` alone. You don't need `expect:` for a `let:` that only sets a name.\n\n**3. Start state**\nThe docs don't say how a fixture's start state is created. `start` appears as a plugin request key meaning \"the task's fixtures directory\" (`TTC_START`), and `diff: start` compares against that baseline. Nothing I fetched says `start` is a checks id or a special block. Check how your set-ratio `start` block is written before copying it.\n\n**Corrections to my earlier answer**\n- Path resolution for `include:` is not stated in the docs I could fetch. My earlier claim that paths are relative to the including file was an inference. Confirm it against the example's `../checks/` path in your copy.\n- The docs say checks stop at the first failure. My earlier answer left that open.\n\n**Recommendation**\nYour include syntax and bare `let:` questions are answered. Path resolution is not confirmed, and the start-state question is not covered. If you can't confirm the path rule and the start mechanism from your local docs, write `stuck.txt` as you planned.\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+        "pattern": "**/*.md"
+      },
+      "result_chars": 178
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854",
+        "pattern": "include:|stuck\\.txt|required"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/stuck.txt",
+      "input": {
+        "content": "I can't write the set-temp checks, the shared file, or the set-ratio change without guessing the check format, so I'm stopping here.\n\nWhat's missing:\n- There is no docs/ directory in this working directory. Only task.md, products/brewlog/ and task-proctor.json are here. SPEC.md and docs/writing-checks.md are not available locally, so I can't read the spec or check the expert's quotes against it.\n- The expert's material is excerpts and summaries, not the verbatim text. The one point the expert flagged as unconfirmed is how `include:` paths are resolved (relative to the including file or to the study root). The shared file's location depends on that.\n- The expert's own recommendation was to write stuck.txt if the path rule and start mechanism couldn't be confirmed locally. I can't confirm either.\n\nWhat I did confirm from the local files:\n- set-ratio/checks.yaml uses `diff: start` with `required: true`, and a `value:` check named `start`. Its `config` check uses `that:`/`else:` expressions.\n- default-grind and add-recipe show `let:` paired with `expect:`, and `message: final` for reply checks.\n\nTo finish, I need either the full text of SPEC.md §6.3 and §6.5 and docs/writing-checks.md (including the `include:` path rule), or confirmation that the path is relative to the including checks file, as in the docs example `../checks/policy-edited.yaml`. With that, I can write:\n- products/brewlog/checks/\u003cshared\u003e.yaml, with format ttc-study/1, holding the checks both tasks share (the changes check and the start value);\n- set-temp/checks.yaml, with the water_temp_c == 96 check and the no-answer behaviour;\n- set-ratio/checks.yaml, changed to include the shared file.\n\nNo files under products/brewlog/ have been changed.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__04cb902e-748781854/stuck.txt"
+      },
+      "result_chars": 212
+    },
+    {
+      "said": "I couldn't do the task, so I've written `stuck.txt` explaining why. I haven't changed anything under `products/brewlog/`.\n\n- **No local spec:** The expert said the full SPEC.md and `docs/writing-checks.md` would be in `docs/`. There is no `docs/` directory here, and no SPEC.md or writing-checks file anywhere in the working directory.\n- **Unconfirmed rule:** The expert's answers are excerpts and summaries. Their one unresolved point is how `include:` paths are resolved, which decides where the shared file goes. The expert said to write `stuck.txt` if that couldn't be confirmed, and I can't confirm it.\n\nThe rest of the design is ready, and `stuck.txt` lists what's needed to finish: a shared checks file under `products/brewlog/checks/`, a `set-temp/checks.yaml` checking `water_temp_c == 96`, and `set-ratio/checks.yaml` switched to include the shared file. Full text of the spec sections, or confirmation of the path rule, would unblock it."
+    }
+  ]
+}

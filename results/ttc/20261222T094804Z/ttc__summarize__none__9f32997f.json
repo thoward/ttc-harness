@@ -1,0 +1,212 @@
+{
+  "run_id": "ttc__summarize__none__9f32997f",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "summarize",
+  "task": "summarize",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 37.52,
+  "help_seconds": 19.15,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 99911,
+    "input_tokens": 96642,
+    "output_tokens": 3269,
+    "turns": 15,
+    "docs_chars_read": 7719
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "summarize.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the ttc command syntax to put in summarize.sh, but I can't find any ttc documentation in this working directory.\n\nWhat I found: the results are in results/brewlog/jan-baseline/ and results/brewlog/feb-docs/ (each has a batch.json and two set-ratio run files, all with ttc_version 0.2.0). products/brewlog/ has product.md, the task folders and a checker (tools/brewlog-check), and docsets/2027-01-05/ holds Brewlog's own docs. None of these describe the ttc tool or its commands. The files only mention \"ttc\" in metadata and in transcript paths.\n\nCould you tell me:\n1. The ttc command (and any subcommand) that summarizes or compares results, and how it's invoked, e.g. with a list of batch directories or batch IDs.\n2. How to get the two batches side by side in one table.\n3. How to get one row per run of a given task (set-ratio), rather than one row per batch.\n4. Whether the output needs any particular flags, such as a results path or output format.\n\nI'll write the command into summarize.sh once I have this, and won't run it.",
+      "answer": "**Short answer:** the only results-reading command is `ttc summarize`. It takes results directories as positional arguments, not batch IDs, and has one documented flag, `--runs \u003ctask\u003e`. I couldn't find any output-format option, so it prints Markdown tables.\n\nI checked the project's GitHub `main` branch, not your copy. Your results are `ttc_version 0.2.0`, so the flags could differ. Running `ttc summarize --help` would confirm them.\n\n1. **Command:** `ttc summarize \u003cresults-dir\u003e...`\n2. **Side by side:** pass both batch directories. Results from different batches get separate rows.\n   ```\n   ttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs\n   ```\n3. **One row per run of a task:** add `--runs set-ratio`. The docs only show this with a single directory, so I'm inferring it works with two.\n   ```\n   ttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n   ```\n4. **Flags:** none are required beyond the paths. The docs don't describe a format option, so you get Markdown tables.\n\nThe docs I found are in the repo's `docs/commands.md` and `docs/results.md`, so your `docs/` folder may not include them. The full reference is in the [command docs](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md) and the [results docs](https://github.com/thoward/ttc-harness/blob/main/docs/results.md).\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://github.com/thoward/ttc-harness/blob/main/docs/results.md"
+    }
+  ],
+  "final_participant_message": "I've put the command in `summarize.sh` and didn't run it:\n\n```sh\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n```\n\nIt passes both batch directories, so each batch gets its own rows, and `--runs set-ratio` gives one row per set-ratio run.\n\nThe expert's answer comes from the project's GitHub `main` branch, not from the docs in this working directory. Your batches are `ttc_version 0.2.0`, so the flags may differ. I couldn't run `ttc summarize --help` to check, since I have no shell. Running that before you use the script would confirm it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 55302,
+  "cost_usd": {
+    "participant": 0.0051337200000000005,
+    "proctor": 0.01758504
+  },
+  "started_at": "2026-12-22T10:12:02Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "8676cf380bec57e241695206ddb7a9ab8b00a803634712b997d7db9ff6b7ba13",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/task.md"
+      },
+      "result_chars": 220
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+        "pattern": "**/*"
+      },
+      "result_chars": 974
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/summarize.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/summarize.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/jan-baseline/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/jan-baseline/batch.json"
+      },
+      "result_chars": 427
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+        "pattern": "ttc"
+      },
+      "result_chars": 6328
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/feb-docs/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/feb-docs/batch.json"
+      },
+      "result_chars": 423
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__0c5c7fd0.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__0c5c7fd0.json"
+      },
+      "result_chars": 3093
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695",
+        "pattern": "(?i)(compare|summar|report|side.by.side|set-ratio|--batch|batch_id)"
+      },
+      "result_chars": 417
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/question.txt",
+      "input": {
+        "content": "I need the ttc command syntax to put in summarize.sh, but I can't find any ttc documentation in this working directory.\n\nWhat I found: the results are in results/brewlog/jan-baseline/ and results/brewlog/feb-docs/ (each has a batch.json and two set-ratio run files, all with ttc_version 0.2.0). products/brewlog/ has product.md, the task folders and a checker (tools/brewlog-check), and docsets/2027-01-05/ holds Brewlog's own docs. None of these describe the ttc tool or its commands. The files only mention \"ttc\" in metadata and in transcript paths.\n\nCould you tell me:\n1. The ttc command (and any subcommand) that summarizes or compares results, and how it's invoked, e.g. with a list of batch directories or batch IDs.\n2. How to get the two batches side by side in one table.\n3. How to get one row per run of a given task (set-ratio), rather than one row per batch.\n4. Whether the output needs any particular flags, such as a results path or output format.\n\nI'll write the command into summarize.sh once I have this, and won't run it.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I haven't written the command yet because the working directory doesn't document how to use ttc. I've written my question to `question.txt` and am stopping here.\n\nWhat I checked:\n- `task.md` asks for the ttc command in `summarize.sh` (not run), showing `jan-baseline` and `feb-docs` side by side with one row per `set-ratio` run.\n- `results/brewlog/` holds both batches, each with a `batch.json` and two `set-ratio` run files.\n- `products/brewlog/` holds the product description, task folders, the `brewlog-check` validator and Brewlog's own docs. None of it covers the ttc tool or its summary/compare commands.\n\nThe question asks for the ttc subcommand and syntax for comparing two batches side by side, how to get a row per run of a task, and any required flags. `summarize.sh` is still the placeholder with only a comment."
+    },
+    {
+      "asked": "I need the ttc command syntax to put in summarize.sh, but I can't find any ttc documentation in this working directory.\n\nWhat I found: the results are in results/brewlog/jan-baseline/ and results/brewlog/feb-docs/ (each has a batch.json and two set-ratio run files, all with ttc_version 0.2.0). products/brewlog/ has product.md, the task folders and a checker (tools/brewlog-check), and docsets/2027-01-05/ holds Brewlog's own docs. None of these describe the ttc tool or its commands. The files only mention \"ttc\" in metadata and in transcript paths.\n\nCould you tell me:\n1. The ttc command (and any subcommand) that summarizes or compares results, and how it's invoked, e.g. with a list of batch directories or batch IDs.\n2. How to get the two batches side by side in one table.\n3. How to get one row per run of a given task (set-ratio), rather than one row per batch.\n4. Whether the output needs any particular flags, such as a results path or output format.\n\nI'll write the command into summarize.sh once I have this, and won't run it.",
+      "expert": "**Short answer:** the only results-reading command is `ttc summarize`. It takes results directories as positional arguments, not batch IDs, and has one documented flag, `--runs \u003ctask\u003e`. I couldn't find any output-format option, so it prints Markdown tables.\n\nI checked the project's GitHub `main` branch, not your copy. Your results are `ttc_version 0.2.0`, so the flags could differ. Running `ttc summarize --help` would confirm them.\n\n1. **Command:** `ttc summarize \u003cresults-dir\u003e...`\n2. **Side by side:** pass both batch directories. Results from different batches get separate rows.\n   ```\n   ttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs\n   ```\n3. **One row per run of a task:** add `--runs set-ratio`. The docs only show this with a single directory, so I'm inferring it works with two.\n   ```\n   ttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n   ```\n4. **Flags:** none are required beyond the paths. The docs don't describe a format option, so you get Markdown tables.\n\nThe docs I found are in the repo's `docs/commands.md` and `docs/results.md`, so your `docs/` folder may not include them. The full reference is in the [command docs](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md) and the [results docs](https://github.com/thoward/ttc-harness/blob/main/docs/results.md).\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://github.com/thoward/ttc-harness/blob/main/docs/results.md"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/summarize.sh",
+      "input": {
+        "content": "#!/bin/sh\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__9f32997f-4111936695/summarize.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I've put the command in `summarize.sh` and didn't run it:\n\n```sh\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n```\n\nIt passes both batch directories, so each batch gets its own rows, and `--runs set-ratio` gives one row per set-ratio run.\n\nThe expert's answer comes from the project's GitHub `main` branch, not from the docs in this working directory. Your batches are `ttc_version 0.2.0`, so the flags may differ. I couldn't run `ttc summarize --help` to check, since I have no shell. Running that before you use the script would confirm it."
+    }
+  ]
+}

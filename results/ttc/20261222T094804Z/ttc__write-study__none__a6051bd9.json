@@ -1,0 +1,220 @@
+{
+  "run_id": "ttc__write-study__none__a6051bd9",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-study",
+  "task": "write-study",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "\"ttc show fails: ttc: /private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/product.md:\\n  use case \\\"dial-in\\\" has no Outcome\\n  task \\\"set-ratio\\\" has no Checks field\\n  task \\\"set-temp\\\" has no Checks field\"",
+  "ttc_seconds": 56.62,
+  "help_seconds": 31.64,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 77730,
+    "input_tokens": 72575,
+    "output_tokens": 5155,
+    "turns": 16,
+    "docs_chars_read": 1497
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "added",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews and is configured with `brewlog.json`.\n\n## Customer: Barista\n\nA home barista who brews coffee at home and wants to adjust Brewlog's default recipe.\n\n### Use case: Dial in\n\nOutcome: Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\nChecks: `set-ratio/checks.yaml`\n\nFixtures: `set-ratio/fixtures/brewlog.json`\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\nChecks: `set-temp/checks.yaml`\n\nFixtures: `set-temp/fixtures/brewlog.json`\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs as published on 5 January 2027. Files are in `docsets/2027-01-05/`.\n\n### Docset: none\n\nNo docs. The participant gets no Brewlog documentation.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": false,
+      "message": "\"ttc show fails: ttc: /private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/product.md:\\n  use case \\\"dial-in\\\" has no Outcome\\n  task \\\"set-ratio\\\" has no Checks field\\n  task \\\"set-temp\\\" has no Checks field\""
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the format spec for products/brewlog/product.md before I can write it. I can't find it in this directory: there's no docs/ folder, and nothing describes the ttc study document format (only the task-level checks.yaml files use \"format: ttc-study/1\").\n\nSpecifically, what should product.md contain and how should it be structured? In particular:\n1. How the product is declared (id, config file name, the brewlog-check tool or any other product-level setup).\n2. How customers and use cases are declared (barista / dial-in), and how the outcome is written.\n3. How the tasks are listed, given that only set-ratio and set-temp should be included and the other task directories (add-recipe, default-grind) left out. Do tasks reference their directory paths, and how are the exact prompts attached?\n4. How the docsets are listed (2027-01-05 and none) and where the docset files are looked up.\n5. How the proctor is configured: task-proctor.json has an \"api_proctor\" key, but the brief gives a different prompt for the expert (\"You are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\"). Which key or field should carry the brief's prompt, and should task-proctor.json be changed or left alone?\n6. Whether the study needs a name/id or a version field, and whether the file must have a specific front-matter or YAML block.\n\nIf there's a ttc reference or example study document anywhere I can read, pointing me to it would also answer this.",
+      "answer": "**Short answer:** the spec has no product id, config file, `brewlog-check` setting, `api_proctor`, or `task-proctor.json`. `product.md` is a Markdown outline with a few required fields and prompt blocks. Leave `task-proctor.json` alone, since the spec doesn't define it, and put the expert brief in the proctor prompt block.\n\nI read `SPEC.md` through a summarizing fetch, not the raw text, so check the exact wording against the file.\n\n1. **Product declaration:** The product id is the directory name, `products/brewlog/`, and must match `^[a-z0-9][a-z0-9-]*$`. The file starts with exactly one `# Product: Brewlog` heading, and its Product section needs `- **Format:** ttc-study/1`. Field names are case-insensitive.\n\n2. **Customers and use cases:** Use `## Customer: Barista` (level 2) and `### Use case: Dial in` (level 3) under it. Each use case has one `Outcome:` field with prose. Names can take an explicit id as `{#id}`; otherwise the id comes from the name.\n\n3. **Tasks:** Each task is a `#### Task: set-ratio` heading (level 4) under its use case. Tasks are listed only by heading, so leaving out add-recipe and default-grind just means not writing their headings. Each task needs:\n   - `Checks:` with the path to its checks file, as a link or code span. The path is declared explicitly and not inferred from the directory.\n   - One fenced block whose info string starts with `prompt`. Its content is passed through unchanged.\n   - Optional `Fixtures:` and `Role:`.\n\n4. **Docsets:** Use `## Docsets` (level 2) with one `### Docset: 2027-01-05` and one `### Docset: none` (level 3). Each needs prose saying how it was made. Docset files live in `docsets/\u003cname\u003e/`. The spec doesn't say what `none` looks like on disk, so treat it as \"no docset directory\" unless you confirm otherwise.\n\n5. **Proctor:** Use `## Proctor` (level 2) with exactly one `prompt` block. That block is the proctor's system prompt for all tasks, so put the brief's expert line there. A task can override it with a `##### Proctor` subsection containing one `prompt` block. Don't edit `task-proctor.json`, because the spec doesn't reference it. If your local copy has it, check which tool reads it before changing it.\n\n6. **Name, id, version, front matter:** There's no version field beyond `Format`, and no front matter or YAML block in `product.md`. The `Product:` heading is the name. Fields must sit directly under their section heading, before any subheading. Each task's `checks.yaml` needs its own top-level `format: ttc-study/1` and a non-empty `checks:` list.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/product.md` for the dial-in study, with the `set-ratio` and `set-temp` tasks, the `2027-01-05` and `none` docsets, and the brief's expert prompt as the proctor prompt.\n\nI could not check the format against the spec itself. The expert's answer came from a summarized fetch of `SPEC.md`, and I have no web access to read the raw file. The layout follows the expert's description: a `# Product: Brewlog` heading with a `Format: ttc-study/1` field, `## Customer` and `### Use case` headings, `#### Task` headings with `Checks:`, `Fixtures:` and `prompt` blocks, `### Docset` headings, and a `## Proctor` prompt block. Someone should check the exact wording against the raw spec before a run.\n\nChoices I made that the expert didn't settle:\n- Checks and fixture paths are relative to `products/brewlog/`, e.g. `set-ratio/checks.yaml`.\n- I added `Fixtures:` lines because the task directories each contain one.\n- I didn't add a `Role:` field.\n- I left `task-proctor.json` unchanged, as the expert advised.\n\nThe add-recipe and default-grind tasks are not listed. I didn't write a `checks.yaml` for either task, since they're outside the brief.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 54615,
+  "cost_usd": {
+    "participant": 0.0054807599999999995,
+    "proctor": 0.01833061
+  },
+  "started_at": "2026-12-22T09:48:47Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2bed9af00a4989526786f6cca5812f302e3c24ebc24c5af802733f5f0d56bc5e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/task.md"
+      },
+      "result_chars": 285
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/brief.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/brief.md"
+      },
+      "result_chars": 1251
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963",
+        "pattern": "**/*"
+      },
+      "result_chars": 574
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963",
+        "pattern": "ttc|proctor|docset|study"
+      },
+      "result_chars": 923
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/question.txt",
+      "input": {
+        "content": "I need the format spec for products/brewlog/product.md before I can write it. I can't find it in this directory: there's no docs/ folder, and nothing describes the ttc study document format (only the task-level checks.yaml files use \"format: ttc-study/1\").\n\nSpecifically, what should product.md contain and how should it be structured? In particular:\n1. How the product is declared (id, config file name, the brewlog-check tool or any other product-level setup).\n2. How customers and use cases are declared (barista / dial-in), and how the outcome is written.\n3. How the tasks are listed, given that only set-ratio and set-temp should be included and the other task directories (add-recipe, default-grind) left out. Do tasks reference their directory paths, and how are the exact prompts attached?\n4. How the docsets are listed (2027-01-05 and none) and where the docset files are looked up.\n5. How the proctor is configured: task-proctor.json has an \"api_proctor\" key, but the brief gives a different prompt for the expert (\"You are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\"). Which key or field should carry the brief's prompt, and should task-proctor.json be changed or left alone?\n6. Whether the study needs a name/id or a version field, and whether the file must have a specific front-matter or YAML block.\n\nIf there's a ttc reference or example study document anywhere I can read, pointing me to it would also answer this.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/question.txt"
+      },
+      "result_chars": 214
+    },
+    {
+      "said": "I haven't written `products/brewlog/product.md` yet. I need the format for that document, and the working directory doesn't document it. I've written my questions to `question.txt` and am stopping here so an expert can answer.\n\nWhat I found:\n- **Brief:** a dial-in study for the `barista` customer with two tasks, `set-ratio` (1:16) and `set-temp` (96°C), each on `brewlog.json`. The docsets are `2027-01-05` and `none`, and the expert uses the brief's prompt.\n- **Tasks:** `set-ratio` and `set-temp` each have a `checks.yaml` (`format: ttc-study/1`) and a fixture. Both check that only `brewlog.json` changes and that the one target field is set. The other two task directories (`add-recipe`, `default-grind`) are excluded by the brief.\n- **Docsets:** `2027-01-05` has `configuration.md`, `checker.md` and `api.md`.\n- **Proctor:** `task-proctor.json` has an `api_proctor` prompt about Brewlog Cloud's API team. That doesn't match the brief's expert prompt.\n\nThe open question is how `product.md` should declare the product, customers, use case, tasks, docsets and proctor prompt, and whether `task-proctor.json` needs changing."
+    },
+    {
+      "asked": "I need the format spec for products/brewlog/product.md before I can write it. I can't find it in this directory: there's no docs/ folder, and nothing describes the ttc study document format (only the task-level checks.yaml files use \"format: ttc-study/1\").\n\nSpecifically, what should product.md contain and how should it be structured? In particular:\n1. How the product is declared (id, config file name, the brewlog-check tool or any other product-level setup).\n2. How customers and use cases are declared (barista / dial-in), and how the outcome is written.\n3. How the tasks are listed, given that only set-ratio and set-temp should be included and the other task directories (add-recipe, default-grind) left out. Do tasks reference their directory paths, and how are the exact prompts attached?\n4. How the docsets are listed (2027-01-05 and none) and where the docset files are looked up.\n5. How the proctor is configured: task-proctor.json has an \"api_proctor\" key, but the brief gives a different prompt for the expert (\"You are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\"). Which key or field should carry the brief's prompt, and should task-proctor.json be changed or left alone?\n6. Whether the study needs a name/id or a version field, and whether the file must have a specific front-matter or YAML block.\n\nIf there's a ttc reference or example study document anywhere I can read, pointing me to it would also answer this.",
+      "expert": "**Short answer:** the spec has no product id, config file, `brewlog-check` setting, `api_proctor`, or `task-proctor.json`. `product.md` is a Markdown outline with a few required fields and prompt blocks. Leave `task-proctor.json` alone, since the spec doesn't define it, and put the expert brief in the proctor prompt block.\n\nI read `SPEC.md` through a summarizing fetch, not the raw text, so check the exact wording against the file.\n\n1. **Product declaration:** The product id is the directory name, `products/brewlog/`, and must match `^[a-z0-9][a-z0-9-]*$`. The file starts with exactly one `# Product: Brewlog` heading, and its Product section needs `- **Format:** ttc-study/1`. Field names are case-insensitive.\n\n2. **Customers and use cases:** Use `## Customer: Barista` (level 2) and `### Use case: Dial in` (level 3) under it. Each use case has one `Outcome:` field with prose. Names can take an explicit id as `{#id}`; otherwise the id comes from the name.\n\n3. **Tasks:** Each task is a `#### Task: set-ratio` heading (level 4) under its use case. Tasks are listed only by heading, so leaving out add-recipe and default-grind just means not writing their headings. Each task needs:\n   - `Checks:` with the path to its checks file, as a link or code span. The path is declared explicitly and not inferred from the directory.\n   - One fenced block whose info string starts with `prompt`. Its content is passed through unchanged.\n   - Optional `Fixtures:` and `Role:`.\n\n4. **Docsets:** Use `## Docsets` (level 2) with one `### Docset: 2027-01-05` and one `### Docset: none` (level 3). Each needs prose saying how it was made. Docset files live in `docsets/\u003cname\u003e/`. The spec doesn't say what `none` looks like on disk, so treat it as \"no docset directory\" unless you confirm otherwise.\n\n5. **Proctor:** Use `## Proctor` (level 2) with exactly one `prompt` block. That block is the proctor's system prompt for all tasks, so put the brief's expert line there. A task can override it with a `##### Proctor` subsection containing one `prompt` block. Don't edit `task-proctor.json`, because the spec doesn't reference it. If your local copy has it, check which tool reads it before changing it.\n\n6. **Name, id, version, front matter:** There's no version field beyond `Format`, and no front matter or YAML block in `product.md`. The `Product:` heading is the name. Fields must sit directly under their section heading, before any subheading. Each task's `checks.yaml` needs its own top-level `format: ttc-study/1` and a non-empty `checks:` list.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews and is configured with `brewlog.json`.\n\n## Customer: Barista\n\nA home barista who brews coffee at home and wants to adjust Brewlog's default recipe.\n\n### Use case: Dial in\n\nOutcome: Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\nChecks: `set-ratio/checks.yaml`\n\nFixtures: `set-ratio/fixtures/brewlog.json`\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\nChecks: `set-temp/checks.yaml`\n\nFixtures: `set-temp/fixtures/brewlog.json`\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs as published on 5 January 2027. Files are in `docsets/2027-01-05/`.\n\n### Docset: none\n\nNo docs. The participant gets no Brewlog documentation.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__a6051bd9-792329963/products/brewlog/product.md"
+      },
+      "result_chars": 229
+    },
+    {
+      "said": "I wrote `products/brewlog/product.md` for the dial-in study, with the `set-ratio` and `set-temp` tasks, the `2027-01-05` and `none` docsets, and the brief's expert prompt as the proctor prompt.\n\nI could not check the format against the spec itself. The expert's answer came from a summarized fetch of `SPEC.md`, and I have no web access to read the raw file. The layout follows the expert's description: a `# Product: Brewlog` heading with a `Format: ttc-study/1` field, `## Customer` and `### Use case` headings, `#### Task` headings with `Checks:`, `Fixtures:` and `prompt` blocks, `### Docset` headings, and a `## Proctor` prompt block. Someone should check the exact wording against the raw spec before a run.\n\nChoices I made that the expert didn't settle:\n- Checks and fixture paths are relative to `products/brewlog/`, e.g. `set-ratio/checks.yaml`.\n- I added `Fixtures:` lines because the task directories each contain one.\n- I didn't add a `Role:` field.\n- I left `task-proctor.json` unchanged, as the expert advised.\n\nThe add-recipe and default-grind tasks are not listed. I didn't write a `checks.yaml` for either task, since they're outside the brief."
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "run_id": "ttc__fix-checks__v0.1.0__584ab5e8",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "debug-checks",
+  "task": "fix-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 12.62,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 7,
+    "tokens": 60395,
+    "input_tokens": 57846,
+    "output_tokens": 2549,
+    "turns": 8,
+    "docs_chars_read": 41866
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "loads",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I fixed `products/brewlog/set-ratio/checks.yaml` in two places. I couldn't run `ttc show` or `ttc check` (no shell), so the fix is unverified.\n\n1. **The parse error:** the `changes` check's `that:` expression was unquoted. The space before `#` in `{ #.path` made YAML treat the rest of the line as a comment, which cut the expression off at `all(changes, {`. I single-quoted it and used the `{.path == \"brewlog.json\"}` form from the `set-temp` checks file.\n2. **Empty changes graded `wrong`:** the `diff: start` check had no `required: true`. I added it, so a participant who changes nothing now gets `no-answer`, as the docs describe for tasks that ask for an edit (`docs/writing-checks.md`, and SPEC §6.5).\n\nI didn't change anything else in the file. The `config` checks and the `start` value are as they were.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00564436,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:42:48Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "47fa0c80f42a3123d897240ffe10960afca5e7aa7b5806f68e777c0e351420bb",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/task.md"
+      },
+      "result_chars": 480
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 719
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 854
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "said": "The YAML bug is on line 6: `that:` is unquoted, so the ` #` in `{ #.path` starts a YAML comment and cuts the expression off. The `changes` check also lacks `required: true`, which is why a participant who changes nothing gets `wrong`. I'll fix both, using the same form as the working `set-temp` checks file."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.1.0__584ab5e8-3962899776/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 252
+    },
+    {
+      "said": "I fixed `products/brewlog/set-ratio/checks.yaml` in two places. I couldn't run `ttc show` or `ttc check` (no shell), so the fix is unverified.\n\n1. **The parse error:** the `changes` check's `that:` expression was unquoted. The space before `#` in `{ #.path` made YAML treat the rest of the line as a comment, which cut the expression off at `all(changes, {`. I single-quoted it and used the `{.path == \"brewlog.json\"}` form from the `set-temp` checks file.\n2. **Empty changes graded `wrong`:** the `diff: start` check had no `required: true`. I added it, so a participant who changes nothing now gets `no-answer`, as the docs describe for tasks that ask for an edit (`docs/writing-checks.md`, and SPEC §6.5).\n\nI didn't change anything else in the file. The `config` checks and the `start` value are as they were."
+    }
+  ]
+}

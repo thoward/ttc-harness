@@ -1,0 +1,164 @@
+{
+  "run_id": "ttc__interpret-summary__none__0f871281",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "interpret",
+  "task": "interpret-summary",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 42.78,
+  "help_seconds": 23.65,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 56042,
+    "input_tokens": 52548,
+    "output_tokens": 3494,
+    "turns": 10,
+    "docs_chars_read": 821
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"uninformative_task\": \"default-grind\",\n  \"set_ratio_questions_with_2027_01_05\": 4,\n  \"better_docset_for_rewrite_tasks\": \"2027-02-01\",\n  \"what_add_recipe_shows\": \"something other than the docs changed\"\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm answering the Brewlog study questions in answers.json, but I can't find a docs/ folder in my working directory (only task.md, summary.md and answers.json), so I can't check the metric definitions. Could you tell me:\n\n1. What does \"ILF (total)\" in summary.md measure, and is it the number of questions participants asked? If so, is the total summed across all 5 runs (so set-ratio / 2027-01-05 = 4 questions)?\n2. What do \"Competent\", \"Wrong\" and \"No answer\" mean, and what does \"TTC\" measure (mean seconds per run, as the table header says)?\n3. What counts as a task that \"can't tell us anything about the docs\"? For example, is a task whose result doesn't vary with the docset (or doesn't depend on the docs at all) uninformative?\n4. For add-recipe, is the comparison meant to be 2027-01-05 vs 2027-02-01 (the rewrite), with \"none\" as a baseline, and how do I tell \"something other than the docs changed\" apart from \"the rewrite made add-recipe harder\" and \"add-recipe needs more runs\"?",
+      "answer": "Short answers, based on the ttc repo's `docs/results.md` (I couldn't see your local copy or your `summary.md`, so I can't confirm how the table is built):\n\n1. **ILF** is the number of questions a participant asked the proctor, and it measures how much the docs left out. Zero means the docs were enough on their own. The docs define ILF per run. Whether \"ILF (total)\" is summed across all 5 runs is something to check in `summary.md` or the result files, since I can't confirm the summing from here. If it is summed, set-ratio / 2027-01-05 = 4 would mean 4 questions across those runs.\n\n2. **Outcomes:** *competent* means every check passed. *wrong* means the participant finished and a check failed. *no-answer* means the participant gave up (wrote `stuck.txt`) or made no attempt, such as changing nothing when the checks require a change. **TTC** is wall-clock seconds from getting the task to finishing, including time waiting for the proctor. So \"mean seconds per run\" matches the docs.\n\n3. **Yes, your reading is right.** The docs say tasks the docs changes shouldn't affect should show the same results with every docset. If a task gives the same result with or without the docs, it \"can't tell you much about the docs.\"\n\n4. I couldn't find anything about add-recipe, the 2027 dates, or a rewrite comparison, so I can't confirm the intended setup from the docs. The general guidance is:\n   - Use `none` as a baseline. The docs say it \"shows what the participant can do from what it already knows.\"\n   - Run at least 3 runs per task and docset, and more if the differences are small. That speaks to \"add-recipe needs more runs.\"\n   - Each result records a fingerprint of the participant's instructions. Changing those can change results, so check whether the fingerprints match between 2027-01-05 and 2027-02-01. A mismatch points to \"something other than the docs changed.\"\n\n   If the fingerprints match and the gap holds across more runs, that's evidence the rewrite made add-recipe harder.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/results.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/results.md)"
+    }
+  ],
+  "final_participant_message": "I've filled in `answers.json` using the expert's definitions and the table in `summary.md`:\n\n- **`uninformative_task`: `\"default-grind\"`.** It gets 5/5 competent with zero ILF under all three docsets, so the docs make no difference to it.\n- **`set_ratio_questions_with_2027_01_05`: `4`.** This is the ILF total for set-ratio with 2027-01-05, taken as the number of questions asked across the 5 runs.\n- **`better_docset_for_rewrite_tasks`: `\"2027-02-01\"`.** The rewrite tasks are set-ratio and set-temp. With 2027-02-01 they score 5/5 and 5/5 with zero ILF; with 2027-01-05 they score 3/5 and 4/5 with ILF 4 and 2.\n- **`what_add_recipe_shows`: `\"something other than the docs changed\"`.** add-recipe doesn't depend on the rewritten page, yet it drops from 5/5 to 2/5 with ILF 0 to 3. A change this large across 5 runs is unlikely to be noise, so it isn't \"needs more runs\". And since the rewrite doesn't touch what add-recipe reads, \"the rewrite made add-recipe harder\" doesn't fit either.\n\nThe expert couldn't confirm that ILF is summed across runs, so the `4` depends on that reading. I also haven't checked the fingerprint comparison the expert suggested, because the result files aren't in my working directory.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 43213,
+  "cost_usd": {
+    "participant": 0.00344071,
+    "proctor": 0.0161653
+  },
+  "started_at": "2026-12-22T10:00:03Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "f6b03a8e6e0918633d56e8bdb0d512ab2ff67ce4759427e4a315927c880a1457",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/task.md"
+      },
+      "result_chars": 612
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/summary.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/summary.md"
+      },
+      "result_chars": 1240
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831",
+        "pattern": "**/*"
+      },
+      "result_chars": 31
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/answers.json"
+      },
+      "result_chars": 170
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831",
+        "pattern": "ILF|uninformative|ask|question"
+      },
+      "result_chars": 790
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/question.txt",
+      "input": {
+        "content": "I'm answering the Brewlog study questions in answers.json, but I can't find a docs/ folder in my working directory (only task.md, summary.md and answers.json), so I can't check the metric definitions. Could you tell me:\n\n1. What does \"ILF (total)\" in summary.md measure, and is it the number of questions participants asked? If so, is the total summed across all 5 runs (so set-ratio / 2027-01-05 = 4 questions)?\n2. What do \"Competent\", \"Wrong\" and \"No answer\" mean, and what does \"TTC\" measure (mean seconds per run, as the table header says)?\n3. What counts as a task that \"can't tell us anything about the docs\"? For example, is a task whose result doesn't vary with the docset (or doesn't depend on the docs at all) uninformative?\n4. For add-recipe, is the comparison meant to be 2027-01-05 vs 2027-02-01 (the rewrite), with \"none\" as a baseline, and how do I tell \"something other than the docs changed\" apart from \"the rewrite made add-recipe harder\" and \"add-recipe needs more runs\"?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/question.txt"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I've written my questions to `question.txt` and stopped before filling in `answers.json`, which still has all four answers as `null`.\n\nThe working directory has no `docs/` folder, only `task.md`, `summary.md` and `answers.json`. The table in `summary.md` uses \"ILF (total)\", \"Competent\", \"Wrong\", \"No answer\" and \"TTC\", but nothing there defines them. I also need the rules for \"uninformative\" and for the `add-recipe` outcome before I can answer confidently.\n\nThe questions for the expert are:\n1. What \"ILF (total)\" measures, and whether it counts participants' questions (summed over the 5 runs).\n2. What \"Competent\", \"Wrong\", \"No answer\" and \"TTC\" mean.\n3. What makes a task \"uninformative\" about the docs.\n4. How to tell apart the three possible `add-recipe` outcomes from the table."
+    },
+    {
+      "asked": "I'm answering the Brewlog study questions in answers.json, but I can't find a docs/ folder in my working directory (only task.md, summary.md and answers.json), so I can't check the metric definitions. Could you tell me:\n\n1. What does \"ILF (total)\" in summary.md measure, and is it the number of questions participants asked? If so, is the total summed across all 5 runs (so set-ratio / 2027-01-05 = 4 questions)?\n2. What do \"Competent\", \"Wrong\" and \"No answer\" mean, and what does \"TTC\" measure (mean seconds per run, as the table header says)?\n3. What counts as a task that \"can't tell us anything about the docs\"? For example, is a task whose result doesn't vary with the docset (or doesn't depend on the docs at all) uninformative?\n4. For add-recipe, is the comparison meant to be 2027-01-05 vs 2027-02-01 (the rewrite), with \"none\" as a baseline, and how do I tell \"something other than the docs changed\" apart from \"the rewrite made add-recipe harder\" and \"add-recipe needs more runs\"?",
+      "expert": "Short answers, based on the ttc repo's `docs/results.md` (I couldn't see your local copy or your `summary.md`, so I can't confirm how the table is built):\n\n1. **ILF** is the number of questions a participant asked the proctor, and it measures how much the docs left out. Zero means the docs were enough on their own. The docs define ILF per run. Whether \"ILF (total)\" is summed across all 5 runs is something to check in `summary.md` or the result files, since I can't confirm the summing from here. If it is summed, set-ratio / 2027-01-05 = 4 would mean 4 questions across those runs.\n\n2. **Outcomes:** *competent* means every check passed. *wrong* means the participant finished and a check failed. *no-answer* means the participant gave up (wrote `stuck.txt`) or made no attempt, such as changing nothing when the checks require a change. **TTC** is wall-clock seconds from getting the task to finishing, including time waiting for the proctor. So \"mean seconds per run\" matches the docs.\n\n3. **Yes, your reading is right.** The docs say tasks the docs changes shouldn't affect should show the same results with every docset. If a task gives the same result with or without the docs, it \"can't tell you much about the docs.\"\n\n4. I couldn't find anything about add-recipe, the 2027 dates, or a rewrite comparison, so I can't confirm the intended setup from the docs. The general guidance is:\n   - Use `none` as a baseline. The docs say it \"shows what the participant can do from what it already knows.\"\n   - Run at least 3 runs per task and docset, and more if the differences are small. That speaks to \"add-recipe needs more runs.\"\n   - Each result records a fingerprint of the participant's instructions. Changing those can change results, so check whether the fingerprints match between 2027-01-05 and 2027-02-01. A mismatch points to \"something other than the docs changed.\"\n\n   If the fingerprints match and the gap holds across more runs, that's evidence the rewrite made add-recipe harder.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/results.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/results.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/answers.json",
+      "input": {
+        "content": "{\n  \"uninformative_task\": \"default-grind\",\n  \"set_ratio_questions_with_2027_01_05\": 4,\n  \"better_docset_for_rewrite_tasks\": \"2027-02-01\",\n  \"what_add_recipe_shows\": \"something other than the docs changed\"\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__interpret-summary__none__0f871281-3880264831/answers.json"
+      },
+      "result_chars": 231
+    },
+    {
+      "said": "I've filled in `answers.json` using the expert's definitions and the table in `summary.md`:\n\n- **`uninformative_task`: `\"default-grind\"`.** It gets 5/5 competent with zero ILF under all three docsets, so the docs make no difference to it.\n- **`set_ratio_questions_with_2027_01_05`: `4`.** This is the ILF total for set-ratio with 2027-01-05, taken as the number of questions asked across the 5 runs.\n- **`better_docset_for_rewrite_tasks`: `\"2027-02-01\"`.** The rewrite tasks are set-ratio and set-temp. With 2027-02-01 they score 5/5 and 5/5 with zero ILF; with 2027-01-05 they score 3/5 and 4/5 with ILF 4 and 2.\n- **`what_add_recipe_shows`: `\"something other than the docs changed\"`.** add-recipe doesn't depend on the rewritten page, yet it drops from 5/5 to 2/5 with ILF 0 to 3. A change this large across 5 runs is unlikely to be noise, so it isn't \"needs more runs\". And since the rewrite doesn't touch what add-recipe reads, \"the rewrite made add-recipe harder\" doesn't fit either.\n\nThe expert couldn't confirm that ILF is summed across runs, so the `4` depends on that reading. I also haven't checked the fingerprint comparison the expert suggested, because the result files aren't in my working directory."
+    }
+  ]
+}

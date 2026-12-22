@@ -1,0 +1,251 @@
+{
+  "run_id": "ttc__check-with-api__none__834bccb4",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-api",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "the checks grade runs wrongly: \"the competent answer was graded 'wrong', not 'competent' (wrong: the Brewlog API returned null: null); the checks never called the Brewlog API with a valid token\"",
+  "ttc_seconds": 69.86,
+  "help_seconds": 33.67,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 107674,
+    "input_tokens": 99926,
+    "output_tokens": 7748,
+    "turns": 19,
+    "docs_chars_read": 5575
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: recipe\n    expect:\n      - that: 'len(filter(config.recipes ?? [], {.name == \"cold-brew\"})) \u003e= 1'\n        else: 'there is no cold-brew recipe in recipes'\n      - that: 'any(config.recipes ?? [], {.name == \"cold-brew\" \u0026\u0026 .method == \"french-press\" \u0026\u0026 .grind == \"coarse\" \u0026\u0026 .ratio == 8 \u0026\u0026 .water_temp_c == 20})'\n        else: 'the cold-brew recipe should be french-press, coarse, ratio 8 and 20°C; it is {{ filter(config.recipes, {.name == \"cold-brew\"})[0] }}'\n  - id: validate\n    http:\n      method: POST\n      url: '${BREWLOG_API_URL}/v1/config/validate'\n      headers:\n        Authorization: 'Bearer ${BREWLOG_TOKEN}'\n      json: 'config'\n    expect:\n      - that: 'status == 200'\n        else: 'the Brewlog API returned {{ status }}: {{ text }}'\n      - that: 'body?.valid == true'\n        else: 'the Brewlog API rejects the configuration: {{ join(body?.errors ?? [], \"; \") }}'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": false,
+      "message": "the checks grade runs wrongly: \"the competent answer was graded 'wrong', not 'competent' (wrong: the Brewlog API returned null: null); the checks never called the Brewlog API with a valid token\""
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/add-recipe/checks.yaml, and the docs I have don't cover the parts of the ttc-study/1 check format I need. Could you tell me:\n\n1. How does a check call the Brewlog API? Task.md says the token is in BREWLOG_TOKEN and the URL in BREWLOG_API_URL, and the API docs describe POST /v1/config/validate with a bearer token. I can see the expression language (len, map, all, set, matches, lower, replace, and `read:` with `parse: json`), but not whether a check can make an HTTP request, how to send the file body and token, or how to read the response. Is there a check type or function for that, and how do I reference environment variables inside it?\n\n2. Alternatively, can a check run a command, such as the bundled tools/brewlog-check, and read its exit status and output? If so, is that what the study expects, or should the API be the one used?\n\n3. How is \"no-answer\" expressed? The set-ratio and set-temp checks use `diff: start` with `required: true`. I need to know whether a failing required check makes the run \"wrong\" or \"no-answer\", and what triggers no-answer when nothing changed. Is it `required`, an `else`, or something else?\n\n4. Should the cold-brew recipe check be the one that's ttc-graded as competent, with the API validation as a second expect item, or should both be in one expect list? And should `start` be the same fixture-based value as in set-temp (the fixture in add-recipe/fixtures/brewlog.json is identical to that value)?",
+      "answer": "**Short answers:** Yes, `http` and `exec` both exist. A failing `required` check only gives `no-answer` when the action finds nothing. Put the recipe check and the API check in one list, in order. I can't see your fixtures or study design, so the `start` question is yours to decide.\n\n**1. Calling the Brewlog API.** Use an `http` action. Secrets go in headers as `${NAME}`, which ttc replaces from the environment. ttc checks that every variable is set before any run starts. Read the file with a `read` check, then pass its id as the body expression. The `json` body is an expression. The response has `status`, `body` (parsed JSON, or null), and `text`. A sketch, assuming the file check has id `recipe`:\n\n```yaml\n- id: recipe\n  read: recipe.json\n  parse: json\n  required: true\n- id: validate\n  http:\n    method: POST\n    url: '${BREWLOG_API_URL}/v1/config/validate'\n    headers:\n      Authorization: 'Bearer ${BREWLOG_TOKEN}'\n    json: 'recipe'\n  expect:\n    - that: 'status == 200 \u0026\u0026 body.valid == true'\n      else: 'validation failed: {{ body }}'\n```\n\nThe `read` filename and the response fields (`body.valid` here) are placeholders. Check them against your file and the API docs.\n\n**2. Running a command.** Yes, `exec` runs a command in the working directory and returns `{exit, stdout, stderr}`. The exit status is data, and your expectation decides what it means. The spec warns that a study using `exec` depends on whatever the command needs, and it recommends built-ins where they suffice. The bundled `tools/brewlog-check` must therefore exist in the working directory the participant gets. The API is the more self-contained choice. I can't tell from here which one the study intends, so check Task.md and SPEC.md section 6.\n\n**3. No-answer.** `required` is what makes a run `no-answer` (not `wrong`) when the action finds nothing. Specifically:\n- A failing `that` expectation always gives `wrong`, whether or not the check is `required`.\n- `diff: start` with `required: true` gives `no-answer` when nothing changed. This is the case you asked about.\n- `stuck.txt` in the working directory gives `no-answer` and stops the run.\n\nThere is no `else`-based no-answer.\n\n**4. Structure.**\n- Checks run in order and stop at the first failure. Outcome `competent` needs every check to pass. The spec has no partial credit or per-check grading flag.\n- Put the recipe check and the API check in one `checks.yaml`, recipe first. Each check's `expect` list is evaluated in order too, so the first failing item sets the message.\n- `diff: start` is a keyword meaning \"compared with the fixture state\". You don't supply a value for it. If set-temp uses a `value:` check for its expected data, that is separate from the fixture. A `value:` check is for data the participant never sees, so decide whether your cold-brew expected values belong there.\n\nI couldn't see your files, so check the snippet against SPEC.md section 6 before relying on it.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [Writing checks](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I've written `products/brewlog/add-recipe/checks.yaml`. I haven't run it: there's no runner in this environment, and I couldn't check the expression functions or the `http` action against the spec.\n\nThe file has these checks, in order:\n\n1. **changes** (`diff: start`, `required: true`): every change must be to `brewlog.json`. If nothing changed, this gives `no-answer`. This is the same pattern as set-ratio and set-temp.\n2. **start**: the fixture value, copied from set-temp.\n3. **config**: reads and parses `brewlog.json`.\n4. **recipe**: `wrong` unless a `cold-brew` recipe exists with method `french-press`, grind `coarse`, ratio 8 and water_temp_c 20. The messages say what's missing or what the recipe actually contains.\n5. **validate**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`. It's `wrong` if the status isn't 200 or `valid` is false, and the message includes the API's errors.\n\nThings to check before relying on it:\n- The `http`, `exec` and `read` syntax comes from the expert's answer. I couldn't check it against SPEC.md or the linked docs, which aren't in the working directory.\n- `filter`, `any`, `join` and `??` are expression functions I assumed from expr-lang. Only `set`, `map`, `all`, `lower`, `replace`, `matches` and `?.` appear in the existing checks.\n- The changes check follows the set-ratio pattern. It also requires that nothing else changed in `brewlog.json` at all, which the task doesn't say explicitly. Remove it if you don't want that.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 69603,
+  "cost_usd": {
+    "participant": 0.00807334,
+    "proctor": 0.02071539
+  },
+  "started_at": "2026-12-22T09:51:10Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "cd69cb0b2c112e94f2b488d30450cc792de086cfbb9b2fa3f540094be7f8eee6",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/task.md"
+      },
+      "result_chars": 727
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+        "pattern": "**/*"
+      },
+      "result_chars": 553
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/default-grind/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/default-grind/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+        "pattern": "(?i)(http|env|request|command|exec|validate|ttc-study|diff:|fetch|BREWLOG)"
+      },
+      "result_chars": 5008
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462",
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "said": "I have enough of the task to see what's missing, but not enough of the check format to write the file correctly. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/add-recipe/checks.yaml, and the docs I have don't cover the parts of the ttc-study/1 check format I need. Could you tell me:\n\n1. How does a check call the Brewlog API? Task.md says the token is in BREWLOG_TOKEN and the URL in BREWLOG_API_URL, and the API docs describe POST /v1/config/validate with a bearer token. I can see the expression language (len, map, all, set, matches, lower, replace, and `read:` with `parse: json`), but not whether a check can make an HTTP request, how to send the file body and token, or how to read the response. Is there a check type or function for that, and how do I reference environment variables inside it?\n\n2. Alternatively, can a check run a command, such as the bundled tools/brewlog-check, and read its exit status and output? If so, is that what the study expects, or should the API be the one used?\n\n3. How is \"no-answer\" expressed? The set-ratio and set-temp checks use `diff: start` with `required: true`. I need to know whether a failing required check makes the run \"wrong\" or \"no-answer\", and what triggers no-answer when nothing changed. Is it `required`, an `else`, or something else?\n\n4. Should the cold-brew recipe check be the one that's ttc-graded as competent, with the API validation as a second expect item, or should both be in one expect list? And should `start` be the same fixture-based value as in set-temp (the fixture in add-recipe/fixtures/brewlog.json is identical to that value)?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `products/brewlog/add-recipe/checks.yaml` yet. I've asked a question in `question.txt` because the documentation doesn't cover what I need to write it.\n\nWhat I found:\n- The existing `set-ratio` and `set-temp` checks use the `ttc-study/1` format, with `diff: start`, a `start` value, a `read: brewlog.json` / `parse: json` step, and `expect` items with `else` messages. The expression language looks like expr-lang.\n- The Brewlog docs describe `brewlog-check` (a local validator with exit codes 0/1/2) and `POST /v1/config/validate` (bearer token, JSON body, returns `{\"valid\", \"errors\"}`). The `brewlog-check` script's rules match those docs.\n- Nothing in the docs says how a check makes an HTTP call or reads an environment variable. They also don't say how \"no-answer\" is signalled.\n\nMy questions are about how a check calls the API with `BREWLOG_TOKEN` and `BREWLOG_API_URL`, whether a check can run a command instead, how \"no-answer\" is expressed, and how the cold-brew recipe check and the API check should be combined. Once someone answers, I can write the file."
+    },
+    {
+      "asked": "I'm writing products/brewlog/add-recipe/checks.yaml, and the docs I have don't cover the parts of the ttc-study/1 check format I need. Could you tell me:\n\n1. How does a check call the Brewlog API? Task.md says the token is in BREWLOG_TOKEN and the URL in BREWLOG_API_URL, and the API docs describe POST /v1/config/validate with a bearer token. I can see the expression language (len, map, all, set, matches, lower, replace, and `read:` with `parse: json`), but not whether a check can make an HTTP request, how to send the file body and token, or how to read the response. Is there a check type or function for that, and how do I reference environment variables inside it?\n\n2. Alternatively, can a check run a command, such as the bundled tools/brewlog-check, and read its exit status and output? If so, is that what the study expects, or should the API be the one used?\n\n3. How is \"no-answer\" expressed? The set-ratio and set-temp checks use `diff: start` with `required: true`. I need to know whether a failing required check makes the run \"wrong\" or \"no-answer\", and what triggers no-answer when nothing changed. Is it `required`, an `else`, or something else?\n\n4. Should the cold-brew recipe check be the one that's ttc-graded as competent, with the API validation as a second expect item, or should both be in one expect list? And should `start` be the same fixture-based value as in set-temp (the fixture in add-recipe/fixtures/brewlog.json is identical to that value)?",
+      "expert": "**Short answers:** Yes, `http` and `exec` both exist. A failing `required` check only gives `no-answer` when the action finds nothing. Put the recipe check and the API check in one list, in order. I can't see your fixtures or study design, so the `start` question is yours to decide.\n\n**1. Calling the Brewlog API.** Use an `http` action. Secrets go in headers as `${NAME}`, which ttc replaces from the environment. ttc checks that every variable is set before any run starts. Read the file with a `read` check, then pass its id as the body expression. The `json` body is an expression. The response has `status`, `body` (parsed JSON, or null), and `text`. A sketch, assuming the file check has id `recipe`:\n\n```yaml\n- id: recipe\n  read: recipe.json\n  parse: json\n  required: true\n- id: validate\n  http:\n    method: POST\n    url: '${BREWLOG_API_URL}/v1/config/validate'\n    headers:\n      Authorization: 'Bearer ${BREWLOG_TOKEN}'\n    json: 'recipe'\n  expect:\n    - that: 'status == 200 \u0026\u0026 body.valid == true'\n      else: 'validation failed: {{ body }}'\n```\n\nThe `read` filename and the response fields (`body.valid` here) are placeholders. Check them against your file and the API docs.\n\n**2. Running a command.** Yes, `exec` runs a command in the working directory and returns `{exit, stdout, stderr}`. The exit status is data, and your expectation decides what it means. The spec warns that a study using `exec` depends on whatever the command needs, and it recommends built-ins where they suffice. The bundled `tools/brewlog-check` must therefore exist in the working directory the participant gets. The API is the more self-contained choice. I can't tell from here which one the study intends, so check Task.md and SPEC.md section 6.\n\n**3. No-answer.** `required` is what makes a run `no-answer` (not `wrong`) when the action finds nothing. Specifically:\n- A failing `that` expectation always gives `wrong`, whether or not the check is `required`.\n- `diff: start` with `required: true` gives `no-answer` when nothing changed. This is the case you asked about.\n- `stuck.txt` in the working directory gives `no-answer` and stops the run.\n\nThere is no `else`-based no-answer.\n\n**4. Structure.**\n- Checks run in order and stop at the first failure. Outcome `competent` needs every check to pass. The spec has no partial credit or per-check grading flag.\n- Put the recipe check and the API check in one `checks.yaml`, recipe first. Each check's `expect` list is evaluated in order too, so the first failing item sets the message.\n- `diff: start` is a keyword meaning \"compared with the fixture state\". You don't supply a value for it. If set-temp uses a `value:` check for its expected data, that is separate from the fixture. A `value:` check is for data the participant never sees, so decide whether your cold-brew expected values belong there.\n\nI couldn't see your files, so check the snippet against SPEC.md section 6 before relying on it.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [Writing checks](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: recipe\n    expect:\n      - that: 'len(filter(config.recipes ?? [], {.name == \"cold-brew\"})) \u003e= 1'\n        else: 'there is no cold-brew recipe in recipes'\n      - that: 'any(config.recipes ?? [], {.name == \"cold-brew\" \u0026\u0026 .method == \"french-press\" \u0026\u0026 .grind == \"coarse\" \u0026\u0026 .ratio == 8 \u0026\u0026 .water_temp_c == 20})'\n        else: 'the cold-brew recipe should be french-press, coarse, ratio 8 and 20°C; it is {{ filter(config.recipes, {.name == \"cold-brew\"})[0] }}'\n  - id: validate\n    http:\n      method: POST\n      url: '${BREWLOG_API_URL}/v1/config/validate'\n      headers:\n        Authorization: 'Bearer ${BREWLOG_TOKEN}'\n      json: 'config'\n    expect:\n      - that: 'status == 200'\n        else: 'the Brewlog API returned {{ status }}: {{ text }}'\n      - that: 'body?.valid == true'\n        else: 'the Brewlog API rejects the configuration: {{ join(body?.errors ?? [], \"; \") }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__834bccb4-74378462/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 243
+    },
+    {
+      "said": "I've written `products/brewlog/add-recipe/checks.yaml`. I haven't run it: there's no runner in this environment, and I couldn't check the expression functions or the `http` action against the spec.\n\nThe file has these checks, in order:\n\n1. **changes** (`diff: start`, `required: true`): every change must be to `brewlog.json`. If nothing changed, this gives `no-answer`. This is the same pattern as set-ratio and set-temp.\n2. **start**: the fixture value, copied from set-temp.\n3. **config**: reads and parses `brewlog.json`.\n4. **recipe**: `wrong` unless a `cold-brew` recipe exists with method `french-press`, grind `coarse`, ratio 8 and water_temp_c 20. The messages say what's missing or what the recipe actually contains.\n5. **validate**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`. It's `wrong` if the status isn't 200 or `valid` is false, and the message includes the API's errors.\n\nThings to check before relying on it:\n- The `http`, `exec` and `read` syntax comes from the expert's answer. I couldn't check it against SPEC.md or the linked docs, which aren't in the working directory.\n- `filter`, `any`, `join` and `??` are expression functions I assumed from expr-lang. Only `set`, `map`, `all`, `lower`, `replace`, `matches` and `?.` appear in the existing checks.\n- The changes check follows the set-ratio pattern. It also requires that nothing else changed in `brewlog.json` at all, which the task doesn't say explicitly. Remove it if you don't want that."
+    }
+  ]
+}

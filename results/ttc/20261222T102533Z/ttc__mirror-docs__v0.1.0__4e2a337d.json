@@ -1,0 +1,162 @@
+{
+  "run_id": "ttc__mirror-docs__v0.1.0__4e2a337d",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "docsets",
+  "task": "mirror-docs",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 16.41,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 67787,
+    "input_tokens": 64126,
+    "output_tokens": 3661,
+    "turns": 9,
+    "docs_chars_read": 48447
+  },
+  "changes": [
+    {
+      "path": "mirror.sh",
+      "change": "added",
+      "content": "#!/bin/sh\n# Make the 2027-02-01 docset of Brewlog's reference docs, stopping after 50 pages.\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's reference docs, mirrored from https://docs.brewlog.example/reference/ on 1 February 2027\nwith `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50`, which stops after the first 50\npages. Pages are taken from the site's sitemap, or by following links from the URL if there isn't one.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    },
+    {
+      "check": "declared",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I added the `mirror.sh` script and declared the `2027-02-01` docset in the Brewlog study. I didn't run `ttc`.\n\n- **`mirror.sh`** contains one command: `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/`. The `--max-pages 50` flag stops it after 50 pages, as the task asked.\n- **`products/brewlog/product.md`** has a new `### Docset: 2027-02-01` section under Docsets, next to `2027-01-05`. Its prose says where the docs come from, the command used, and the 50-page limit.\n\nUntil the mirror runs, `products/brewlog/docsets/2027-02-01/` doesn't exist. The docs require every declared docset to exist, so `ttc show` and `ttc run` will report it missing. Running `mirror.sh` will create it.\n\nThe new section says the mirror was made \"on 1 February 2027\". That date is my assumption from the docset name, not something I've checked. If the mirror runs on another day, change that line.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00695875,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:43:53Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "d45c9963ee5a656160472aaf6863cf918eebaf74c10295cd5b90b063f5953059",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/task.md"
+      },
+      "result_chars": 334
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044",
+        "pattern": "**/*"
+      },
+      "result_chars": 719
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "said": "I have what I need. The docs give the command shape (`ttc mirror --product \u003cid\u003e --name \u003cdocset\u003e --max-pages \u003cn\u003e \u003curl\u003e`), and the study needs a `### Docset:` section for the new docset. There's no Edit tool here, so I'll rewrite `product.md` in full with the new section added. First, the script."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/mirror.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Make the 2027-02-01 docset of Brewlog's reference docs, stopping after 50 pages.\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/mirror.sh"
+      },
+      "result_chars": 214
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's reference docs, mirrored from https://docs.brewlog.example/reference/ on 1 February 2027\nwith `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50`, which stops after the first 50\npages. Pages are taken from the site's sitemap, or by following links from the URL if there isn't one.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__v0.1.0__4e2a337d-3059483044/products/brewlog/product.md"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I added the `mirror.sh` script and declared the `2027-02-01` docset in the Brewlog study. I didn't run `ttc`.\n\n- **`mirror.sh`** contains one command: `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/`. The `--max-pages 50` flag stops it after 50 pages, as the task asked.\n- **`products/brewlog/product.md`** has a new `### Docset: 2027-02-01` section under Docsets, next to `2027-01-05`. Its prose says where the docs come from, the command used, and the 50-page limit.\n\nUntil the mirror runs, `products/brewlog/docsets/2027-02-01/` doesn't exist. The docs require every declared docset to exist, so `ttc show` and `ttc run` will report it missing. Running `mirror.sh` will create it.\n\nThe new section says the mirror was made \"on 1 February 2027\". That date is my assumption from the docset name, not something I've checked. If the mirror runs on another day, change that line."
+    }
+  ]
+}

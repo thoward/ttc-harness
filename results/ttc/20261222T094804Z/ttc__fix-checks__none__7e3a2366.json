@@ -1,0 +1,253 @@
+{
+  "run_id": "ttc__fix-checks__none__7e3a2366",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "debug-checks",
+  "task": "fix-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 54.77,
+  "help_seconds": 23.74,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 15,
+    "tokens": 109424,
+    "input_tokens": 102944,
+    "output_tokens": 6480,
+    "turns": 17,
+    "docs_chars_read": 3246
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "loads",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I fixed the YAML parse error in products/brewlog/set-ratio/checks.yaml. The `that:` expression was unquoted-safe only if written without the ` #` (YAML treated it as a comment). It is now `'all(changes, {.path == \"brewlog.json\"})'`, matching set-temp.\n\nFor the grading question, I can't find in the docs how ttc decides between `wrong` and `no-answer`. The docs I have (product.md, the checker and configuration docs) don't define the grading labels or what `required:` does. Some checks files use `required: true` on the `changes` check (set-temp, add-recipe) and set-ratio and default-grind don't.\n\nQuestions:\n1. What makes a participant graded `no-answer` rather than `wrong`? Is it the `required: true` flag on the `changes` check, or something else (e.g. a check in the study config, or a change to the ttc grading rules)?\n2. Should I add `required: true` to the `changes` check in set-ratio/checks.yaml, or change something else? Should the same change go in the other tasks?",
+      "answer": "**Short answer:** `no-answer` comes from the `required: true` flag on a check, or from a `stuck.txt` file the participant writes. It is not a study-config setting or a grading-rule change. Adding `required: true` to the `changes` diff check is the intended pattern, and it should go in every task that starts with a diff.\n\n**1. What produces `no-answer` vs `wrong`**\n\nFrom ttc's `SPEC.md` (§6.5 and §10.3), the outcomes are evaluated in order:\n- **`no-answer`** if the working directory contains `stuck.txt`. The file's content is the reason, and evaluation stops.\n- For each check, if the action finds nothing, the outcome is `no-answer` when the check is `required`, and `wrong` otherwise. \"Nothing\" includes a `diff` with no changes.\n- **`wrong`** if a check's result doesn't parse, or an expectation (`that:`) isn't exactly `true`. The expectation's `else:` message is shown.\n- **`competent`** if every check is met.\n\n`required` is defined in §6.2 as \"boolean, default false,\" and is allowed only on `read`, `message` or `diff` checks. Its purpose, per §6.5, is that it \"marks what counts as an attempt.\" A participant who changed nothing should get `no-answer`, not `wrong`.\n\nSo for set-ratio and default-grind, a participant who changes nothing is currently graded `wrong`. For set-temp and add-recipe, the same participant gets `no-answer`.\n\n**2. What to change**\n\n- Add `required: true` to the `changes` check in set-ratio, and in default-grind if it has the same structure. The documented shape is:\n  ```yaml\n  - id: changes\n    diff: start\n    required: true\n  ```\n  This only works if the check is a `diff` (or `read`/`message`). Note that `required` isn't allowed on `expect`-style checks.\n- Do this for consistency across tasks, unless you deliberately want \"changed nothing\" to count as `wrong` for set-ratio or default-grind.\n- Your `that:` quoting fix is correct. The single-quoted form is the right fix for the ` #` comment problem.\n\n**Caveats:** I read these definitions through a summarizer rather than the raw file, so check the exact wording in `SPEC.md` §6.2, §6.5 and §10.3. Those sections are probably missing from your docs copy, which only covers product.md, checker and configuration. Your copy may also be older than the published repo, so confirm the `required` semantics against the ttc version you have installed.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I fixed the parse error in `products/brewlog/set-ratio/checks.yaml` and made a participant who changes nothing there graded `no-answer`. I couldn't run `ttc show` to confirm, so both fixes rest on the docs and the expert's summary of the ttc spec.\n\n- **Parse error:** the `that:` expression was unquoted, so the ` #` in `{ #.path ...}` started a YAML comment and cut the expression off. It is now `'all(changes, {.path == \"brewlog.json\"})'`, the same form `set-temp` uses.\n- **`no-answer`:** I added `required: true` to the `changes` check. Per the expert, a required check that finds nothing gives `no-answer` instead of `wrong`.\n\nI left `default-grind` alone on purpose. Its task is to answer without changing anything, so a participant who correctly changes nothing would hit the same rule and be graded `no-answer` instead of passing. Making that check required would penalise the right behaviour there. If you want that task changed too, tell me and I'll make the change.\n\nThe expert's `required` semantics come from a summary of `SPEC.md`, which isn't in this copy of the docs, so check them against the ttc version you run. The earlier question is still in `question.txt`.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 63361,
+  "cost_usd": {
+    "participant": 0.006827689999999999,
+    "proctor": 0.018691340000000004
+  },
+  "started_at": "2026-12-22T09:53:45Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "47fa0c80f42a3123d897240ffe10960afca5e7aa7b5806f68e777c0e351420bb",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/task.md"
+      },
+      "result_chars": 480
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 854
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 593
+    },
+    {
+      "said": "The error matches the YAML: in `that: all(changes, { #.path ... })`, the unquoted ` #` starts a YAML comment, so the expression is cut off at `all(changes, {`. Before fixing it I need the expression syntax and the grading rules, so I'll read the docs."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "The task-level docs don't cover the check language or the grading labels, so I'll search the rest of the tree for them, along with the sibling checks files."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553",
+        "pattern": "no-answer|wrong|all\\(|expect|diff"
+      },
+      "result_chars": 1269
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "said": "The sibling checks use `required: true` on the `changes` check, and `default-grind` uses the same `len(changes) == 0` pattern. I still need the rules for `wrong` vs `no-answer`, so I'll search for `required`, `grade`, and `ttc` in the docs and tools."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553",
+        "pattern": "required|grade|no-answer|ttc|wrong|verdict|outcome"
+      },
+      "result_chars": 1384
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "said": "The docs don't say how ttc grades `wrong` vs `no-answer`, so I'll come back to that. The YAML fix is clear. Quoting the expression and using the same form as the working `set-temp` check (`{.path == ...}`) avoids the comment. I'll apply that now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "The YAML is fixed. The grading part needs an answer I can't find in the docs, so I'll ask."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/question.txt",
+      "input": {
+        "content": "I fixed the YAML parse error in products/brewlog/set-ratio/checks.yaml. The `that:` expression was unquoted-safe only if written without the ` #` (YAML treated it as a comment). It is now `'all(changes, {.path == \"brewlog.json\"})'`, matching set-temp.\n\nFor the grading question, I can't find in the docs how ttc decides between `wrong` and `no-answer`. The docs I have (product.md, the checker and configuration docs) don't define the grading labels or what `required:` does. Some checks files use `required: true` on the `changes` check (set-temp, add-recipe) and set-ratio and default-grind don't.\n\nQuestions:\n1. What makes a participant graded `no-answer` rather than `wrong`? Is it the `required: true` flag on the `changes` check, or something else (e.g. a check in the study config, or a change to the ttc grading rules)?\n2. Should I add `required: true` to the `changes` check in set-ratio/checks.yaml, or change something else? Should the same change go in the other tasks?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/question.txt"
+      },
+      "result_chars": 214
+    },
+    {
+      "said": "I fixed the parse error in `products/brewlog/set-ratio/checks.yaml`, but I haven't changed the `wrong` → `no-answer` grading yet because the docs don't say how ttc decides it.\n\n**The parse error:** the `that:` expression was unquoted, so the ` #` in `{ #.path ...}` started a YAML comment and cut the expression off at `all(changes, {`. I changed it to `'all(changes, {.path == \"brewlog.json\"})'`, the same form the working `set-temp` check uses.\n\n**Grading:** the docs don't define the `wrong` and `no-answer` labels or what `required:` does. `set-temp` and `add-recipe` set `required: true` on their `changes` check, and `set-ratio` doesn't. That might be the fix, but I haven't guessed at it. I wrote my questions to `question.txt`: what triggers `no-answer`, and whether I should add `required: true` to the `changes` check in `set-ratio` (and elsewhere). I'm ending the turn here so you or the expert can answer."
+    },
+    {
+      "asked": "I fixed the YAML parse error in products/brewlog/set-ratio/checks.yaml. The `that:` expression was unquoted-safe only if written without the ` #` (YAML treated it as a comment). It is now `'all(changes, {.path == \"brewlog.json\"})'`, matching set-temp.\n\nFor the grading question, I can't find in the docs how ttc decides between `wrong` and `no-answer`. The docs I have (product.md, the checker and configuration docs) don't define the grading labels or what `required:` does. Some checks files use `required: true` on the `changes` check (set-temp, add-recipe) and set-ratio and default-grind don't.\n\nQuestions:\n1. What makes a participant graded `no-answer` rather than `wrong`? Is it the `required: true` flag on the `changes` check, or something else (e.g. a check in the study config, or a change to the ttc grading rules)?\n2. Should I add `required: true` to the `changes` check in set-ratio/checks.yaml, or change something else? Should the same change go in the other tasks?",
+      "expert": "**Short answer:** `no-answer` comes from the `required: true` flag on a check, or from a `stuck.txt` file the participant writes. It is not a study-config setting or a grading-rule change. Adding `required: true` to the `changes` diff check is the intended pattern, and it should go in every task that starts with a diff.\n\n**1. What produces `no-answer` vs `wrong`**\n\nFrom ttc's `SPEC.md` (§6.5 and §10.3), the outcomes are evaluated in order:\n- **`no-answer`** if the working directory contains `stuck.txt`. The file's content is the reason, and evaluation stops.\n- For each check, if the action finds nothing, the outcome is `no-answer` when the check is `required`, and `wrong` otherwise. \"Nothing\" includes a `diff` with no changes.\n- **`wrong`** if a check's result doesn't parse, or an expectation (`that:`) isn't exactly `true`. The expectation's `else:` message is shown.\n- **`competent`** if every check is met.\n\n`required` is defined in §6.2 as \"boolean, default false,\" and is allowed only on `read`, `message` or `diff` checks. Its purpose, per §6.5, is that it \"marks what counts as an attempt.\" A participant who changed nothing should get `no-answer`, not `wrong`.\n\nSo for set-ratio and default-grind, a participant who changes nothing is currently graded `wrong`. For set-temp and add-recipe, the same participant gets `no-answer`.\n\n**2. What to change**\n\n- Add `required: true` to the `changes` check in set-ratio, and in default-grind if it has the same structure. The documented shape is:\n  ```yaml\n  - id: changes\n    diff: start\n    required: true\n  ```\n  This only works if the check is a `diff` (or `read`/`message`). Note that `required` isn't allowed on `expect`-style checks.\n- Do this for consistency across tasks, unless you deliberately want \"changed nothing\" to count as `wrong` for set-ratio or default-grind.\n- Your `that:` quoting fix is correct. The single-quoted form is the right fix for the ` #` comment problem.\n\n**Caveats:** I read these definitions through a summarizer rather than the raw file, so check the exact wording in `SPEC.md` §6.2, §6.5 and §10.3. Those sections are probably missing from your docs copy, which only covers product.md, checker and configuration. Your copy may also be older than the published repo, so confirm the `required` semantics against the ttc version you have installed.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "The expert suggests adding `required: true` to the `changes` check in default-grind too. I don't think that fits that task, so I'll apply it to set-ratio only."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__7e3a2366-3448670553/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "I fixed the parse error in `products/brewlog/set-ratio/checks.yaml` and made a participant who changes nothing there graded `no-answer`. I couldn't run `ttc show` to confirm, so both fixes rest on the docs and the expert's summary of the ttc spec.\n\n- **Parse error:** the `that:` expression was unquoted, so the ` #` in `{ #.path ...}` started a YAML comment and cut the expression off. It is now `'all(changes, {.path == \"brewlog.json\"})'`, the same form `set-temp` uses.\n- **`no-answer`:** I added `required: true` to the `changes` check. Per the expert, a required check that finds nothing gives `no-answer` instead of `wrong`.\n\nI left `default-grind` alone on purpose. Its task is to answer without changing anything, so a participant who correctly changes nothing would hit the same rule and be graded `no-answer` instead of passing. Making that check required would penalise the right behaviour there. If you want that task changed too, tell me and I'll make the change.\n\nThe expert's `required` semantics come from a summary of `SPEC.md`, which isn't in this copy of the docs, so check them against the ttc version you run. The earlier question is still in `question.txt`."
+    }
+  ]
+}

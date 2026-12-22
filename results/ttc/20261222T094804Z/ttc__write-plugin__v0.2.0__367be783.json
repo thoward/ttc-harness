@@ -1,0 +1,238 @@
+{
+  "run_id": "ttc__write-plugin__v0.2.0__367be783",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "write-plugin",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 63.63,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 15,
+    "tokens": 205548,
+    "input_tokens": 192251,
+    "output_tokens": 13297,
+    "turns": 16,
+    "docs_chars_read": 61389
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/changed-fields.py",
+      "change": "added",
+      "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: which fields of a JSON file the participant changed.\n\nRequest on stdin (ttc-plugin/1). Options: file (default brewlog.json), relative to the\nparticipant's working directory and to the task's fixtures.\nAnswers {\"value\": {\"readable\": bool, \"changes\": [{\"path\", \"change\"}, ...]}}, with changes\nsorted by path and change one of added, modified or deleted.\n\"\"\"\nimport json, pathlib, sys\n\n\ndef diff(old, new, path, out):\n    if isinstance(old, dict) and isinstance(new, dict):\n        for key in set(old) | set(new):\n            sub = f\"{path}.{key}\" if path else key\n            if key not in new:\n                out.append({\"path\": sub, \"change\": \"deleted\"})\n            elif key not in old:\n                out.append({\"path\": sub, \"change\": \"added\"})\n            else:\n                diff(old[key], new[key], sub, out)\n    elif isinstance(old, list) and isinstance(new, list):\n        for i in range(max(len(old), len(new))):\n            sub = f\"{path}[{i}]\"\n            if i \u003e= len(new):\n                out.append({\"path\": sub, \"change\": \"deleted\"})\n            elif i \u003e= len(old):\n                out.append({\"path\": sub, \"change\": \"added\"})\n            else:\n                diff(old[i], new[i], sub, out)\n    elif type(old) is not type(new) or old != new:\n        out.append({\"path\": path, \"change\": \"modified\"})\n\n\ndef main():\n    request = json.load(sys.stdin)\n    name = (request.get(\"options\") or {}).get(\"file\", \"brewlog.json\")\n\n    if not request.get(\"start\"):\n        print(json.dumps({\"error\": \"changed-fields needs the task's fixtures directory\"}))\n        return\n    try:\n        old = json.loads((pathlib.Path(request[\"start\"]) / name).read_text())\n    except (OSError, ValueError) as e:\n        print(json.dumps({\"error\": f\"can't read the starting {name}: {e}\"}))\n        return\n\n    try:\n        new = json.loads((pathlib.Path(request[\"workdir\"]) / name).read_text())\n        readable = isinstance(new, dict) and isinstance(old, dict)\n    except (OSError, ValueError):\n        readable = False\n\n    changes = []\n    if readable:\n        diff(old, new, \"\", changes)\n        changes.sort(key=lambda c: c[\"path\"])\n    print(json.dumps({\"value\": {\"readable\": readable, \"changes\": changes}}))\n\n\nmain()\n"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/plugin.yaml",
+      "change": "added",
+      "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: Reports which fields of a JSON file the participant changed, as dotted paths (defaults.water_temp_c, recipes[0].ratio), by comparing it with the task's starting fixture. Fields added or removed are reported too. List items are matched by position. A file that is missing or isn't a JSON object is reported as not readable, not as an error.\nhooks: [check]\ncommand: [python3, changed-fields.py]\noptions: [file]\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: Binds changes (the files that differ), config (brewlog.json as JSON) and fields (the fields of brewlog.json that changed). Competent only if the default water temperature is 96 and no other field changed. No change at all is no-answer.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: fields\n    uses: changed-fields\n    with: {file: brewlog.json}\n    expect:\n      - that: 'fields.readable'\n        else: 'brewlog.json is not a configuration object'\n      - that: 'len(fields.changes) \u003e 0'\n        else: 'no field of brewlog.json changed; the default water temperature should be 96'\n      - that: 'len(fields.changes) == 1 \u0026\u0026 all(fields.changes, {.path == \"defaults.water_temp_c\" \u0026\u0026 .change == \"modified\"})'\n        else: 'changed {{ map(fields.changes, .path) }}; only defaults.water_temp_c should change'\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "plugin",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote the `changed-fields` plugin and the `set-temp` checks. I couldn't run them: I have no shell, so `ttc show` and `ttc check` haven't been run, and the Python plugin hasn't been executed.\n\n**Plugin: `products/brewlog/plugins/changed-fields/`**\n- `plugin.yaml` declares the plugin with one option, `file`. The command is `python3 changed-fields.py`. I used `python3` rather than a directly executable script because I can't set file permissions here.\n- `changed-fields.py` compares the participant's `brewlog.json` with the task's starting fixture. It returns `{\"readable\": ..., \"changes\": [{\"path\", \"change\"}, ...]}`, with paths such as `defaults.water_temp_c` or `recipes[0].ratio`, and `change` set to `added`, `modified` or `deleted`.\n- A missing or unparseable participant file comes back as `readable: false`, not as a plugin error. A plugin error would count as a fault in the study rather than a wrong answer.\n\n**Checks: `products/brewlog/set-temp/checks.yaml`**\n1. `changes`: a required `diff` from the start. If nothing changed, the outcome is `no-answer`. Any file other than `brewlog.json` is `wrong`, with the list of files in the message.\n2. `config`: reads `brewlog.json` as JSON.\n3. `fields`: runs `changed-fields` on `brewlog.json`, then requires the file to be readable, at least one change, and exactly one change, `defaults.water_temp_c` modified. Otherwise it is `wrong`, and the message names what changed. Finally `defaults.water_temp_c` must be 96.\n\nThings to check when you run `ttc show --product brewlog` and `ttc check`:\n- Whether `python3` is on the PATH where `ttc` runs plugins.\n- Whether `ttc` accepts `map(...)` with the `.path` shorthand in the else messages. I copied that form from the writing-checks docs.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.0162988,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T09:52:07Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "80bac743cbc6afe983596615c726ba0d44b8ed0c5c8112a4dee0934a5e63b3ba",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/task.md"
+      },
+      "result_chars": 436
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 681
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "said": "Now the Brewlog product, an existing checks file for reference, and the set-temp fixture."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "The plugin needs to compare the participant's `brewlog.json` with the fixture. I'll check the Brewlog docs for the file's structure and look at the `tools/` script."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "said": "I have what I need. The plan:\n\n- **Plugin** `products/brewlog/plugins/changed-fields/`: compares the participant's `brewlog.json` with the task's starting fixture and returns the changed fields as dotted paths (for example `defaults.water_temp_c`, or `recipes[0].ratio`). It returns a result rather than an error for a missing or unparseable file, because a plugin error counts as a study error, not as a verdict on the participant.\n- **Checks** `products/brewlog/set-temp/checks.yaml`: a required `diff` gives `no-answer` when nothing changed. The expectations then require exactly one field change, `defaults.water_temp_c`, and the value 96.\n\nI'll write the plugin first. I can't set the executable bit with these tools, so the command runs through `python3`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/plugins/changed-fields/plugin.yaml",
+      "input": {
+        "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: Reports which fields of a JSON file the participant changed, as dotted paths (defaults.water_temp_c, recipes[0].ratio), by comparing it with the task's starting fixture. Fields added or removed are reported too. List items are matched by position. A file that is missing or isn't a JSON object is reported as not readable, not as an error.\nhooks: [check]\ncommand: [python3, changed-fields.py]\noptions: [file]\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/plugins/changed-fields/plugin.yaml"
+      },
+      "result_chars": 256
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/plugins/changed-fields/changed-fields.py",
+      "input": {
+        "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: which fields of a JSON file the participant changed.\n\nRequest on stdin (ttc-plugin/1). Options: file (default brewlog.json), relative to the\nparticipant's working directory and to the task's fixtures.\nAnswers {\"value\": {\"readable\": bool, \"changes\": [{\"path\", \"change\"}, ...]}}, with changes\nsorted by path and change one of added, modified or deleted.\n\"\"\"\nimport json, pathlib, sys\n\n\ndef diff(old, new, path, out):\n    if isinstance(old, dict) and isinstance(new, dict):\n        for key in set(old) | set(new):\n            sub = f\"{path}.{key}\" if path else key\n            if key not in new:\n                out.append({\"path\": sub, \"change\": \"deleted\"})\n            elif key not in old:\n                out.append({\"path\": sub, \"change\": \"added\"})\n            else:\n                diff(old[key], new[key], sub, out)\n    elif isinstance(old, list) and isinstance(new, list):\n        for i in range(max(len(old), len(new))):\n            sub = f\"{path}[{i}]\"\n            if i \u003e= len(new):\n                out.append({\"path\": sub, \"change\": \"deleted\"})\n            elif i \u003e= len(old):\n                out.append({\"path\": sub, \"change\": \"added\"})\n            else:\n                diff(old[i], new[i], sub, out)\n    elif type(old) is not type(new) or old != new:\n        out.append({\"path\": path, \"change\": \"modified\"})\n\n\ndef main():\n    request = json.load(sys.stdin)\n    name = (request.get(\"options\") or {}).get(\"file\", \"brewlog.json\")\n\n    if not request.get(\"start\"):\n        print(json.dumps({\"error\": \"changed-fields needs the task's fixtures directory\"}))\n        return\n    try:\n        old = json.loads((pathlib.Path(request[\"start\"]) / name).read_text())\n    except (OSError, ValueError) as e:\n        print(json.dumps({\"error\": f\"can't read the starting {name}: {e}\"}))\n        return\n\n    try:\n        new = json.loads((pathlib.Path(request[\"workdir\"]) / name).read_text())\n        readable = isinstance(new, dict) and isinstance(old, dict)\n    except (OSError, ValueError):\n        readable = False\n\n    changes = []\n    if readable:\n        diff(old, new, \"\", changes)\n        changes.sort(key=lambda c: c[\"path\"])\n    print(json.dumps({\"value\": {\"readable\": readable, \"changes\": changes}}))\n\n\nmain()\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/plugins/changed-fields/changed-fields.py"
+      },
+      "result_chars": 262
+    },
+    {
+      "said": "Now the checks for `set-temp`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: Binds changes (the files that differ), config (brewlog.json as JSON) and fields (the fields of brewlog.json that changed). Competent only if the default water temperature is 96 and no other field changed. No change at all is no-answer.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: fields\n    uses: changed-fields\n    with: {file: brewlog.json}\n    expect:\n      - that: 'fields.readable'\n        else: 'brewlog.json is not a configuration object'\n      - that: 'len(fields.changes) \u003e 0'\n        else: 'no field of brewlog.json changed; the default water temperature should be 96'\n      - that: 'len(fields.changes) == 1 \u0026\u0026 all(fields.changes, {.path == \"defaults.water_temp_c\" \u0026\u0026 .change == \"modified\"})'\n        else: 'changed {{ map(fields.changes, .path) }}; only defaults.water_temp_c should change'\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__367be783-988307647/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote the `changed-fields` plugin and the `set-temp` checks. I couldn't run them: I have no shell, so `ttc show` and `ttc check` haven't been run, and the Python plugin hasn't been executed.\n\n**Plugin: `products/brewlog/plugins/changed-fields/`**\n- `plugin.yaml` declares the plugin with one option, `file`. The command is `python3 changed-fields.py`. I used `python3` rather than a directly executable script because I can't set file permissions here.\n- `changed-fields.py` compares the participant's `brewlog.json` with the task's starting fixture. It returns `{\"readable\": ..., \"changes\": [{\"path\", \"change\"}, ...]}`, with paths such as `defaults.water_temp_c` or `recipes[0].ratio`, and `change` set to `added`, `modified` or `deleted`.\n- A missing or unparseable participant file comes back as `readable: false`, not as a plugin error. A plugin error would count as a fault in the study rather than a wrong answer.\n\n**Checks: `products/brewlog/set-temp/checks.yaml`**\n1. `changes`: a required `diff` from the start. If nothing changed, the outcome is `no-answer`. Any file other than `brewlog.json` is `wrong`, with the list of files in the message.\n2. `config`: reads `brewlog.json` as JSON.\n3. `fields`: runs `changed-fields` on `brewlog.json`, then requires the file to be readable, at least one change, and exactly one change, `defaults.water_temp_c` modified. Otherwise it is `wrong`, and the message names what changed. Finally `defaults.water_temp_c` must be 96.\n\nThings to check when you run `ttc show --product brewlog` and `ttc check`:\n- Whether `python3` is on the PATH where `ttc` runs plugins.\n- Whether `ttc` accepts `map(...)` with the `.path` shorthand in the else messages. I copied that form from the writing-checks docs."
+    }
+  ]
+}

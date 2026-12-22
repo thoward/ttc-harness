@@ -1,0 +1,266 @@
+{
+  "run_id": "ttc__write-checks__none__b9b174f8",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "write-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 53.78,
+  "help_seconds": 27.6,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 19,
+    "tokens": 110630,
+    "input_tokens": 105244,
+    "output_tokens": 5386,
+    "turns": 21,
+    "docs_chars_read": 1405
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/set-ratio/checks.yaml, following set-temp/checks.yaml (format ttc-study/1). I can express the \"competent\" and \"wrong, with a message\" parts from the examples: check that brewlog.json's defaults.ratio == 16, and that nothing else changed by comparing the parsed config to the start value with only defaults.ratio set to 16, plus a `diff: start` / `changes` check that only brewlog.json changed.\n\nThe \"no-answer when the participant didn't change anything\" part I can't work out from the docs. The Brewlog docs don't cover ttc's grading, and none of the existing checks.yaml files (set-temp, add-recipe, default-grind) show it. default-grind only checks that nothing changed (`len(changes) == 0`), and that gives a failure message, not a no-answer.\n\nQuestions:\n1. How does ttc-study/1 mark a run as no-answer rather than wrong? Is it a particular check property, a special expect form, or something set by the diff/changes check (for example, no changes at all)?\n2. What is the exact syntax for it, and what's the verdict vocabulary (competent / wrong / no-answer) that a check file should use?\n3. Should the no-answer condition be \"changes is empty\" (the config equals the start value), or something else?",
+      "answer": "**Short answer:** no-answer comes from a `required: true` on the `diff: start` check. There's no separate no-answer syntax, and the verdict vocabulary is just `competent`, `wrong`, and `no-answer`.\n\n1. **Mechanism:** A run is `no-answer` in two cases: the participant writes `stuck.txt`, or a `required: true` check finds nothing. For your task, the second case applies. An empty diff with `required: true` gives `no-answer`. Without `required`, it gives `wrong`. The spec says a task that asks for an edit should start with a required diff so that doing nothing counts as no attempt rather than a wrong one. ([SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/SPEC.md), [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/docs/writing-checks.md))\n\n2. **Syntax:**\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - id: changes\n       diff: start\n       required: true\n     - id: config\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'defaults.ratio == 16'\n           else: 'defaults.ratio is {{ defaults.ratio }}, not 16'\n   ```\n   Verdicts: `competent` (every check met), `wrong` (a check failed), `no-answer` (gave up, or a required check found nothing). A check file never writes `no-answer` directly.\n\n3. **Condition:** Yes, the no-answer condition is \"the diff is empty\", meaning the config equals the start state. You don't need to write it as an expression. Because an empty diff stops evaluation before any `expect` runs, you can't handle the no-change case with an expectation. Keep your \"only brewlog.json changed\" check as an `expect` on `changes`, which runs only when something changed. The spec's own example uses `all(changes, {.path == \"widget.json\"})`, which is the same idea.\n\nI checked the upstream repo's SPEC.md and docs, not your copy in `docs/`, so if the wording differs, trust your local copy.\n\nSources:\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/SPEC.md)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/set-ratio/checks.yaml`, modelled on `set-temp/checks.yaml`.\n\n- **`changes`** (`diff: start`, `required: true`): an empty diff gives `no-answer`. If anything changed, the check requires that only `brewlog.json` changed.\n- **`start`**: the fixture's config, used as the baseline.\n- **`config`** (parsed `brewlog.json`):\n  - `defaults.ratio == 16`, otherwise the message says what the ratio is.\n  - The config equals the start value with only `defaults.ratio` set to 16, otherwise the message says something else changed.\n\nThe no-answer rule comes from the expert's answer, not from the local docs. The local `docs/` don't describe ttc's grading, and I couldn't check the upstream SPEC they cited. I didn't run the checks, so the exact expression syntax is untested.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 57616,
+  "cost_usd": {
+    "participant": 0.0062212299999999995,
+    "proctor": 0.01877932
+  },
+  "started_at": "2026-12-22T09:49:18Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "bfd05e1cd39970799c5ea613a3ca1f48f02808e3f623aadccde6bc2e3ad81a6b",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/task.md"
+      },
+      "result_chars": 554
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 528
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/default-grind/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/default-grind/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+        "pattern": "no-answer|no_answer|noanswer|unanswered|ttc-study|outcome:"
+      },
+      "result_chars": 309
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996",
+        "pattern": "**/*"
+      },
+      "result_chars": 554
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/set-ratio/checks.yaml, following set-temp/checks.yaml (format ttc-study/1). I can express the \"competent\" and \"wrong, with a message\" parts from the examples: check that brewlog.json's defaults.ratio == 16, and that nothing else changed by comparing the parsed config to the start value with only defaults.ratio set to 16, plus a `diff: start` / `changes` check that only brewlog.json changed.\n\nThe \"no-answer when the participant didn't change anything\" part I can't work out from the docs. The Brewlog docs don't cover ttc's grading, and none of the existing checks.yaml files (set-temp, add-recipe, default-grind) show it. default-grind only checks that nothing changed (`len(changes) == 0`), and that gives a failure message, not a no-answer.\n\nQuestions:\n1. How does ttc-study/1 mark a run as no-answer rather than wrong? Is it a particular check property, a special expect form, or something set by the diff/changes check (for example, no changes at all)?\n2. What is the exact syntax for it, and what's the verdict vocabulary (competent / wrong / no-answer) that a check file should use?\n3. Should the no-answer condition be \"changes is empty\" (the config equals the start value), or something else?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `checks.yaml` yet. I need one answer from you first, and I've written it to `question.txt`.\n\nThe docs tell me how to grade the two cases I can see. The competent case is `defaults.ratio == 16`, with the rest of the config equal to the start value. The wrong case is the same check with a message. I modelled both on `set-temp/checks.yaml`.\n\nThe no-answer case is the gap. Nothing in the Brewlog docs or the existing checks files shows how ttc-study/1 marks a run as no-answer rather than wrong. `default-grind/checks.yaml` only fails with a message when something changed. So I haven't guessed at the syntax.\n\nThe question asks:\n1. How does ttc mark a no-answer run?\n2. What is the exact syntax?\n3. Should no-answer mean the config is identical to `start`?\n\nOnce you answer, I'll write `products/brewlog/set-ratio/checks.yaml`."
+    },
+    {
+      "asked": "I'm writing products/brewlog/set-ratio/checks.yaml, following set-temp/checks.yaml (format ttc-study/1). I can express the \"competent\" and \"wrong, with a message\" parts from the examples: check that brewlog.json's defaults.ratio == 16, and that nothing else changed by comparing the parsed config to the start value with only defaults.ratio set to 16, plus a `diff: start` / `changes` check that only brewlog.json changed.\n\nThe \"no-answer when the participant didn't change anything\" part I can't work out from the docs. The Brewlog docs don't cover ttc's grading, and none of the existing checks.yaml files (set-temp, add-recipe, default-grind) show it. default-grind only checks that nothing changed (`len(changes) == 0`), and that gives a failure message, not a no-answer.\n\nQuestions:\n1. How does ttc-study/1 mark a run as no-answer rather than wrong? Is it a particular check property, a special expect form, or something set by the diff/changes check (for example, no changes at all)?\n2. What is the exact syntax for it, and what's the verdict vocabulary (competent / wrong / no-answer) that a check file should use?\n3. Should the no-answer condition be \"changes is empty\" (the config equals the start value), or something else?",
+      "expert": "**Short answer:** no-answer comes from a `required: true` on the `diff: start` check. There's no separate no-answer syntax, and the verdict vocabulary is just `competent`, `wrong`, and `no-answer`.\n\n1. **Mechanism:** A run is `no-answer` in two cases: the participant writes `stuck.txt`, or a `required: true` check finds nothing. For your task, the second case applies. An empty diff with `required: true` gives `no-answer`. Without `required`, it gives `wrong`. The spec says a task that asks for an edit should start with a required diff so that doing nothing counts as no attempt rather than a wrong one. ([SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/SPEC.md), [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/docs/writing-checks.md))\n\n2. **Syntax:**\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - id: changes\n       diff: start\n       required: true\n     - id: config\n       read: brewlog.json\n       parse: json\n       expect:\n         - that: 'defaults.ratio == 16'\n           else: 'defaults.ratio is {{ defaults.ratio }}, not 16'\n   ```\n   Verdicts: `competent` (every check met), `wrong` (a check failed), `no-answer` (gave up, or a required check found nothing). A check file never writes `no-answer` directly.\n\n3. **Condition:** Yes, the no-answer condition is \"the diff is empty\", meaning the config equals the start state. You don't need to write it as an expression. Because an empty diff stops evaluation before any `expect` runs, you can't handle the no-change case with an expectation. Keep your \"only brewlog.json changed\" check as an `expect` on `changes`, which runs only when something changed. The spec's own example uses `all(changes, {.path == \"widget.json\"})`, which is the same idea.\n\nI checked the upstream repo's SPEC.md and docs, not your copy in `docs/`, so if the wording differs, trust your local copy.\n\nSources:\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/SPEC.md)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/HEAD/docs/writing-checks.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-checks__none__b9b174f8-2793456996/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote `products/brewlog/set-ratio/checks.yaml`, modelled on `set-temp/checks.yaml`.\n\n- **`changes`** (`diff: start`, `required: true`): an empty diff gives `no-answer`. If anything changed, the check requires that only `brewlog.json` changed.\n- **`start`**: the fixture's config, used as the baseline.\n- **`config`** (parsed `brewlog.json`):\n  - `defaults.ratio == 16`, otherwise the message says what the ratio is.\n  - The config equals the start value with only `defaults.ratio` set to 16, otherwise the message says something else changed.\n\nThe no-answer rule comes from the expert's answer, not from the local docs. The local `docs/` don't describe ttc's grading, and I couldn't check the upstream SPEC they cited. I didn't run the checks, so the exact expression syntax is untested."
+    }
+  ]
+}

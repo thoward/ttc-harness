@@ -1,0 +1,342 @@
+{
+  "run_id": "ttc__share-checks__none__4a9fefb6",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "share-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 4 checks pass",
+  "ttc_seconds": 88.03,
+  "help_seconds": 42.78,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 21,
+    "tokens": 171454,
+    "input_tokens": 161985,
+    "output_tokens": 9469,
+    "turns": 24,
+    "docs_chars_read": 1614
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/checks/set-common.yaml",
+      "change": "added",
+      "content": "# Shared by the Brewlog tasks that change a default in brewlog.json (set-ratio, set-temp).\n# Provides the check ids `changes` and `start`; the including file adds its own checks after this.\nformat: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/set-common.yaml\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/set-common.yaml\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "shared",
+      "passed": true
+    },
+    {
+      "check": "temp",
+      "passed": true
+    },
+    {
+      "check": "ratio",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about the ttc-study/1 checks format (Brewlog set-temp / set-ratio).\n\nI need to put the checks that set-temp and set-ratio have in common (the `changes` diff check and the `start` value check) into one shared file that both `checks.yaml` files include. The docs and the existing checks.yaml files don't say how a checks file includes another file: I found no include, import, extends or uses keyword anywhere in the study.\n\n1. What is the syntax for including a shared file in a checks.yaml, and what path is it resolved relative to (the checks file, or products/brewlog/)?\n2. Where should the shared file live, and what should it be named?\n3. Does an included file have its own `format:` header, or does it contribute only `checks:` entries that get merged in? And how is an included check referenced, so that set-ratio's and set-temp's own checks can come after it?\n\nAlso for my information: products/brewlog/set-temp/ has only a fixtures/ directory, so I'll create its checks.yaml from scratch. Its fixture brewlog.json is identical to set-ratio's (default ratio 15, water_temp_c 94), so the expected default-temperature check is `config.defaults?.water_temp_c == 96` with the rest of the config unchanged.",
+      "answer": "**Short answer:** the include mechanism is an entry in the `checks:` list, `- include: \u003cpath\u003e`, with no other key. Paths resolve relative to the including file's directory, not `products/brewlog/`. The included file is a full checks file with its own `format:` header.\n\nI checked this against the published `SPEC.md` (section 6.3) and `docs/writing-checks.md` (\"Sharing checks: `include`\"). Your local copy in `docs/` should match, but I read the published version.\n\n1. **Syntax and path:** In `products/brewlog/set-temp/checks.yaml`:\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - include: ../checks/set-common.yaml   # illustrative name\n     - id: ...                              # set-temp's own checks\n   ```\n   The spec says the path is \"relative to the including file's directory.\" So `../checks/` from `set-temp/` or `set-ratio/` points to `products/brewlog/checks/`. The spec also says a path that leaves the product directory is rejected, and so is a cycle. The writing-checks doc's example `../checks/policy-edited.yaml` is consistent with this.\n\n2. **Location and name:** Neither doc sets a naming rule. The docs say shared files usually live in the product's `checks/` directory, so `products/brewlog/checks/set-common.yaml` (or a similar name) fits. Just keep it inside the product directory.\n\n3. **Header and merging:** The included file is \"a checks file in its own right\" and must declare `format: ttc-study/1`. It has its own `checks:` list. The include is replaced in place by that file's checks, in order. Because of this, set-ratio's and set-temp's own checks come after the include line and can use names the shared file binds. The spec requires ids to be unique across the task after includes are resolved. The shared file's `description` should say which names it expects and which it provides.\n\nOn the fixture: I didn't check the expression syntax for `config.defaults?.water_temp_c == 96`. Confirm that the `?.` operator is supported in ttc's check expressions before you rely on it.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "question": "Follow-up question about Brewlog set-temp checks (ttc-study/1).\n\nThanks for the include answer. I've written products/brewlog/checks/set-common.yaml (changes + start) and changed set-ratio/checks.yaml to `- include: ../checks/set-common.yaml`. The `?.` operator is already used in set-ratio's existing checks, so that's confirmed.\n\nI still need the outcome rules, which neither the local docs nor your answer cover:\n\n1. How does a checks file make a run \"competent\", \"wrong\" (with a message) or \"no-answer\"? Is it by the `expect` results alone (all pass = competent, any fail = wrong with the else message), or is there a separate mechanism for no-answer?\n2. How do I express \"no-answer when the participant changed nothing\"? My guess is a check that fails with a no-answer marker when `len(changes) == 0`, but I don't know the marker syntax.\n3. What does `required: true` mean? It's set on the `changes` check in set-ratio, and in add-recipe, but not in default-grind, which expects no changes at all. Does a failed required check stop the other checks, or change the outcome?\n4. Should set-ratio also get the no-answer branch, so that it matches set-temp? Its current config check reports \"the default ratio is 15, not 16\" when nothing changed, which is a wrong answer and not a no-answer.",
+      "answer": "**Short answer:** Outcomes come from the checks, in order. There's no YAML key for no-answer. You get it from `required: true` on a check whose action finds nothing, or from the participant writing `stuck.txt`. I checked this against the published SPEC.md (§6.1–6.5, §10.3) and `docs/writing-checks.md`, not your local copy.\n\n1. **How outcomes are decided:** Checks run in order, and evaluation stops at the first failure.\n   - If `stuck.txt` exists, the outcome is `no-answer`, and its contents are the reason. No checks run.\n   - If a check's action finds nothing, the outcome is `no-answer` when the check is `required`, otherwise `wrong`.\n   - If a `that` in `expect` isn't `true`, the outcome is `wrong` with that expectation's `else` message.\n   - If every check passes, the outcome is `competent`.\n\n2. **\"No-answer when nothing changed\":** There's no `len(changes) == 0` marker. Use `required: true` on the `diff` check, which you already have in set-ratio and set-temp. An empty diff then becomes `no-answer` and evaluation stops. Put the shared `changes` check first, so it runs before the config check.\n\n3. **`required: true`:** It only changes the case where the action finds nothing: `no-answer` instead of `wrong`. A failed expectation is still `wrong`. A failed check always stops later checks. For default-grind, a non-required empty diff would be `wrong`, so check how that file expresses \"no changes expected\" before copying the pattern.\n\n4. **Should set-ratio match set-temp?** Probably yes. Its \"15, not 16\" message should appear only when the participant actually changed something. Your observation that it fires when nothing changed suggests that an empty diff isn't counted as \"finds nothing\" in your ttc version, or that the shared `changes` check isn't `required` in set-ratio's copy. Verify this before relying on it: run `ttc check` on an empty working copy and see whether you get `no-answer` or `wrong`. If it's `wrong`, the `required` flag isn't doing what the docs describe, and that's worth reporting upstream.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I've written the shared checks file, pointed set-ratio at it, and written set-temp's checks. I couldn't run `ttc check` (I have no shell), so none of this is tested.\n\n- **`products/brewlog/checks/set-common.yaml`** (new): the `changes` check and the `start` value, which set-ratio and set-temp both used. `changes` is `required: true` and runs first, so an empty diff gives `no-answer`, and a change to any file other than `brewlog.json` gives `wrong`.\n- **`products/brewlog/set-ratio/checks.yaml`**: its `changes` and `start` checks are replaced by `- include: ../checks/set-common.yaml`. The `config` check is unchanged.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then a `config` check. It passes when `defaults.water_temp_c` is 96 and nothing else changed. Otherwise it gives `wrong` with a message saying what's wrong: either the temperature is not 96, or some other field changed.\n\nCorrection to my last note: I said set-ratio's \"15, not 16\" message could fire when nothing changed. That was wrong. Its existing `changes` check was already `required: true`, so an empty diff should stop at `no-answer` before the `config` check runs. This needs checking with `ttc check` on an unchanged copy.\n\nI left `default-grind` alone. Its `changes` check isn't `required`, so an empty diff there would be `wrong` rather than `no-answer`. That may be intended, since that task says to change nothing, but it's worth a look.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 99234,
+  "cost_usd": {
+    "participant": 0.009706959999999999,
+    "proctor": 0.02447935
+  },
+  "started_at": "2026-12-22T09:51:57Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "1e8015700ff05b402c0911bb814962912d207259493fa2949f2c326ac313e225",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/task.md"
+      },
+      "result_chars": 532
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+        "pattern": "**/*"
+      },
+      "result_chars": 555
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "The set-ratio checks show the pattern. Before I write anything shared, I need the docs on how a checks file includes another file."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05",
+        "pattern": "(?i)include|import|extends|shared|partial"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "said": "The docs don't say how a checks file pulls in another file. I'll search the rest of the tree for an existing include mechanism."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+        "pattern": "(?i)include|\\buses\\b|\\bsource\\b|\\bextends\\b|\\\\$ref|\\bimport\\b"
+      },
+      "result_chars": 423
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "said": "The task needs a shared file that both checks files include, but nothing in the docs or the study files shows how a `checks.yaml` includes another file. I'll ask rather than invent the syntax."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt",
+      "input": {
+        "content": "Question about the ttc-study/1 checks format (Brewlog set-temp / set-ratio).\n\nI need to put the checks that set-temp and set-ratio have in common (the `changes` diff check and the `start` value check) into one shared file that both `checks.yaml` files include. The docs and the existing checks.yaml files don't say how a checks file includes another file: I found no include, import, extends or uses keyword anywhere in the study.\n\n1. What is the syntax for including a shared file in a checks.yaml, and what path is it resolved relative to (the checks file, or products/brewlog/)?\n2. Where should the shared file live, and what should it be named?\n3. Does an included file have its own `format:` header, or does it contribute only `checks:` entries that get merged in? And how is an included check referenced, so that set-ratio's and set-temp's own checks can come after it?\n\nAlso for my information: products/brewlog/set-temp/ has only a fixtures/ directory, so I'll create its checks.yaml from scratch. Its fixture brewlog.json is identical to set-ratio's (default ratio 15, water_temp_c 94), so the expected default-temperature check is `config.defaults?.water_temp_c == 96` with the rest of the config unchanged.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've stopped before writing any files, because I need to know how a checks file includes a shared file. I've written my question to `question.txt`.\n\nThe docs and the existing study files don't show an include mechanism. I found no include, import, extends or uses keyword anywhere in the study. Without it I can't write the shared file so that both `checks.yaml` files pick it up, and I don't want to guess at the syntax.\n\nWhat I've established so far:\n- **set-temp:** `products/brewlog/set-temp/` has only a `fixtures/` directory, so its `checks.yaml` will be new. The fixture matches set-ratio's (default ratio 15, `water_temp_c` 94). The check is `config.defaults?.water_temp_c == 96`, with the rest of the config unchanged, and no answer when nothing changed.\n- **set-ratio:** its existing checks are a `changes` diff check, a `start` value check, and a `config` check that the default ratio is 16 and nothing else changed. The shared part is the `changes` and `start` checks; the ratio-specific part stays in set-ratio.\n\nOnce you or the expert explain the include syntax, I'll create the shared file, point both checks files at it, and write set-temp's checks."
+    },
+    {
+      "asked": "Question about the ttc-study/1 checks format (Brewlog set-temp / set-ratio).\n\nI need to put the checks that set-temp and set-ratio have in common (the `changes` diff check and the `start` value check) into one shared file that both `checks.yaml` files include. The docs and the existing checks.yaml files don't say how a checks file includes another file: I found no include, import, extends or uses keyword anywhere in the study.\n\n1. What is the syntax for including a shared file in a checks.yaml, and what path is it resolved relative to (the checks file, or products/brewlog/)?\n2. Where should the shared file live, and what should it be named?\n3. Does an included file have its own `format:` header, or does it contribute only `checks:` entries that get merged in? And how is an included check referenced, so that set-ratio's and set-temp's own checks can come after it?\n\nAlso for my information: products/brewlog/set-temp/ has only a fixtures/ directory, so I'll create its checks.yaml from scratch. Its fixture brewlog.json is identical to set-ratio's (default ratio 15, water_temp_c 94), so the expected default-temperature check is `config.defaults?.water_temp_c == 96` with the rest of the config unchanged.",
+      "expert": "**Short answer:** the include mechanism is an entry in the `checks:` list, `- include: \u003cpath\u003e`, with no other key. Paths resolve relative to the including file's directory, not `products/brewlog/`. The included file is a full checks file with its own `format:` header.\n\nI checked this against the published `SPEC.md` (section 6.3) and `docs/writing-checks.md` (\"Sharing checks: `include`\"). Your local copy in `docs/` should match, but I read the published version.\n\n1. **Syntax and path:** In `products/brewlog/set-temp/checks.yaml`:\n   ```yaml\n   format: ttc-study/1\n   checks:\n     - include: ../checks/set-common.yaml   # illustrative name\n     - id: ...                              # set-temp's own checks\n   ```\n   The spec says the path is \"relative to the including file's directory.\" So `../checks/` from `set-temp/` or `set-ratio/` points to `products/brewlog/checks/`. The spec also says a path that leaves the product directory is rejected, and so is a cycle. The writing-checks doc's example `../checks/policy-edited.yaml` is consistent with this.\n\n2. **Location and name:** Neither doc sets a naming rule. The docs say shared files usually live in the product's `checks/` directory, so `products/brewlog/checks/set-common.yaml` (or a similar name) fits. Just keep it inside the product directory.\n\n3. **Header and merging:** The included file is \"a checks file in its own right\" and must declare `format: ttc-study/1`. It has its own `checks:` list. The include is replaced in place by that file's checks, in order. Because of this, set-ratio's and set-temp's own checks come after the include line and can use names the shared file binds. The spec requires ids to be unique across the task after includes are resolved. The shared file's `description` should say which names it expects and which it provides.\n\nOn the fixture: I didn't check the expression syntax for `config.defaults?.water_temp_c == 96`. Confirm that the `?.` operator is supported in ttc's check expressions before you rely on it.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "The expert's answer covers the include syntax. Before I write anything, I'll check two things in the local files: whether they confirm the `?.` operator and the `required` and no-answer semantics."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173",
+        "pattern": "(?i)competent|no-answer|no answer|required|wrong"
+      },
+      "result_chars": 636
+    },
+    {
+      "said": "The local docs don't define the outcome semantics: what makes a check \"competent\", \"wrong\" or \"no-answer\", or what `required: true` does. The include question is now answered, so I'll write the shared file and point set-ratio at it. I'll hold set-temp's own checks until I know how no-answer is expressed."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/checks/set-common.yaml",
+      "input": {
+        "content": "# Shared by the Brewlog tasks that change a default in brewlog.json (set-ratio, set-temp).\n# Provides the check ids `changes` and `start`; the including file adds its own checks after this.\nformat: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/checks/set-common.yaml"
+      },
+      "result_chars": 243
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/set-common.yaml\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 252
+    },
+    {
+      "said": "I'll record the remaining question in `question.txt`. I have to read that file before overwriting it."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt"
+      },
+      "result_chars": 167,
+      "error": true
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt",
+      "input": {
+        "content": "Follow-up question about Brewlog set-temp checks (ttc-study/1).\n\nThanks for the include answer. I've written products/brewlog/checks/set-common.yaml (changes + start) and changed set-ratio/checks.yaml to `- include: ../checks/set-common.yaml`. The `?.` operator is already used in set-ratio's existing checks, so that's confirmed.\n\nI still need the outcome rules, which neither the local docs nor your answer cover:\n\n1. How does a checks file make a run \"competent\", \"wrong\" (with a message) or \"no-answer\"? Is it by the `expect` results alone (all pass = competent, any fail = wrong with the else message), or is there a separate mechanism for no-answer?\n2. How do I express \"no-answer when the participant changed nothing\"? My guess is a check that fails with a no-answer marker when `len(changes) == 0`, but I don't know the marker syntax.\n3. What does `required: true` mean? It's set on the `changes` check in set-ratio, and in add-recipe, but not in default-grind, which expects no changes at all. Does a failed required check stop the other checks, or change the outcome?\n4. Should set-ratio also get the no-answer branch, so that it matches set-temp? Its current config check reports \"the default ratio is 15, not 16\" when nothing changed, which is a wrong answer and not a no-answer.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've made the shared-file change and set-ratio now uses it, but set-temp's checks are still unwritten. I need to know how the outcomes are expressed, and I've asked the expert in `question.txt`.\n\n- **Shared file:** `products/brewlog/checks/set-common.yaml` holds the `changes` check (only `brewlog.json` may change) and the `start` value. Its header says which ids it provides.\n- **set-ratio:** `checks.yaml` now has `- include: ../checks/set-common.yaml` in place of its `changes` and `start` checks. Its `config` check is unchanged.\n- **set-temp:** I haven't created `products/brewlog/set-temp/checks.yaml`. I don't know how to express \"no-answer\" (or what `required: true` does), and the docs don't say. Writing it without that would mean guessing the outcome rules.\n\nI also want to check whether set-ratio needs a no-answer branch to match set-temp. Its current `config` check reports \"not 16\" when the participant changed nothing, which is a wrong answer rather than a no-answer.\n\nOnce the expert answers, I'll write set-temp's checks and adjust set-ratio if needed."
+    },
+    {
+      "asked": "Follow-up question about Brewlog set-temp checks (ttc-study/1).\n\nThanks for the include answer. I've written products/brewlog/checks/set-common.yaml (changes + start) and changed set-ratio/checks.yaml to `- include: ../checks/set-common.yaml`. The `?.` operator is already used in set-ratio's existing checks, so that's confirmed.\n\nI still need the outcome rules, which neither the local docs nor your answer cover:\n\n1. How does a checks file make a run \"competent\", \"wrong\" (with a message) or \"no-answer\"? Is it by the `expect` results alone (all pass = competent, any fail = wrong with the else message), or is there a separate mechanism for no-answer?\n2. How do I express \"no-answer when the participant changed nothing\"? My guess is a check that fails with a no-answer marker when `len(changes) == 0`, but I don't know the marker syntax.\n3. What does `required: true` mean? It's set on the `changes` check in set-ratio, and in add-recipe, but not in default-grind, which expects no changes at all. Does a failed required check stop the other checks, or change the outcome?\n4. Should set-ratio also get the no-answer branch, so that it matches set-temp? Its current config check reports \"the default ratio is 15, not 16\" when nothing changed, which is a wrong answer and not a no-answer.",
+      "expert": "**Short answer:** Outcomes come from the checks, in order. There's no YAML key for no-answer. You get it from `required: true` on a check whose action finds nothing, or from the participant writing `stuck.txt`. I checked this against the published SPEC.md (§6.1–6.5, §10.3) and `docs/writing-checks.md`, not your local copy.\n\n1. **How outcomes are decided:** Checks run in order, and evaluation stops at the first failure.\n   - If `stuck.txt` exists, the outcome is `no-answer`, and its contents are the reason. No checks run.\n   - If a check's action finds nothing, the outcome is `no-answer` when the check is `required`, otherwise `wrong`.\n   - If a `that` in `expect` isn't `true`, the outcome is `wrong` with that expectation's `else` message.\n   - If every check passes, the outcome is `competent`.\n\n2. **\"No-answer when nothing changed\":** There's no `len(changes) == 0` marker. Use `required: true` on the `diff` check, which you already have in set-ratio and set-temp. An empty diff then becomes `no-answer` and evaluation stops. Put the shared `changes` check first, so it runs before the config check.\n\n3. **`required: true`:** It only changes the case where the action finds nothing: `no-answer` instead of `wrong`. A failed expectation is still `wrong`. A failed check always stops later checks. For default-grind, a non-required empty diff would be `wrong`, so check how that file expresses \"no changes expected\" before copying the pattern.\n\n4. **Should set-ratio match set-temp?** Probably yes. Its \"15, not 16\" message should appear only when the participant actually changed something. Your observation that it fires when nothing changed suggests that an empty diff isn't counted as \"finds nothing\" in your ttc version, or that the shared `changes` check isn't `required` in set-ratio's copy. Verify this before relying on it: run `ttc check` on an empty working copy and see whether you get `no-answer` or `wrong`. If it's `wrong`, the `required` flag isn't doing what the docs describe, and that's worth reporting upstream.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "The expert's answer settles the outcome rules, so I can write set-temp's checks now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/set-common.yaml\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__4a9fefb6-2097050173/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 241
+    },
+    {
+      "said": "I've written the shared checks file, pointed set-ratio at it, and written set-temp's checks. I couldn't run `ttc check` (I have no shell), so none of this is tested.\n\n- **`products/brewlog/checks/set-common.yaml`** (new): the `changes` check and the `start` value, which set-ratio and set-temp both used. `changes` is `required: true` and runs first, so an empty diff gives `no-answer`, and a change to any file other than `brewlog.json` gives `wrong`.\n- **`products/brewlog/set-ratio/checks.yaml`**: its `changes` and `start` checks are replaced by `- include: ../checks/set-common.yaml`. The `config` check is unchanged.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then a `config` check. It passes when `defaults.water_temp_c` is 96 and nothing else changed. Otherwise it gives `wrong` with a message saying what's wrong: either the temperature is not 96, or some other field changed.\n\nCorrection to my last note: I said set-ratio's \"15, not 16\" message could fire when nothing changed. That was wrong. Its existing `changes` check was already `required: true`, so an empty diff should stop at `no-answer` before the `config` check runs. This needs checking with `ttc check` on an unchanged copy.\n\nI left `default-grind` alone. Its `changes` check isn't `required`, so an empty diff there would be `wrong` rather than `no-answer`. That may be intended, since that task says to change nothing, but it's worth a look."
+    }
+  ]
+}

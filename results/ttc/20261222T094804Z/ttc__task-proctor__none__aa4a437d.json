@@ -1,0 +1,186 @@
+{
+  "run_id": "ttc__task-proctor__none__aa4a437d",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "design",
+  "task": "task-proctor",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 43.7,
+  "help_seconds": 21.82,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 75420,
+    "input_tokens": 70887,
+    "output_tokens": 4533,
+    "turns": 12,
+    "docs_chars_read": 1367
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n\n##### Proctor\n\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to route the add-recipe task's help questions to a different expert, but I can't find how a study assigns an expert to a single task.\n\nWhat I found:\n- products/brewlog/product.md has one study-wide expert, in a ```prompt block under \"## Proctor\" (\"You are an expert on Brewlog, ...\").\n- Each task section (e.g. \"#### Task: add-recipe\") has only Fixtures, Checks and a participant ```prompt block. None of them has an expert setting.\n- task-proctor.json at the study root already contains a key \"api_proctor\" with exactly the prompt from task.md: \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"\n- Nothing in the repo (grep for \"proctor\", \"expert\", \"prompt\") explains how task-proctor.json keys are referenced, or how a task section selects one.\n- The docsets under products/brewlog/docsets/ cover Brewlog's own configuration, checker and API, not the study format.\n\nQuestion: how do I make the add-recipe task use the \"api_proctor\" expert instead of the study's default? Specifically, should I (a) add a line such as \"Proctor: api_proctor\" (or similar) to the add-recipe task section in product.md, or (b) do something else, such as editing the \"## Proctor\" block or task-proctor.json? If it's (a), what is the exact syntax? Please also confirm whether the study-wide expert in product.md should stay as it is.",
+      "answer": "**Use option (a), but not with a \"Proctor: api_proctor\" line.** The spec has no named-expert selection. A task picks up a different expert only by having its own `##### Proctor` section, which holds a prompt block that replaces the product's prompt for that task.\n\nAdd this inside the `#### Task: add-recipe` section, with the prompt copied verbatim from `task-proctor.json`:\n\n````markdown\n##### Proctor\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n````\n\nKeep the rest of the section (Fixtures, Checks, participant prompt) as it is. The spec says the prompt block must sit directly under the `##### Proctor` heading, before any subheading, and each proctor location needs exactly one prompt block.\n\n**Leave the `## Proctor` block in product.md unchanged.** The spec says it is the proctor's system prompt for every task, so it remains the default for all other tasks. The per-task block only overrides add-recipe.\n\n**Ignore `task-proctor.json`.** The spec doesn't define a file like that or any way to reference keys from it. It's probably stale or unused, though I can't confirm that from the repo. Don't rely on it to route anything. Running the study's validator after the edit should confirm that the override is picked up.\n\nThe spec also allows a run with no proctor at all, which is useful if you want a docs-only baseline for add-recipe.\n\nI checked the public `main` branch of the repo, so your copy may differ. The relevant rules are in the spec's sections 5.2, 5.4 and 10.2.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I added a task-level expert for `add-recipe` in `products/brewlog/product.md`. The other tasks still use the study's existing expert.\n\nI added an `##### Proctor` section at the end of the `#### Task: add-recipe` section. It holds one prompt block with the API-team prompt, copied verbatim from `task.md`. The `## Proctor` block and the other tasks are unchanged, and the Fixtures, Checks and participant prompt are untouched.\n\nI didn't run the study validator because I have no shell. Nothing has been checked against the spec.\n\nThe expert's guidance points to a public `SPEC.md` on GitHub for sections 5.2, 5.4 and 10.2. I couldn't open it from here, so I couldn't check that placing the section at the end of the task is the right spot. Please run the validator to confirm the override is picked up.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 53481,
+  "cost_usd": {
+    "participant": 0.004725180000000001,
+    "proctor": 0.01697576
+  },
+  "started_at": "2026-12-22T10:20:20Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "db93eb9f91ed593de8fecffc6d58118de88fcfe7b6d49aa628593f6dd604ebf5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/task.md"
+      },
+      "result_chars": 396
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+        "pattern": "**/*"
+      },
+      "result_chars": 593
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+        "pattern": "proctor"
+      },
+      "result_chars": 164
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035",
+        "pattern": "(?i)expert|prompt"
+      },
+      "result_chars": 610
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/question.txt",
+      "input": {
+        "content": "I need to route the add-recipe task's help questions to a different expert, but I can't find how a study assigns an expert to a single task.\n\nWhat I found:\n- products/brewlog/product.md has one study-wide expert, in a ```prompt block under \"## Proctor\" (\"You are an expert on Brewlog, ...\").\n- Each task section (e.g. \"#### Task: add-recipe\") has only Fixtures, Checks and a participant ```prompt block. None of them has an expert setting.\n- task-proctor.json at the study root already contains a key \"api_proctor\" with exactly the prompt from task.md: \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"\n- Nothing in the repo (grep for \"proctor\", \"expert\", \"prompt\") explains how task-proctor.json keys are referenced, or how a task section selects one.\n- The docsets under products/brewlog/docsets/ cover Brewlog's own configuration, checker and API, not the study format.\n\nQuestion: how do I make the add-recipe task use the \"api_proctor\" expert instead of the study's default? Specifically, should I (a) add a line such as \"Proctor: api_proctor\" (or similar) to the add-recipe task section in product.md, or (b) do something else, such as editing the \"## Proctor\" block or task-proctor.json? If it's (a), what is the exact syntax? Please also confirm whether the study-wide expert in product.md should stay as it is.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I haven't made the change yet. I need to know how a single task picks its expert, and the docs don't say.\n\nI wrote the question to `question.txt`. In short:\n\n- `products/brewlog/product.md` has one study-wide expert, in the `## Proctor` block. None of the task sections has a field for choosing a different expert.\n- The root `task-proctor.json` already has an `\"api_proctor\"` key with the exact prompt from `task.md`. Nothing in the repo says how that key gets referenced from a task.\n- I asked whether the add-recipe task should get a line like `Proctor: api_proctor`, and what the exact syntax is. I also asked you to confirm that the study-wide expert should stay as it is.\n\nOnce I have the answer, I'll wire up the `add-recipe` task and leave the other tasks on the current expert."
+    },
+    {
+      "asked": "I need to route the add-recipe task's help questions to a different expert, but I can't find how a study assigns an expert to a single task.\n\nWhat I found:\n- products/brewlog/product.md has one study-wide expert, in a ```prompt block under \"## Proctor\" (\"You are an expert on Brewlog, ...\").\n- Each task section (e.g. \"#### Task: add-recipe\") has only Fixtures, Checks and a participant ```prompt block. None of them has an expert setting.\n- task-proctor.json at the study root already contains a key \"api_proctor\" with exactly the prompt from task.md: \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"\n- Nothing in the repo (grep for \"proctor\", \"expert\", \"prompt\") explains how task-proctor.json keys are referenced, or how a task section selects one.\n- The docsets under products/brewlog/docsets/ cover Brewlog's own configuration, checker and API, not the study format.\n\nQuestion: how do I make the add-recipe task use the \"api_proctor\" expert instead of the study's default? Specifically, should I (a) add a line such as \"Proctor: api_proctor\" (or similar) to the add-recipe task section in product.md, or (b) do something else, such as editing the \"## Proctor\" block or task-proctor.json? If it's (a), what is the exact syntax? Please also confirm whether the study-wide expert in product.md should stay as it is.",
+      "expert": "**Use option (a), but not with a \"Proctor: api_proctor\" line.** The spec has no named-expert selection. A task picks up a different expert only by having its own `##### Proctor` section, which holds a prompt block that replaces the product's prompt for that task.\n\nAdd this inside the `#### Task: add-recipe` section, with the prompt copied verbatim from `task-proctor.json`:\n\n````markdown\n##### Proctor\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n````\n\nKeep the rest of the section (Fixtures, Checks, participant prompt) as it is. The spec says the prompt block must sit directly under the `##### Proctor` heading, before any subheading, and each proctor location needs exactly one prompt block.\n\n**Leave the `## Proctor` block in product.md unchanged.** The spec says it is the proctor's system prompt for every task, so it remains the default for all other tasks. The per-task block only overrides add-recipe.\n\n**Ignore `task-proctor.json`.** The spec doesn't define a file like that or any way to reference keys from it. It's probably stale or unused, though I can't confirm that from the repo. Don't rely on it to route anything. Running the study's validator after the edit should confirm that the override is picked up.\n\nThe spec also allows a run with no proctor at all, which is useful if you want a docs-only baseline for add-recipe.\n\nI checked the public `main` branch of the repo, so your copy may differ. The relevant rules are in the spec's sections 5.2, 5.4 and 10.2.\n\nSources:\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n\n##### Proctor\n\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__aa4a437d-930690035/products/brewlog/product.md"
+      },
+      "result_chars": 240
+    },
+    {
+      "said": "I added a task-level expert for `add-recipe` in `products/brewlog/product.md`. The other tasks still use the study's existing expert.\n\nI added an `##### Proctor` section at the end of the `#### Task: add-recipe` section. It holds one prompt block with the API-team prompt, copied verbatim from `task.md`. The `## Proctor` block and the other tasks are unchanged, and the Fixtures, Checks and participant prompt are untouched.\n\nI didn't run the study validator because I have no shell. Nothing has been checked against the spec.\n\nThe expert's guidance points to a public `SPEC.md` on GitHub for sections 5.2, 5.4 and 10.2. I couldn't open it from here, so I couldn't check that placing the section at the end of the task is the right spot. Please run the validator to confirm the override is picked up."
+    }
+  ]
+}

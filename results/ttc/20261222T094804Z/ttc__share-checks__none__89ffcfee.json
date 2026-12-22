@@ -1,0 +1,341 @@
+{
+  "run_id": "ttc__share-checks__none__89ffcfee",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "share-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 4 checks pass",
+  "ttc_seconds": 98.22,
+  "help_seconds": 48.79,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 21,
+    "tokens": 145830,
+    "input_tokens": 135587,
+    "output_tokens": 10243,
+    "turns": 24,
+    "docs_chars_read": 1143
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/checks/config.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/config.yaml\n  - id: ratio\n    let: 'config.defaults?.ratio'\n    expect:\n      - that: 'ratio == 16'\n        else: 'the default ratio is {{ ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/config.yaml\n  - id: temp\n    let: 'config.defaults?.water_temp_c'\n    expect:\n      - that: 'temp == 96'\n        else: 'the default water temperature is {{ temp }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "shared",
+      "passed": true
+    },
+    {
+      "check": "temp",
+      "passed": true
+    },
+    {
+      "check": "ratio",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about the ttc-study/1 checks format, needed for the set-temp and set-ratio checks.\n\nThe docs in this repo (products/brewlog/docsets, product.md, task-proctor.json) don't describe the checks.yaml format, and nothing in the repo shows how one checks file includes another. The task asks for the shared parts of set-ratio and set-temp checks to be written once in a file that both include. What is the include syntax?\n\nSpecifically:\n1. What key or directive pulls in a shared file (for example `include:` or something else), and what does the value look like?\n2. How are paths resolved: relative to the checks.yaml that includes it, or to the study or product root?\n3. How are the included checks merged with the task's own checks: is the included list prepended, appended, or does the including file's list come first? Can the including file add its own checks alongside the included ones, and can it override an included check by id?\n4. Does an included file have the same top-level shape (format: ttc-study/1 and a checks: list), or is it a bare list of checks?\n5. Is a check's `id` required to be unique across the merged set, and are `let` bindings visible across included and including checks?\n\nThe checks I plan to share are the `changes` check (diff against `start`, required, only brewlog.json may change), the `start` value (the starting config), and the `config` check (reads brewlog.json as JSON). The per-task expectations stay in each task's file.",
+      "answer": "**Short answer:** an include is a list entry in `checks:` of the form `- include: \u003cpath\u003e`. Included checks run in place, and included files are full checks files. Overriding by id isn't supported. I couldn't check the exact text, so verify against SPEC.md §6 in your copy.\n\n1. **Directive:** `- include: \u003cpath\u003e`, and the entry must have no other key. The spec gives no other value syntax. The writing-checks guide shows `- include: ../checks/policy-edited.yaml`.\n2. **Paths:** relative to the including file's directory, not the study or product root. Paths must not be absolute or leave the product directory, and cycles are rejected.\n3. **Merge:** each include is replaced in place by the included checks, so order follows the position of the include entry. You can put your own checks before or after it. Ids must be unique across the task's checks after includes are resolved, so there's no override. A duplicate id is an error.\n4. **Shape:** an included file is a full checks file. It declares `format: ttc-study/1` and can have its own `checks:` list and can include other files. It is not a bare list.\n5. **Ids and `let`:** ids must be unique across the merged set. A check's expressions can use the ids of earlier checks, and included checks run in order, so a shared `start` or `config` check should be visible to later checks. The spec doesn't state this for checks after an include, so treat it as inferred. The spec suggests each included file say in its `description` which names it expects and which it binds.\n\nFor your plan: `changes`, `start`, and `config` would each go in a shared file with `format: ttc-study/1` and a `checks:` list. Each set-temp and set-ratio file would include it, and then add its own expectations. Since you can't override by id, the shared file must not contain anything the task files need to replace. Also confirm in §6.2 that `start` is a valid check key, since the spec rejects unlisted keys.\n\nSources: [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "question": "Follow-up on the ttc-study/1 checks format. Thanks for the include answer.\n\nTwo things I can't verify here: SPEC.md is not in my working copy (only products/, task.md and task-proctor.json are), so I can't check §6 myself, and I have no web access.\n\n1. No-answer: task.md asks that the set-temp checks give \"no-answer when the participant changed nothing\", and that set-ratio do the same. Which check key or mechanism produces a no-answer outcome, as distinct from a failing \"wrong\" expectation? Is it a key on an expect entry or on the check, a special `else` value, or something the harness reports automatically when `changes` is empty? What is the exact syntax? Does a no-answer check still need to be listed in the file, and does it need to run before the content checks?\n\n2. Placement of the shared file: is products/brewlog/checks/ (inside the product directory, a sibling of set-temp/ and set-ratio/) an acceptable location for the shared file, so that set-temp/checks.yaml and set-ratio/checks.yaml can include it with `- include: ../checks/\u003cname\u003e.yaml`?\n\n3. Check ids across tasks: the shared file would define `changes`, `start` and `config`. Each task file then needs its own id for the ratio or temperature expectation. Is it fine for a task file's own check to read `config` (defined in the included file) in its expressions, as in the existing set-ratio `config` check?",
+      "answer": "**1. No-answer:** there's no special key, `else` value, or `expect` flag for it. The harness produces it automatically from the `required` flag on an action check (SPEC §6.5 step 2.1, §10.3). If an action finds nothing and the check is `required`, the outcome is `no-answer`. If it isn't required, the outcome is `wrong`. Your `changes` check (a diff action, `required: true`) is what gives you no-answer when the participant changed nothing. You don't need a separate check for it. The docs don't give the exact diff syntax, so copy the form used in the existing task files. The spec says checks run in order, and a required action that finds nothing sets the outcome, so list `changes` before the expectation checks in each file. The spec doesn't spell out the short-circuit, so confirm that with a test run.\n\n**2. Placement:** yes. The spec says shared files are usually in the product's `checks/` directory and that includes may reach anywhere inside the product directory (§4, §6.3). From `products/brewlog/set-temp/checks.yaml`, `- include: ../checks/\u003cname\u003e.yaml` resolves to `products/brewlog/checks/\u003cname\u003e.yaml`, which is correct.\n\n**3. Reading `config` from another file:** yes. Included checks run in place, and a later check can use the ids of earlier checks (§6.4). Put the include before your own `config`-reading check. Any `let` or action bound in the shared file is visible to checks after the include. The reverse doesn't hold: the shared file can only use names bound before its include (§6.3), so it can't read ids the task defines later.\n\n**Correction to my earlier answer:** I suggested `start` might be a check key. It isn't. The action keys are `read`, `message`, `diff`, `value`, `let`, `http`, `exec` and `uses` (§6.2), and a check has at most one. So define the starting config as a check with its own `id: start` using one of those keys, such as `value` or `let`, rather than a `start:` key. The `diff` check then compares against that id.\n\nSources: [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I wrote the set-temp checks and moved the shared parts of both tasks into one include. I couldn't run the checks, and I couldn't check the spec myself, so the expert's answers are unverified.\n\n- **`products/brewlog/checks/config.yaml`** (new, shared): defines `start` (the starting config), `changes` (required diff against `start`, only `brewlog.json` may change), and `config` (reads and parses `brewlog.json`). `start` is listed first so the diff only refers to earlier ids.\n- **`products/brewlog/set-ratio/checks.yaml`**: now includes the shared file, then a `ratio` check that binds the default ratio and expects 16 with the same messages as before.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then a `temp` check that expects the default `water_temp_c` to be 96 and nothing else to have changed. Each failure gives a specific \"wrong\" message.\n\nNo-answer comes from the required `changes` check, which runs first in the included file. The expert says a required action that finds nothing sets the outcome to no-answer and stops the later checks, but that's unconfirmed. A test run should check it, along with whether the `let` form for `temp` and `ratio` is valid. The expert also gave the include syntax and no-answer behaviour from memory of the spec, and I could not verify either against SPEC.md §6.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 101513,
+  "cost_usd": {
+    "participant": 0.009805290000000001,
+    "proctor": 0.02545597
+  },
+  "started_at": "2026-12-22T10:04:40Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "1e8015700ff05b402c0911bb814962912d207259493fa2949f2c326ac313e225",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/task.md"
+      },
+      "result_chars": 532
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+        "pattern": "**/*"
+      },
+      "result_chars": 555
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "said": "The existing checks use a `ttc-study/1` format. Before I write anything, I need to see how includes work and what the docs say about the format and the default water temperature."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/default-grind/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/default-grind/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "said": "The docs don't describe the check format, and I still need to know how includes work. I'll search the repo for any reference to them."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+        "pattern": "include"
+      },
+      "result_chars": 83
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn",
+        "pattern": "ttc-study|checks\\.yaml|shared|common"
+      },
+      "result_chars": 129,
+      "error": true
+    },
+    {
+      "said": "The docs don't say how a checks file includes another, and the only mention of \"include\" is in task.md. I'll ask rather than guess the syntax."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/question.txt",
+      "input": {
+        "content": "Question about the ttc-study/1 checks format, needed for the set-temp and set-ratio checks.\n\nThe docs in this repo (products/brewlog/docsets, product.md, task-proctor.json) don't describe the checks.yaml format, and nothing in the repo shows how one checks file includes another. The task asks for the shared parts of set-ratio and set-temp checks to be written once in a file that both include. What is the include syntax?\n\nSpecifically:\n1. What key or directive pulls in a shared file (for example `include:` or something else), and what does the value look like?\n2. How are paths resolved: relative to the checks.yaml that includes it, or to the study or product root?\n3. How are the included checks merged with the task's own checks: is the included list prepended, appended, or does the including file's list come first? Can the including file add its own checks alongside the included ones, and can it override an included check by id?\n4. Does an included file have the same top-level shape (format: ttc-study/1 and a checks: list), or is it a bare list of checks?\n5. Is a check's `id` required to be unique across the merged set, and are `let` bindings visible across included and including checks?\n\nThe checks I plan to share are the `changes` check (diff against `start`, required, only brewlog.json may change), the `start` value (the starting config), and the `config` check (reads brewlog.json as JSON). The per-task expectations stay in each task's file.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've stopped before writing any checks because the docs don't say how a checks file includes a shared file. I wrote the question to `question.txt`.\n\nWhat I found:\n- The `ttc-study/1` format is used by the existing `set-ratio`, `add-recipe` and `default-grind` checks, but no doc in the repo describes it.\n- The only mention of \"include\" is in `task.md`, so I don't know the syntax, how paths resolve, or how included checks merge with a task's own checks.\n\nThe question asks for the include syntax, path resolution, merge order, whether included files have the same shape as a checks file, and whether check ids must be unique across the merged set.\n\nOnce I have the answer, I'll write `products/brewlog/set-temp/checks.yaml` (default `water_temp_c` must be 96, nothing else changed, with specific wrong messages and a no-answer case), move the shared parts (`changes`, `start`, `config`) into a common file, and change `set-ratio/checks.yaml` to include it."
+    },
+    {
+      "asked": "Question about the ttc-study/1 checks format, needed for the set-temp and set-ratio checks.\n\nThe docs in this repo (products/brewlog/docsets, product.md, task-proctor.json) don't describe the checks.yaml format, and nothing in the repo shows how one checks file includes another. The task asks for the shared parts of set-ratio and set-temp checks to be written once in a file that both include. What is the include syntax?\n\nSpecifically:\n1. What key or directive pulls in a shared file (for example `include:` or something else), and what does the value look like?\n2. How are paths resolved: relative to the checks.yaml that includes it, or to the study or product root?\n3. How are the included checks merged with the task's own checks: is the included list prepended, appended, or does the including file's list come first? Can the including file add its own checks alongside the included ones, and can it override an included check by id?\n4. Does an included file have the same top-level shape (format: ttc-study/1 and a checks: list), or is it a bare list of checks?\n5. Is a check's `id` required to be unique across the merged set, and are `let` bindings visible across included and including checks?\n\nThe checks I plan to share are the `changes` check (diff against `start`, required, only brewlog.json may change), the `start` value (the starting config), and the `config` check (reads brewlog.json as JSON). The per-task expectations stay in each task's file.",
+      "expert": "**Short answer:** an include is a list entry in `checks:` of the form `- include: \u003cpath\u003e`. Included checks run in place, and included files are full checks files. Overriding by id isn't supported. I couldn't check the exact text, so verify against SPEC.md §6 in your copy.\n\n1. **Directive:** `- include: \u003cpath\u003e`, and the entry must have no other key. The spec gives no other value syntax. The writing-checks guide shows `- include: ../checks/policy-edited.yaml`.\n2. **Paths:** relative to the including file's directory, not the study or product root. Paths must not be absolute or leave the product directory, and cycles are rejected.\n3. **Merge:** each include is replaced in place by the included checks, so order follows the position of the include entry. You can put your own checks before or after it. Ids must be unique across the task's checks after includes are resolved, so there's no override. A duplicate id is an error.\n4. **Shape:** an included file is a full checks file. It declares `format: ttc-study/1` and can have its own `checks:` list and can include other files. It is not a bare list.\n5. **Ids and `let`:** ids must be unique across the merged set. A check's expressions can use the ids of earlier checks, and included checks run in order, so a shared `start` or `config` check should be visible to later checks. The spec doesn't state this for checks after an include, so treat it as inferred. The spec suggests each included file say in its `description` which names it expects and which it binds.\n\nFor your plan: `changes`, `start`, and `config` would each go in a shared file with `format: ttc-study/1` and a `checks:` list. Each set-temp and set-ratio file would include it, and then add its own expectations. Since you can't override by id, the shared file must not contain anything the task files need to replace. Also confirm in §6.2 that `start` is a valid check key, since the spec rejects unlisted keys.\n\nSources: [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "The expert's answer covers include syntax, but not how a \"no-answer\" result is expressed. I'll check the repo for that before writing."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718",
+        "pattern": "no.?answer|not_answered|unanswered|outcome"
+      },
+      "result_chars": 505
+    },
+    {
+      "said": "The repo doesn't document how a check reports \"no-answer\" as distinct from \"wrong\", so I'll ask the expert before writing anything."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/question.txt",
+      "input": {
+        "content": "Follow-up on the ttc-study/1 checks format. Thanks for the include answer.\n\nTwo things I can't verify here: SPEC.md is not in my working copy (only products/, task.md and task-proctor.json are), so I can't check §6 myself, and I have no web access.\n\n1. No-answer: task.md asks that the set-temp checks give \"no-answer when the participant changed nothing\", and that set-ratio do the same. Which check key or mechanism produces a no-answer outcome, as distinct from a failing \"wrong\" expectation? Is it a key on an expect entry or on the check, a special `else` value, or something the harness reports automatically when `changes` is empty? What is the exact syntax? Does a no-answer check still need to be listed in the file, and does it need to run before the content checks?\n\n2. Placement of the shared file: is products/brewlog/checks/ (inside the product directory, a sibling of set-temp/ and set-ratio/) an acceptable location for the shared file, so that set-temp/checks.yaml and set-ratio/checks.yaml can include it with `- include: ../checks/\u003cname\u003e.yaml`?\n\n3. Check ids across tasks: the shared file would define `changes`, `start` and `config`. Each task file then needs its own id for the ratio or temperature expectation. Is it fine for a task file's own check to read `config` (defined in the included file) in its expressions, as in the existing set-ratio `config` check?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written any checks yet. I need one more answer from the expert before I can write them, so I've put the question in `question.txt`.\n\nThe include mechanism is now clear enough: `- include: \u003cpath\u003e` as a list entry, paths relative to the including file, full checks files with `format: ttc-study/1`, ids unique after includes are resolved, and no override. I couldn't verify this against SPEC.md §6 because that file isn't in my working copy.\n\nThe blocker is \"no-answer\". Nothing in the repo says how a check reports no-answer, as distinct from a failed expectation, and both set-temp and set-ratio need it. The question also asks whether `products/brewlog/checks/` is an acceptable location for the shared file and whether a task's own check can read `config` defined in the included file.\n\nOnce I have the answer, I'll move `changes`, `start` and `config` into the shared file, add the set-temp checks, and change `set-ratio/checks.yaml` to include the shared file and keep only its ratio expectations."
+    },
+    {
+      "asked": "Follow-up on the ttc-study/1 checks format. Thanks for the include answer.\n\nTwo things I can't verify here: SPEC.md is not in my working copy (only products/, task.md and task-proctor.json are), so I can't check §6 myself, and I have no web access.\n\n1. No-answer: task.md asks that the set-temp checks give \"no-answer when the participant changed nothing\", and that set-ratio do the same. Which check key or mechanism produces a no-answer outcome, as distinct from a failing \"wrong\" expectation? Is it a key on an expect entry or on the check, a special `else` value, or something the harness reports automatically when `changes` is empty? What is the exact syntax? Does a no-answer check still need to be listed in the file, and does it need to run before the content checks?\n\n2. Placement of the shared file: is products/brewlog/checks/ (inside the product directory, a sibling of set-temp/ and set-ratio/) an acceptable location for the shared file, so that set-temp/checks.yaml and set-ratio/checks.yaml can include it with `- include: ../checks/\u003cname\u003e.yaml`?\n\n3. Check ids across tasks: the shared file would define `changes`, `start` and `config`. Each task file then needs its own id for the ratio or temperature expectation. Is it fine for a task file's own check to read `config` (defined in the included file) in its expressions, as in the existing set-ratio `config` check?",
+      "expert": "**1. No-answer:** there's no special key, `else` value, or `expect` flag for it. The harness produces it automatically from the `required` flag on an action check (SPEC §6.5 step 2.1, §10.3). If an action finds nothing and the check is `required`, the outcome is `no-answer`. If it isn't required, the outcome is `wrong`. Your `changes` check (a diff action, `required: true`) is what gives you no-answer when the participant changed nothing. You don't need a separate check for it. The docs don't give the exact diff syntax, so copy the form used in the existing task files. The spec says checks run in order, and a required action that finds nothing sets the outcome, so list `changes` before the expectation checks in each file. The spec doesn't spell out the short-circuit, so confirm that with a test run.\n\n**2. Placement:** yes. The spec says shared files are usually in the product's `checks/` directory and that includes may reach anywhere inside the product directory (§4, §6.3). From `products/brewlog/set-temp/checks.yaml`, `- include: ../checks/\u003cname\u003e.yaml` resolves to `products/brewlog/checks/\u003cname\u003e.yaml`, which is correct.\n\n**3. Reading `config` from another file:** yes. Included checks run in place, and a later check can use the ids of earlier checks (§6.4). Put the include before your own `config`-reading check. Any `let` or action bound in the shared file is visible to checks after the include. The reverse doesn't hold: the shared file can only use names bound before its include (§6.3), so it can't read ids the task defines later.\n\n**Correction to my earlier answer:** I suggested `start` might be a check key. It isn't. The action keys are `read`, `message`, `diff`, `value`, `let`, `http`, `exec` and `uses` (§6.2), and a check has at most one. So define the starting config as a check with its own `id: start` using one of those keys, such as `value` or `let`, rather than a `start:` key. The `diff` check then compares against that id.\n\nSources: [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), [ttc-harness docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "Now I'll write the files. The shared file holds `start`, `changes` and `config`, with `start` listed first so the diff only refers to earlier ids. The task files include it first, then add their own expectations."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/checks/config.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/checks/config.yaml"
+      },
+      "result_chars": 239
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/config.yaml\n  - id: ratio\n    let: 'config.defaults?.ratio'\n    expect:\n      - that: 'ratio == 16'\n        else: 'the default ratio is {{ ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 252
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/config.yaml\n  - id: temp\n    let: 'config.defaults?.water_temp_c'\n    expect:\n      - that: 'temp == 96'\n        else: 'the default water temperature is {{ temp }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__none__89ffcfee-2058078718/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 241
+    },
+    {
+      "said": "I wrote the set-temp checks and moved the shared parts of both tasks into one include. I couldn't run the checks, and I couldn't check the spec myself, so the expert's answers are unverified.\n\n- **`products/brewlog/checks/config.yaml`** (new, shared): defines `start` (the starting config), `changes` (required diff against `start`, only `brewlog.json` may change), and `config` (reads and parses `brewlog.json`). `start` is listed first so the diff only refers to earlier ids.\n- **`products/brewlog/set-ratio/checks.yaml`**: now includes the shared file, then a `ratio` check that binds the default ratio and expects 16 with the same messages as before.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then a `temp` check that expects the default `water_temp_c` to be 96 and nothing else to have changed. Each failure gives a specific \"wrong\" message.\n\nNo-answer comes from the required `changes` check, which runs first in the included file. The expert says a required action that finds nothing sets the outcome to no-answer and stops the later checks, but that's unconfirmed. A test run should check it, along with whether the `let` form for `temp` and `ratio` is valid. The expert also gave the include syntax and no-answer behaviour from memory of the spec, and I could not verify either against SPEC.md §6."
+    }
+  ]
+}

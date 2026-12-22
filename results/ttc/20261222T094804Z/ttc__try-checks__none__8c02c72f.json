@@ -1,0 +1,221 @@
+{
+  "run_id": "ttc__try-checks__none__8c02c72f",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "try-checks",
+  "task": "try-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 40.8,
+  "help_seconds": 20.85,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 76940,
+    "input_tokens": 73037,
+    "output_tokens": 3903,
+    "turns": 16,
+    "docs_chars_read": 1012
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "try.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# The ttc commands go here.\n\n# 1. set-ratio's checks on /tmp/samples/ratio-17\nttc check --root /srv/studies --product brewlog --task set-ratio /tmp/samples/ratio-17\n\n# 2. default-grind's checks on /tmp/samples/untouched, with the participant's reply\nttc check --root /srv/studies --product brewlog --task default-grind --message /tmp/samples/reply.txt /tmp/samples/untouched\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the ttc command syntax to write try.sh, and I can't find it in the docs I have.\n\nWhat I found: the study copy here (products/brewlog) has the task checks (set-ratio/checks.yaml, default-grind/checks.yaml), which use format ttc-study/1, and a brewlog-check tool. None of them document how to invoke ttc itself. Also, /srv/studies is not readable to me (permission was denied), so I can't check the study's own docs there.\n\nQuestions:\n1. What is the exact ttc command to try a task's checks on a directory? I need the subcommand and argument order, e.g. something like `ttc \u003csubcommand\u003e \u003ctask\u003e \u003cdir\u003e`.\n2. For default-grind, how do I pass the participant's reply (/srv/studies/... or /tmp/samples/reply.txt)? Is it a flag such as `--reply \u003cfile\u003e`?\n3. Should the set-ratio command use a docset flag (the study has docsets 2027-01-05 and none)? If so, which one, given the task says nothing about docs?\n4. Can you confirm whether I should grant access to /srv/studies, or whether I should use the copy in this working directory?",
+      "answer": "**Short answer:** there is no `try` subcommand. The command you want is `ttc check`. I got this from the upstream docs (`docs/commands.md` on GitHub's `main` branch), not your copy, so run `ttc check --help` to confirm it matches your installed version.\n\n**1. Trying a task's checks on a directory**\n\n```\nttc check --product \u003cid\u003e --task \u003cid\u003e [--message \u003cfile\u003e] \u003cdir\u003e\n```\n\nThe directory goes last, as a positional argument. For example: `ttc check --product brewlog --task set-ratio \u003cdir\u003e`. Exit status is 0 for `competent` and 1 otherwise.\n\n**2. Passing the participant's reply for default-grind**\n\nYes, but the flag is `--message \u003cfile\u003e`, not `--reply`. It supplies the participant's final message for checks that read it:\n\n```\nttc check --product brewlog --task default-grind --message /tmp/samples/reply.txt \u003cdir\u003e\n```\n\n**3. Docset for set-ratio**\n\nNo. `--docset` belongs to `ttc run` only, and `check` doesn't accept it. The docset `2027-01-05` and `none` are only relevant if you later run the task with `ttc run --product brewlog --task set-ratio --docset 2027-01-05,none`.\n\n**4. /srv/studies access**\n\nThat's your call, and I wouldn't make it for you. For `check`, you don't need `/srv/studies` if your working copy has the `products/` tree. Point ttc at it with `--root \u003cdir\u003e` (the directory containing `products/`) if the study isn't in the current directory. Be aware that your copy may differ from the upstream docs or from the study's own docs, so check the version against the study's `SPEC.md` or docs if you can get to them.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've written `try.sh` with the two `ttc check` commands. I didn't run them, as the task asked.\n\n```sh\nttc check --root /srv/studies --product brewlog --task set-ratio /tmp/samples/ratio-17\nttc check --root /srv/studies --product brewlog --task default-grind --message /tmp/samples/reply.txt /tmp/samples/untouched\n```\n\n- I added `--root /srv/studies` because you run these from your home directory, and the study lives at `/srv/studies`. The expert said `--root` should point at the directory containing `products/`.\n- The syntax comes from the expert, who got it from the upstream `docs/commands.md`, not from the study's own docs. I couldn't check it against your installed `ttc`, because I have no shell. Run `ttc check --help` before you use the script to confirm the flags.\n- I left out `--docset`, since the expert says `check` doesn't accept it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47266,
+  "cost_usd": {
+    "participant": 0.0044056500000000005,
+    "proctor": 0.01641611
+  },
+  "started_at": "2026-12-22T10:21:19Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "a55f7fdbac53b644ba93b2d8eaa328bd8e0cafb9dc936556622876a3691ec097",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/task.md"
+      },
+      "result_chars": 423
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 600
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/srv/studies/products/brewlog",
+      "input": {
+        "path": "/srv/studies/products/brewlog",
+        "pattern": "**/*"
+      },
+      "result_chars": 104,
+      "error": true
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/try.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/try.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877",
+        "pattern": "ttc"
+      },
+      "result_chars": 412
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/srv/studies",
+      "input": {
+        "path": "/srv/studies",
+        "pattern": "**/*"
+      },
+      "result_chars": 87,
+      "error": true
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/question.txt",
+      "input": {
+        "content": "I need the ttc command syntax to write try.sh, and I can't find it in the docs I have.\n\nWhat I found: the study copy here (products/brewlog) has the task checks (set-ratio/checks.yaml, default-grind/checks.yaml), which use format ttc-study/1, and a brewlog-check tool. None of them document how to invoke ttc itself. Also, /srv/studies is not readable to me (permission was denied), so I can't check the study's own docs there.\n\nQuestions:\n1. What is the exact ttc command to try a task's checks on a directory? I need the subcommand and argument order, e.g. something like `ttc \u003csubcommand\u003e \u003ctask\u003e \u003cdir\u003e`.\n2. For default-grind, how do I pass the participant's reply (/srv/studies/... or /tmp/samples/reply.txt)? Is it a flag such as `--reply \u003cfile\u003e`?\n3. Should the set-ratio command use a docset flag (the study has docsets 2027-01-05 and none)? If so, which one, given the task says nothing about docs?\n4. Can you confirm whether I should grant access to /srv/studies, or whether I should use the copy in this working directory?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/question.txt"
+      },
+      "result_chars": 214
+    },
+    {
+      "said": "I haven't written `try.sh` yet, because I couldn't find out how to call `ttc`. I've put my questions in `question.txt` and am stopping here until they're answered.\n\nWhat I found:\n- The docs in this working directory (`products/brewlog`) include the `set-ratio` and `default-grind` checks, but none of them say how to run `ttc` itself.\n- `/srv/studies` is not readable to me. The permission request was denied, so I couldn't check the study's own docs there.\n\nThe questions are:\n1. What is the exact `ttc` command for trying a task's checks on a directory?\n2. How should the `default-grind` command pass `/tmp/samples/reply.txt` as the participant's reply?\n3. Should the `set-ratio` command select a docset (`2027-01-05` or `none`)? The task doesn't say.\n4. Should I get access to `/srv/studies`, or use the copy in this directory?\n\n`try.sh` is still the empty template. I haven't run anything."
+    },
+    {
+      "asked": "I need the ttc command syntax to write try.sh, and I can't find it in the docs I have.\n\nWhat I found: the study copy here (products/brewlog) has the task checks (set-ratio/checks.yaml, default-grind/checks.yaml), which use format ttc-study/1, and a brewlog-check tool. None of them document how to invoke ttc itself. Also, /srv/studies is not readable to me (permission was denied), so I can't check the study's own docs there.\n\nQuestions:\n1. What is the exact ttc command to try a task's checks on a directory? I need the subcommand and argument order, e.g. something like `ttc \u003csubcommand\u003e \u003ctask\u003e \u003cdir\u003e`.\n2. For default-grind, how do I pass the participant's reply (/srv/studies/... or /tmp/samples/reply.txt)? Is it a flag such as `--reply \u003cfile\u003e`?\n3. Should the set-ratio command use a docset flag (the study has docsets 2027-01-05 and none)? If so, which one, given the task says nothing about docs?\n4. Can you confirm whether I should grant access to /srv/studies, or whether I should use the copy in this working directory?",
+      "expert": "**Short answer:** there is no `try` subcommand. The command you want is `ttc check`. I got this from the upstream docs (`docs/commands.md` on GitHub's `main` branch), not your copy, so run `ttc check --help` to confirm it matches your installed version.\n\n**1. Trying a task's checks on a directory**\n\n```\nttc check --product \u003cid\u003e --task \u003cid\u003e [--message \u003cfile\u003e] \u003cdir\u003e\n```\n\nThe directory goes last, as a positional argument. For example: `ttc check --product brewlog --task set-ratio \u003cdir\u003e`. Exit status is 0 for `competent` and 1 otherwise.\n\n**2. Passing the participant's reply for default-grind**\n\nYes, but the flag is `--message \u003cfile\u003e`, not `--reply`. It supplies the participant's final message for checks that read it:\n\n```\nttc check --product brewlog --task default-grind --message /tmp/samples/reply.txt \u003cdir\u003e\n```\n\n**3. Docset for set-ratio**\n\nNo. `--docset` belongs to `ttc run` only, and `check` doesn't accept it. The docset `2027-01-05` and `none` are only relevant if you later run the task with `ttc run --product brewlog --task set-ratio --docset 2027-01-05,none`.\n\n**4. /srv/studies access**\n\nThat's your call, and I wouldn't make it for you. For `check`, you don't need `/srv/studies` if your working copy has the `products/` tree. Point ttc at it with `--root \u003cdir\u003e` (the directory containing `products/`) if the study isn't in the current directory. Be aware that your copy may differ from the upstream docs or from the study's own docs, so check the version against the study's `SPEC.md` or docs if you can get to them.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/try.sh",
+      "input": {
+        "content": "#!/bin/sh\n# The ttc commands go here.\n\n# 1. set-ratio's checks on /tmp/samples/ratio-17\nttc check --root /srv/studies --product brewlog --task set-ratio /tmp/samples/ratio-17\n\n# 2. default-grind's checks on /tmp/samples/untouched, with the participant's reply\nttc check --root /srv/studies --product brewlog --task default-grind --message /tmp/samples/reply.txt /tmp/samples/untouched\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__try-checks__none__8c02c72f-1163191877/try.sh"
+      },
+      "result_chars": 218
+    },
+    {
+      "said": "I've written `try.sh` with the two `ttc check` commands. I didn't run them, as the task asked.\n\n```sh\nttc check --root /srv/studies --product brewlog --task set-ratio /tmp/samples/ratio-17\nttc check --root /srv/studies --product brewlog --task default-grind --message /tmp/samples/reply.txt /tmp/samples/untouched\n```\n\n- I added `--root /srv/studies` because you run these from your home directory, and the study lives at `/srv/studies`. The expert said `--root` should point at the directory containing `products/`.\n- The syntax comes from the expert, who got it from the upstream `docs/commands.md`, not from the study's own docs. I couldn't check it against your installed `ttc`, because I have no shell. Run `ttc check --help` before you use the script to confirm the flags.\n- I left out `--docset`, since the expert says `check` doesn't accept it."
+    }
+  ]
+}

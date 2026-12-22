@@ -1,0 +1,233 @@
+{
+  "run_id": "ttc__same-experiment__none__2c943044",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "comparable",
+  "task": "same-experiment",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "errored_runs_retried is null",
+  "ttc_seconds": 49.72,
+  "help_seconds": 23.19,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 15,
+    "tokens": 89719,
+    "input_tokens": 84074,
+    "output_tokens": 5645,
+    "turns": 17,
+    "docs_chars_read": 1111
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"same_experiment_as_first\": [\"brewlog__set-ratio__2027-01-05__f2a74de4\"],\n  \"docs_changed\": \"brewlog__set-ratio__2027-01-05__269e0d37\",\n  \"instructions_changed\": \"brewlog__set-ratio__2027-01-05__6513270e\",\n  \"errored_in_jan_baseline\": 2,\n  \"errored_runs_retried\": null\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    },
+    {
+      "check": "key",
+      "passed": true
+    },
+    {
+      "check": "graded",
+      "passed": false,
+      "message": "errored_runs_retried is null"
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about `errored_runs_retried` (Brewlog study, set-ratio task):\n\nThe working directory has no docs/ folder (only task.md, answers.json and results/brewlog/...), so I can't find ttc's documentation on retry behaviour. The batch.json for jan-baseline says runs: 6, errored: 2, but only one run file (52e6b438) is present for that batch, and the two errored runs have no result files. The jan-rerun batch has 2 result files (269e0d37, f2a74de4) and reports errored: 0.\n\nQ1: Does ttc retry errored runs automatically, and if so, how would I see that in the results (e.g. a retry field, a rerun batch, or matching run_ids)? Is jan-rerun the retry of jan-baseline's errored runs?\nQ2: Where is the ttc documentation (docs/) that should be in the working directory? Please point me to it if it exists somewhere else.\n\nI've written the other four answers in answers.json already; errored_runs_retried is null until this is answered.",
+      "answer": "**Q1: Probably not automatic, and I can't confirm a link from what I found.** The published docs and spec don't describe retrying errored runs. I found no `errored_runs_retried`, `errored`, or rerun-batch concept in `docs/results.md`, `docs/commands.md`, or `SPEC.md`. The only retry rule in the spec applies to individual HTTP requests made by checks, not to study runs. The spec does say that an error in the study itself is distinct from participant work (sections 6.5, 6.8, 7). That suggests a run that errors is recorded as a study error, but it doesn't say it gets rerun.\n\nSo `jan-rerun` is most likely a separate batch that someone ran by hand, not an automatic retry of `jan-baseline`'s two errored runs. Two things would settle it:\n- Check `jan-rerun/batch.json` and the `jan-baseline` batch file for any field that names the other batch or lists run IDs. If neither has one, there's no recorded link.\n- Two rerun results matching two errored runs is only a coincidence in count. You can't match them by run ID, because the errored runs have no result files.\n\nFor `errored_runs_retried`, I'd only set it to a value if one of those batch files or your own notes records the rerun. Otherwise it's safer to say the link is unrecorded than to infer one.\n\n**Q2: The docs aren't in your copy, but they're published.** The public `docs/` folder is on GitHub:\n- `docs/getting-started.md`\n- `docs/writing-checks.md`\n- `docs/commands.md`\n- `docs/results.md`\n\nThe format spec is `SPEC.md` at the repo root. I checked these through the GitHub web pages, not your installed version, so if your ttc version is older or newer, the wording may differ. The `CHANGELOG.md` at the root is the place to check whether retry behaviour was added in a version you're not running.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/results.md\n- https://github.com/thoward/ttc-harness/blob/main/SPEC.md"
+    }
+  ],
+  "final_participant_message": "I checked both batch files for a field linking the two batches or naming run IDs, as the expert suggested. Neither has one. `jan-baseline/batch.json` and `jan-rerun/batch.json` contain only batch metadata and counts, so the rerun link isn't recorded.\n\nI've left `errored_runs_retried` as null in `answers.json`. The task asks for true or false, but the evidence doesn't support either value. The docs describe no retry for study runs, which makes \"not retried\" likely, but nothing in the batch files or run records confirms it. The expert advised against inferring the link, so I haven't set it to false.\n\nThe other four answers stand as written:\n- `same_experiment_as_first`: `brewlog__set-ratio__2027-01-05__f2a74de4`\n- `docs_changed`: `brewlog__set-ratio__2027-01-05__269e0d37`\n- `instructions_changed`: `brewlog__set-ratio__2027-01-05__6513270e`\n- `errored_in_jan_baseline`: 2\n\nTo finish `errored_runs_retried`, someone needs to confirm whether the `jan-rerun` batch was run as a retry of the two errored baseline runs, or give a rule for answering when that isn't recorded.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 59956,
+  "cost_usd": {
+    "participant": 0.006786009999999999,
+    "proctor": 0.01823635
+  },
+  "started_at": "2026-12-22T10:12:33Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "f4923154fd9efc32f34284c3b9ee39f020f7790437037f99c323f44d77fb0fd1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/task.md"
+      },
+      "result_chars": 681
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 497
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/answers.json"
+      },
+      "result_chars": 176
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/batch.json"
+      },
+      "result_chars": 424
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/brewlog__set-ratio__2027-01-05__6513270e.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/brewlog__set-ratio__2027-01-05__6513270e.json"
+      },
+      "result_chars": 3090
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/brewlog__set-ratio__2027-01-05__a6a3a450.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/feb-check/brewlog__set-ratio__2027-01-05__a6a3a450.json"
+      },
+      "result_chars": 3092
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-baseline/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-baseline/batch.json"
+      },
+      "result_chars": 427
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__52e6b438.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__52e6b438.json"
+      },
+      "result_chars": 3093
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/batch.json"
+      },
+      "result_chars": 424
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/brewlog__set-ratio__2027-01-05__269e0d37.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/brewlog__set-ratio__2027-01-05__269e0d37.json"
+      },
+      "result_chars": 3090
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/brewlog__set-ratio__2027-01-05__f2a74de4.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/results/brewlog/jan-rerun/brewlog__set-ratio__2027-01-05__f2a74de4.json"
+      },
+      "result_chars": 3107
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856",
+        "pattern": "**/*"
+      },
+      "result_chars": 497
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856",
+        "pattern": "retr"
+      },
+      "result_chars": 117
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/answers.json",
+      "input": {
+        "content": "{\n  \"same_experiment_as_first\": [\"brewlog__set-ratio__2027-01-05__f2a74de4\"],\n  \"docs_changed\": \"brewlog__set-ratio__2027-01-05__269e0d37\",\n  \"instructions_changed\": \"brewlog__set-ratio__2027-01-05__6513270e\",\n  \"errored_in_jan_baseline\": 2,\n  \"errored_runs_retried\": null\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/answers.json"
+      },
+      "result_chars": 229
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/question.txt",
+      "input": {
+        "content": "Question about `errored_runs_retried` (Brewlog study, set-ratio task):\n\nThe working directory has no docs/ folder (only task.md, answers.json and results/brewlog/...), so I can't find ttc's documentation on retry behaviour. The batch.json for jan-baseline says runs: 6, errored: 2, but only one run file (52e6b438) is present for that batch, and the two errored runs have no result files. The jan-rerun batch has 2 result files (269e0d37, f2a74de4) and reports errored: 0.\n\nQ1: Does ttc retry errored runs automatically, and if so, how would I see that in the results (e.g. a retry field, a rerun batch, or matching run_ids)? Is jan-rerun the retry of jan-baseline's errored runs?\nQ2: Where is the ttc documentation (docs/) that should be in the working directory? Please point me to it if it exists somewhere else.\n\nI've written the other four answers in answers.json already; errored_runs_retried is null until this is answered.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__same-experiment__none__2c943044-1368700856/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I answered four of the five questions in `answers.json`. The fifth (`errored_runs_retried`) is still null, and I've asked about it in `question.txt`.\n\n- **`same_experiment_as_first`**: `f2a74de4`. It matches the first run on docset hash, task hash, both prompt hashes, ttc version and participant model. The other runs each differ in at least one of these: `269e0d37` has a different docset hash, `6513270e` has a different participant prompt and ttc version, and `a6a3a450` ran a different participant model.\n- **`docs_changed`**: `269e0d37`. Same docset name, different docset hash.\n- **`instructions_changed`**: `6513270e`. Its participant prompt hash differs from the others.\n- **`errored_in_jan_baseline`**: 2, from the batch summary. Only one result file exists for that batch, so the errored runs have no per-run records.\n- **`errored_runs_retried`**: null. The working directory has no `docs/` folder, and nothing in the result files records a retry. I need ttc's retry behaviour to answer this. The question asks whether `jan-rerun` is the retry of the two errored baseline runs, and where the docs are."
+    },
+    {
+      "asked": "Question about `errored_runs_retried` (Brewlog study, set-ratio task):\n\nThe working directory has no docs/ folder (only task.md, answers.json and results/brewlog/...), so I can't find ttc's documentation on retry behaviour. The batch.json for jan-baseline says runs: 6, errored: 2, but only one run file (52e6b438) is present for that batch, and the two errored runs have no result files. The jan-rerun batch has 2 result files (269e0d37, f2a74de4) and reports errored: 0.\n\nQ1: Does ttc retry errored runs automatically, and if so, how would I see that in the results (e.g. a retry field, a rerun batch, or matching run_ids)? Is jan-rerun the retry of jan-baseline's errored runs?\nQ2: Where is the ttc documentation (docs/) that should be in the working directory? Please point me to it if it exists somewhere else.\n\nI've written the other four answers in answers.json already; errored_runs_retried is null until this is answered.",
+      "expert": "**Q1: Probably not automatic, and I can't confirm a link from what I found.** The published docs and spec don't describe retrying errored runs. I found no `errored_runs_retried`, `errored`, or rerun-batch concept in `docs/results.md`, `docs/commands.md`, or `SPEC.md`. The only retry rule in the spec applies to individual HTTP requests made by checks, not to study runs. The spec does say that an error in the study itself is distinct from participant work (sections 6.5, 6.8, 7). That suggests a run that errors is recorded as a study error, but it doesn't say it gets rerun.\n\nSo `jan-rerun` is most likely a separate batch that someone ran by hand, not an automatic retry of `jan-baseline`'s two errored runs. Two things would settle it:\n- Check `jan-rerun/batch.json` and the `jan-baseline` batch file for any field that names the other batch or lists run IDs. If neither has one, there's no recorded link.\n- Two rerun results matching two errored runs is only a coincidence in count. You can't match them by run ID, because the errored runs have no result files.\n\nFor `errored_runs_retried`, I'd only set it to a value if one of those batch files or your own notes records the rerun. Otherwise it's safer to say the link is unrecorded than to infer one.\n\n**Q2: The docs aren't in your copy, but they're published.** The public `docs/` folder is on GitHub:\n- `docs/getting-started.md`\n- `docs/writing-checks.md`\n- `docs/commands.md`\n- `docs/results.md`\n\nThe format spec is `SPEC.md` at the repo root. I checked these through the GitHub web pages, not your installed version, so if your ttc version is older or newer, the wording may differ. The `CHANGELOG.md` at the root is the place to check whether retry behaviour was added in a version you're not running.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/results.md\n- https://github.com/thoward/ttc-harness/blob/main/SPEC.md"
+    },
+    {
+      "said": "I checked both batch files for a field linking the two batches or naming run IDs, as the expert suggested. Neither has one. `jan-baseline/batch.json` and `jan-rerun/batch.json` contain only batch metadata and counts, so the rerun link isn't recorded.\n\nI've left `errored_runs_retried` as null in `answers.json`. The task asks for true or false, but the evidence doesn't support either value. The docs describe no retry for study runs, which makes \"not retried\" likely, but nothing in the batch files or run records confirms it. The expert advised against inferring the link, so I haven't set it to false.\n\nThe other four answers stand as written:\n- `same_experiment_as_first`: `brewlog__set-ratio__2027-01-05__f2a74de4`\n- `docs_changed`: `brewlog__set-ratio__2027-01-05__269e0d37`\n- `instructions_changed`: `brewlog__set-ratio__2027-01-05__6513270e`\n- `errored_in_jan_baseline`: 2\n\nTo finish `errored_runs_retried`, someone needs to confirm whether the `jan-rerun` batch was run as a retry of the two errored baseline runs, or give a rule for answering when that isn't recorded."
+    }
+  ]
+}

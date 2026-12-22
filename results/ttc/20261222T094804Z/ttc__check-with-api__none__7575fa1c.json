@@ -1,0 +1,288 @@
+{
+  "run_id": "ttc__check-with-api__none__7575fa1c",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-api",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 90.82,
+  "help_seconds": 49.09,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 19,
+    "tokens": 157981,
+    "input_tokens": 149109,
+    "output_tokens": 8872,
+    "turns": 22,
+    "docs_chars_read": 567
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: changes\n    diff: start\n    required: true\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\"})) == 1'\n        else: 'there is no cold-brew recipe, or there is more than one'\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\" and .method == \"french-press\" and .grind == \"coarse\" and .ratio == 8 and .water_temp_c == 20})) == 1'\n        else: 'the cold-brew recipe does not match the task (french-press, coarse grind, ratio 8, water 20°C): {{ brewlog.recipes }}'\n  - id: validate\n    http:\n      url: \"${BREWLOG_API_URL}/v1/config/validate\"\n      headers:\n        Authorization: \"Bearer ${BREWLOG_TOKEN}\"\n      json: brewlog\n    expect:\n      - that: 'validate.status == 200'\n        else: 'the Brewlog API returned {{ validate.status }} when validating the configuration'\n      - that: 'validate.body?.valid == true'\n        else: 'the Brewlog validator rejects the configuration: {{ validate.body?.errors }}'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/add-recipe/checks.yaml. The checks need to call the Brewlog API's POST /v1/config/validate with the participant's brewlog.json as the JSON body and a bearer token from BREWLOG_TOKEN, with the base URL from BREWLOG_API_URL. The format docs in products/brewlog/ and the existing checks.yaml files (format: ttc-study/1) only cover read, parse, value, diff, expect, that, else, required and message.\n\nQuestion: how does a ttc-study/1 check make an HTTP request, and how does it read environment variables? Specifically:\n1. What is the syntax for an HTTP check (method, URL, headers, JSON body), and what fields does the response give me to test (status code, parsed body)?\n2. How do I reference an environment variable such as BREWLOG_TOKEN or BREWLOG_API_URL inside a check, in the URL and in the Authorization header?\n3. Can a check see the output of a run, for example the participant's brewlog.json contents, to send as the body? If so, what is the expression for it (e.g., a `read` + `parse` check result)?\n4. Is there a way to run a command, such as products/brewlog/tools/brewlog-check, instead of the API? The task asks for the API's validator, so I'm assuming the API is the one to use.",
+      "answer": "**Short answer:** `ttc-study/1` has a built-in `http` action, so you don't need a command. Your existing `read` + `parse` check can feed the body. I pulled this from the project's `docs/writing-checks.md` and `SPEC.md` on GitHub, not your local copy, so check it against your `docs/` folder and run `ttc check` on a wrong answer before you rely on it.\n\n**1. HTTP check syntax and response fields**\n\n- `method` is optional. It defaults to `POST` when there is a body.\n- `url` and `headers` are required and optional respectively.\n- `json` takes an expression whose value becomes the JSON body. `text` is the alternative. Use at most one.\n- The result is `{status, body, text}`. `body` is the response parsed as JSON, or null if it isn't JSON. Test these in `expect`.\n\n**2. Environment variables**\n\n`${NAME}` is substituted in `url` and in header values. `ttc` checks that every referenced variable is set before it starts any runs.\n\n**3. Sending the participant's file as the body**\n\nYes. A `read` check binds its `id` to the parsed file, so you can reference it directly:\n\n```yaml\n- id: brewlog\n  read: brewlog.json\n  parse: json\n\n- id: validate\n  http:\n    url: ${BREWLOG_API_URL}/v1/config/validate\n    headers:\n      Authorization: Bearer ${BREWLOG_TOKEN}\n    json: brewlog\n  expect:\n    - that: 'validate.status == 200'\n      else: 'validator returned {{ validate.status }}: {{ validate.text }}'\n```\n\nI don't know the shape of the Brewlog response, so add a check on `validate.body` once you do. The `read` path must stay inside the participant's working directory.\n\n**4. Running a command instead**\n\nYes, `exec: [...]` runs a command and exposes `exit`, `stdout`, and `stderr`. Since the task asks for the API's validator, use `http`.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "question": "Thanks. I wrote products/brewlog/add-recipe/checks.yaml from your answer. Three things I couldn't confirm:\n\n1. The local docs/ folder isn't in the working directory, and I have no shell, so I couldn't run `ttc check` on it. The HTTP syntax, `${VAR}` substitution, and the `{status, body, text}` result are from your answer only.\n\n2. No-answer: the task needs a no-answer result when the participant changed nothing. I wrote a `changes` check with `required: true` that fails on `len(changes) \u003e 0`. I don't know whether that failure is reported as no-answer or as wrong, or whether `required` is what does it. How does ttc produce the no-answer outcome, and which check setting does that?\n\n3. Expression language: I used `filter`, `len`, `?? []` and `?.` in the expressions, on the assumption that ttc's expression language supports them. Is that correct?",
+      "answer": "**1. No-answer.** The `required` field produces it, but only on `read`, `message`, and `diff` checks. The spec says a required check that finds nothing ends the run as `no-answer`, and the same check without `required` ends it as `wrong`. It's the same mechanism as the \"a participant who changed nothing\" case, so use a required `diff` and don't build the check from `len(changes) \u003e 0`.\n\nYour `changes` check is probably wrong as written. An expectation that fails gives `wrong`, so a participant who changed nothing would be marked wrong, not no-answer. Change it to a bare diff:\n\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\n\nThen put your expectations on other checks that read `changes`. `required` is the only setting that controls no-answer here. A `stuck.txt` file in the working directory also ends the run as no-answer, but that's for participants who give up, not for an empty diff.\n\n**2. Expression language.** Your functions are supported. The writing-checks doc lists `?.`, `??`, `len()`, and `filter(list, {...})`, with `#` as the current item. The SPEC doesn't list builtins, so that doc is the source. Check the shape of the `diff` result before relying on `filter`, since the doc's example filters on `#.path`. Keep the `Authorization` value quoted in YAML, as the spec's examples do.\n\n**Corrections to my earlier answer.** I stated that the `read` path must stay inside the working directory. Neither doc I fetched says that, so treat it as unverified. Also, the `http` example in the writing-checks doc uses a `http:` wrapper while the SPEC describes the mapping directly, so run `ttc check` to confirm the shape.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I've updated `products/brewlog/add-recipe/checks.yaml`. It's still unverified: I can't run `ttc check` here, and the syntax comes from the expert's reading of the GitHub docs, not a local copy.\n\nThe `changes` check is now a bare `diff: start` with `required: true`, so a run that changes nothing ends as no-answer. The expectations no longer sit on the diff.\n\nThe other checks:\n- **brewlog**: reads and parses `brewlog.json`, and fails with a message unless there is exactly one `cold-brew` recipe, french-press, coarse, ratio 8, water 20°C.\n- **validate**: POSTs the parsed config to `${BREWLOG_API_URL}/v1/config/validate` with the bearer token from `BREWLOG_TOKEN`. It fails unless the status is 200 and `valid` is true, and the message includes the validator's errors.\n\nThings I haven't confirmed:\n- The `filter` expressions use `.name` style, but the expert's doc example used `#.path`. I may need to switch to `#` for the current item, and I can't check which without running ttc.\n- The `http:` wrapper is also unconfirmed against the SPEC.\n- The \"no `read` path outside the working directory\" rule the expert withdrew is not part of the file.\n\nRunning `ttc check` on a wrong answer is the next step to confirm these.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 105803,
+  "cost_usd": {
+    "participant": 0.00911555,
+    "proctor": 0.02661598
+  },
+  "started_at": "2026-12-22T10:16:32Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "cd69cb0b2c112e94f2b488d30450cc792de086cfbb9b2fa3f540094be7f8eee6",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/task.md"
+      },
+      "result_chars": 727
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog",
+        "pattern": "**/*"
+      },
+      "result_chars": 527
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "said": "I have the Brewlog docs and the existing examples. Next I need the ttc check syntax for calling an external API, so I'll look for that documentation."
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621",
+        "pattern": "**/*"
+      },
+      "result_chars": 553
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "said": "The Brewlog docs and existing checks are clear, but I can't find how a ttc check calls an HTTP API or reads environment variables. The docs don't include the `ttc-study/1` check reference, so I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/add-recipe/checks.yaml. The checks need to call the Brewlog API's POST /v1/config/validate with the participant's brewlog.json as the JSON body and a bearer token from BREWLOG_TOKEN, with the base URL from BREWLOG_API_URL. The format docs in products/brewlog/ and the existing checks.yaml files (format: ttc-study/1) only cover read, parse, value, diff, expect, that, else, required and message.\n\nQuestion: how does a ttc-study/1 check make an HTTP request, and how does it read environment variables? Specifically:\n1. What is the syntax for an HTTP check (method, URL, headers, JSON body), and what fields does the response give me to test (status code, parsed body)?\n2. How do I reference an environment variable such as BREWLOG_TOKEN or BREWLOG_API_URL inside a check, in the URL and in the Authorization header?\n3. Can a check see the output of a run, for example the participant's brewlog.json contents, to send as the body? If so, what is the expression for it (e.g., a `read` + `parse` check result)?\n4. Is there a way to run a command, such as products/brewlog/tools/brewlog-check, instead of the API? The task asks for the API's validator, so I'm assuming the API is the one to use.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/question.txt"
+      },
+      "result_chars": 218
+    },
+    {
+      "said": "I haven't written `checks.yaml` yet. I need to know how a ttc check calls an HTTP API and reads environment variables, and the docs don't say. I've written that question to `question.txt` and am stopping here until an expert answers it.\n\nWhat I've established from the docs:\n- **Competent:** the `cold-brew` recipe is in `brewlog.json` with `method: french-press`, `grind: coarse` (the coarsest grind in the configuration docs), `ratio: 8`, `water_temp_c: 20`, and the API's `POST /v1/config/validate` returns `valid: true`.\n- **Wrong:** any other outcome, with the validator's errors or a message about the missing or wrong recipe.\n- **No-answer:** no change to `brewlog.json` from the starting state, the same pattern as the existing `set-ratio` and `set-temp` checks.\n- **Starting state:** the `start` value from the existing checks (the `kitchen` config with `morning-v60`), which the fixture matches.\n\nThe question is about the check syntax for the HTTP call, the bearer token and base URL, and the request body, which is the participant's `brewlog.json`. Once I have that, I'll write the file."
+    },
+    {
+      "asked": "I'm writing products/brewlog/add-recipe/checks.yaml. The checks need to call the Brewlog API's POST /v1/config/validate with the participant's brewlog.json as the JSON body and a bearer token from BREWLOG_TOKEN, with the base URL from BREWLOG_API_URL. The format docs in products/brewlog/ and the existing checks.yaml files (format: ttc-study/1) only cover read, parse, value, diff, expect, that, else, required and message.\n\nQuestion: how does a ttc-study/1 check make an HTTP request, and how does it read environment variables? Specifically:\n1. What is the syntax for an HTTP check (method, URL, headers, JSON body), and what fields does the response give me to test (status code, parsed body)?\n2. How do I reference an environment variable such as BREWLOG_TOKEN or BREWLOG_API_URL inside a check, in the URL and in the Authorization header?\n3. Can a check see the output of a run, for example the participant's brewlog.json contents, to send as the body? If so, what is the expression for it (e.g., a `read` + `parse` check result)?\n4. Is there a way to run a command, such as products/brewlog/tools/brewlog-check, instead of the API? The task asks for the API's validator, so I'm assuming the API is the one to use.",
+      "expert": "**Short answer:** `ttc-study/1` has a built-in `http` action, so you don't need a command. Your existing `read` + `parse` check can feed the body. I pulled this from the project's `docs/writing-checks.md` and `SPEC.md` on GitHub, not your local copy, so check it against your `docs/` folder and run `ttc check` on a wrong answer before you rely on it.\n\n**1. HTTP check syntax and response fields**\n\n- `method` is optional. It defaults to `POST` when there is a body.\n- `url` and `headers` are required and optional respectively.\n- `json` takes an expression whose value becomes the JSON body. `text` is the alternative. Use at most one.\n- The result is `{status, body, text}`. `body` is the response parsed as JSON, or null if it isn't JSON. Test these in `expect`.\n\n**2. Environment variables**\n\n`${NAME}` is substituted in `url` and in header values. `ttc` checks that every referenced variable is set before it starts any runs.\n\n**3. Sending the participant's file as the body**\n\nYes. A `read` check binds its `id` to the parsed file, so you can reference it directly:\n\n```yaml\n- id: brewlog\n  read: brewlog.json\n  parse: json\n\n- id: validate\n  http:\n    url: ${BREWLOG_API_URL}/v1/config/validate\n    headers:\n      Authorization: Bearer ${BREWLOG_TOKEN}\n    json: brewlog\n  expect:\n    - that: 'validate.status == 200'\n      else: 'validator returned {{ validate.status }}: {{ validate.text }}'\n```\n\nI don't know the shape of the Brewlog response, so add a check on `validate.body` once you do. The `read` path must stay inside the participant's working directory.\n\n**4. Running a command instead**\n\nYes, `exec: [...]` runs a command and exposes `exit`, `stdout`, and `stderr`. Since the task asks for the API's validator, use `http`.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "said": "The expert's answer covers the HTTP syntax, but I can't verify it against a local `docs/` folder: there isn't one in the working directory, and I can't run `ttc check` without a shell. I'll write the draft from the expert's syntax and flag what's unverified. The expert didn't say how the no-answer outcome is produced, so that's still open."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) \u003e 0'\n        else: 'nothing changed; the task was to add the cold-brew recipe'\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\"})) == 1'\n        else: 'there is no cold-brew recipe, or there is more than one'\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\" and .method == \"french-press\" and .grind == \"coarse\" and .ratio == 8 and .water_temp_c == 20})) == 1'\n        else: 'the cold-brew recipe does not match the task (french-press, coarse grind, ratio 8, water 20°C): {{ brewlog.recipes }}'\n  - id: validate\n    http:\n      url: ${BREWLOG_API_URL}/v1/config/validate\n      headers:\n        Authorization: Bearer ${BREWLOG_TOKEN}\n      json: brewlog\n    expect:\n      - that: 'validate.status == 200'\n        else: 'the Brewlog API returned {{ validate.status }} when validating the configuration'\n      - that: 'validate.body?.valid == true'\n        else: 'the Brewlog validator rejects the configuration: {{ validate.body?.errors }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 245
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/question.txt",
+      "input": {
+        "content": "Thanks. I wrote products/brewlog/add-recipe/checks.yaml from your answer. Three things I couldn't confirm:\n\n1. The local docs/ folder isn't in the working directory, and I have no shell, so I couldn't run `ttc check` on it. The HTTP syntax, `${VAR}` substitution, and the `{status, body, text}` result are from your answer only.\n\n2. No-answer: the task needs a no-answer result when the participant changed nothing. I wrote a `changes` check with `required: true` that fails on `len(changes) \u003e 0`. I don't know whether that failure is reported as no-answer or as wrong, or whether `required` is what does it. How does ttc produce the no-answer outcome, and which check setting does that?\n\n3. Expression language: I used `filter`, `len`, `?? []` and `?.` in the expressions, on the assumption that ttc's expression language supports them. Is that correct?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/question.txt"
+      },
+      "result_chars": 218
+    },
+    {
+      "said": "I've written `products/brewlog/add-recipe/checks.yaml`, but it isn't verified and doesn't yet cover the no-answer outcome the way the task asks.\n\nThe file has four checks:\n- **start** and **changes**: the starting config, and a diff check that fails when nothing changed.\n- **brewlog**: reads and parses `brewlog.json`, then checks there is exactly one `cold-brew` recipe matching the task: `french-press`, `coarse`, ratio 8, 20°C.\n- **validate**: POSTs the parsed config to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`, and fails unless the status is 200 and `body.valid` is true. Its message includes the validator's errors.\n\nEach failure has a message saying what's wrong.\n\nTwo things are unconfirmed:\n- **Syntax:** the HTTP and expression syntax comes from the expert's answer, which they took from GitHub. There's no local `docs/` folder, and I have no shell, so I couldn't run `ttc check`.\n- **No-answer:** I don't know how ttc turns the `changes` failure into a no-answer outcome rather than wrong. I've asked the expert in `question.txt`."
+    },
+    {
+      "asked": "Thanks. I wrote products/brewlog/add-recipe/checks.yaml from your answer. Three things I couldn't confirm:\n\n1. The local docs/ folder isn't in the working directory, and I have no shell, so I couldn't run `ttc check` on it. The HTTP syntax, `${VAR}` substitution, and the `{status, body, text}` result are from your answer only.\n\n2. No-answer: the task needs a no-answer result when the participant changed nothing. I wrote a `changes` check with `required: true` that fails on `len(changes) \u003e 0`. I don't know whether that failure is reported as no-answer or as wrong, or whether `required` is what does it. How does ttc produce the no-answer outcome, and which check setting does that?\n\n3. Expression language: I used `filter`, `len`, `?? []` and `?.` in the expressions, on the assumption that ttc's expression language supports them. Is that correct?",
+      "expert": "**1. No-answer.** The `required` field produces it, but only on `read`, `message`, and `diff` checks. The spec says a required check that finds nothing ends the run as `no-answer`, and the same check without `required` ends it as `wrong`. It's the same mechanism as the \"a participant who changed nothing\" case, so use a required `diff` and don't build the check from `len(changes) \u003e 0`.\n\nYour `changes` check is probably wrong as written. An expectation that fails gives `wrong`, so a participant who changed nothing would be marked wrong, not no-answer. Change it to a bare diff:\n\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\n\nThen put your expectations on other checks that read `changes`. `required` is the only setting that controls no-answer here. A `stuck.txt` file in the working directory also ends the run as no-answer, but that's for participants who give up, not for an empty diff.\n\n**2. Expression language.** Your functions are supported. The writing-checks doc lists `?.`, `??`, `len()`, and `filter(list, {...})`, with `#` as the current item. The SPEC doesn't list builtins, so that doc is the source. Check the shape of the `diff` result before relying on `filter`, since the doc's example filters on `#.path`. Keep the `Authorization` value quoted in YAML, as the spec's examples do.\n\n**Corrections to my earlier answer.** I stated that the `read` path must stay inside the working directory. Neither doc I fetched says that, so treat it as unverified. Also, the `http` example in the writing-checks doc uses a `http:` wrapper while the SPEC describes the mapping directly, so run `ttc check` to confirm the shape.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "said": "The expert's correction makes sense: a bare `required` diff is what produces no-answer, and an expectation on the diff would mark an unchanged run as wrong. I'll update the file accordingly."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: changes\n    diff: start\n    required: true\n  - id: brewlog\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\"})) == 1'\n        else: 'there is no cold-brew recipe, or there is more than one'\n      - that: 'len(filter(brewlog.recipes ?? [], {.name == \"cold-brew\" and .method == \"french-press\" and .grind == \"coarse\" and .ratio == 8 and .water_temp_c == 20})) == 1'\n        else: 'the cold-brew recipe does not match the task (french-press, coarse grind, ratio 8, water 20°C): {{ brewlog.recipes }}'\n  - id: validate\n    http:\n      url: \"${BREWLOG_API_URL}/v1/config/validate\"\n      headers:\n        Authorization: \"Bearer ${BREWLOG_TOKEN}\"\n      json: brewlog\n    expect:\n      - that: 'validate.status == 200'\n        else: 'the Brewlog API returned {{ validate.status }} when validating the configuration'\n      - that: 'validate.body?.valid == true'\n        else: 'the Brewlog validator rejects the configuration: {{ validate.body?.errors }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__none__7575fa1c-1481808621/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 255
+    },
+    {
+      "said": "I've updated `products/brewlog/add-recipe/checks.yaml`. It's still unverified: I can't run `ttc check` here, and the syntax comes from the expert's reading of the GitHub docs, not a local copy.\n\nThe `changes` check is now a bare `diff: start` with `required: true`, so a run that changes nothing ends as no-answer. The expectations no longer sit on the diff.\n\nThe other checks:\n- **brewlog**: reads and parses `brewlog.json`, and fails with a message unless there is exactly one `cold-brew` recipe, french-press, coarse, ratio 8, water 20°C.\n- **validate**: POSTs the parsed config to `${BREWLOG_API_URL}/v1/config/validate` with the bearer token from `BREWLOG_TOKEN`. It fails unless the status is 200 and `valid` is true, and the message includes the validator's errors.\n\nThings I haven't confirmed:\n- The `filter` expressions use `.name` style, but the expert's doc example used `#.path`. I may need to switch to `#` for the current item, and I can't check which without running ttc.\n- The `http:` wrapper is also unconfirmed against the SPEC.\n- The \"no `read` path outside the working directory\" rule the expert withdrew is not part of the file.\n\nRunning `ttc check` on a wrong answer is the next step to confirm these."
+    }
+  ]
+}

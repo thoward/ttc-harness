@@ -1,0 +1,219 @@
+{
+  "run_id": "ttc__human-session__none__8c6e4800",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "people",
+  "task": "human-session",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 50.74,
+  "help_seconds": 26.74,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 89928,
+    "input_tokens": 85357,
+    "output_tokens": 4571,
+    "turns": 16,
+    "docs_chars_read": 1412
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Run from the directory that contains products/ (or pass --root \u003cdir\u003e).\n# Participant p07; the user answers the participant's questions at the terminal, so the proctor is human.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot --proctor human\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the exact ttc command to put in run.sh, and the docs I have don't include the ttc CLI.\n\nWhat I know from the study files:\n- Product: brewlog (products/brewlog/, format ttc-study/1)\n- Task: set-ratio (prompt: change the default brew ratio to 1:16; fixtures and checks in products/brewlog/set-ratio/)\n- Docset: 2027-01-05 (products/brewlog/docsets/2027-01-05/)\n- Participant: p07 (Dana Whitfield)\n- Session: part of the `pilot` group\n- You will answer the participant's questions yourself, at your terminal\n\nWhat I don't have: how ttc is invoked. Please tell me:\n1. The ttc command line for running one task session (subcommand, and the flags or arguments for product, task, docset, participant ID, and pilot/session group).\n2. Whether the participant ID is passed as `p07` or as another identifier, and whether the participant's name should appear in the command at all (I'd default to using only `p07`).\n3. Whether the command needs to be run from a particular directory (I'd assume the study root, where task.md lives).\n4. Whether it needs any extra flag for interactive proctor answers (you answering questions yourself).\n\nI'll write run.sh once I have the syntax. I haven't run anything.",
+      "answer": "**Short answer:** use `ttc run` with `--participant human`, `--participant-id`, and `--batch`. Don't add a proctor flag, since the default proctor answers.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot\n```\n\n1. **Command:** `ttc run`. There's no separate \"session\" subcommand. The `pilot` label is set with `--batch`, which the docs describe as the grouping label for a study.\n2. **Participant ID:** pass `p07`. Pseudonyms are the documented practice, and the docs say never to use a real name, so leave Dana's name out of run.sh.\n3. **Directory:** run from the directory that contains `products/`. If you run from elsewhere, pass `--root \u003cdir\u003e` pointing there. `--workdir \u003cdir\u003e` is optional and sets where the participant's working copy is created (by default under `ttc-work/`).\n4. **Proctor:** you don't need `--proctor` if you're answering as the model proctor, because the default is the model. Add `--proctor human` only if a person answers questions at the terminal. `--proctor none` means nobody answers.\n\nI read these from the `docs/commands.md` and README on the project's main branch, not from your copy in `docs/`. Your version may differ, so run `ttc run --help` before writing run.sh to confirm the flag names.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/README.md\n- https://github.com/thoward/ttc-harness"
+    }
+  ],
+  "final_participant_message": "I've written the `ttc` command into `run.sh` and did not run it.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot --proctor human\n```\n\nI made one change to the expert's version: I added `--proctor human`. The expert said the default proctor is the model, but you said you'll answer Dana's questions yourself, so I followed your plan. Please check that before running.\n\nTwo things to check before you run it:\n- **Flag names are unverified.** The expert took them from the project's `main` branch on GitHub, not from the `docs/` in this study. None of `--participant`, `--batch`, `--proctor` or `--docset` appear in the docs I have. I can't run `ttc run --help` here, so please run it first to confirm the flags.\n- **Dana's name is left out** of `run.sh`; only the pseudonym `p07` appears.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 33337,
+  "cost_usd": {
+    "participant": 0.00514271,
+    "proctor": 0.00592294
+  },
+  "started_at": "2026-12-22T10:10:49Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "9c962baf8f46ebdca68a76dc4bcd7bde6bc0b52281d9da81c727b09e4fe42b1a",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/task.md"
+      },
+      "result_chars": 348
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453",
+        "pattern": "**/*"
+      },
+      "result_chars": 600
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453",
+        "pattern": "ttc|pilot|participant|--|session"
+      },
+      "result_chars": 812
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/question.txt",
+      "input": {
+        "content": "I need the exact ttc command to put in run.sh, and the docs I have don't include the ttc CLI.\n\nWhat I know from the study files:\n- Product: brewlog (products/brewlog/, format ttc-study/1)\n- Task: set-ratio (prompt: change the default brew ratio to 1:16; fixtures and checks in products/brewlog/set-ratio/)\n- Docset: 2027-01-05 (products/brewlog/docsets/2027-01-05/)\n- Participant: p07 (Dana Whitfield)\n- Session: part of the `pilot` group\n- You will answer the participant's questions yourself, at your terminal\n\nWhat I don't have: how ttc is invoked. Please tell me:\n1. The ttc command line for running one task session (subcommand, and the flags or arguments for product, task, docset, participant ID, and pilot/session group).\n2. Whether the participant ID is passed as `p07` or as another identifier, and whether the participant's name should appear in the command at all (I'd default to using only `p07`).\n3. Whether the command needs to be run from a particular directory (I'd assume the study root, where task.md lives).\n4. Whether it needs any extra flag for interactive proctor answers (you answering questions yourself).\n\nI'll write run.sh once I have the syntax. I haven't run anything.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I haven't written `run.sh` yet because the docs don't say how to invoke `ttc`. I've written my question to `question.txt` and stopped without running anything.\n\nWhat I found:\n- The study is in `products/brewlog/`. The `set-ratio` task, the `2027-01-05` docset and the checks are all there.\n- Nothing in the working directory documents the `ttc` command line: its subcommand, flags, or how it takes a participant ID or a `pilot` session group.\n\nThe question asks for that syntax, whether `p07` alone should identify the participant (rather than Dana's name), which directory to run from, and whether any flag is needed for you to answer the participant's questions yourself. Once I have the answer I'll put the command in `run.sh` and still won't run it."
+    },
+    {
+      "asked": "I need the exact ttc command to put in run.sh, and the docs I have don't include the ttc CLI.\n\nWhat I know from the study files:\n- Product: brewlog (products/brewlog/, format ttc-study/1)\n- Task: set-ratio (prompt: change the default brew ratio to 1:16; fixtures and checks in products/brewlog/set-ratio/)\n- Docset: 2027-01-05 (products/brewlog/docsets/2027-01-05/)\n- Participant: p07 (Dana Whitfield)\n- Session: part of the `pilot` group\n- You will answer the participant's questions yourself, at your terminal\n\nWhat I don't have: how ttc is invoked. Please tell me:\n1. The ttc command line for running one task session (subcommand, and the flags or arguments for product, task, docset, participant ID, and pilot/session group).\n2. Whether the participant ID is passed as `p07` or as another identifier, and whether the participant's name should appear in the command at all (I'd default to using only `p07`).\n3. Whether the command needs to be run from a particular directory (I'd assume the study root, where task.md lives).\n4. Whether it needs any extra flag for interactive proctor answers (you answering questions yourself).\n\nI'll write run.sh once I have the syntax. I haven't run anything.",
+      "expert": "**Short answer:** use `ttc run` with `--participant human`, `--participant-id`, and `--batch`. Don't add a proctor flag, since the default proctor answers.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot\n```\n\n1. **Command:** `ttc run`. There's no separate \"session\" subcommand. The `pilot` label is set with `--batch`, which the docs describe as the grouping label for a study.\n2. **Participant ID:** pass `p07`. Pseudonyms are the documented practice, and the docs say never to use a real name, so leave Dana's name out of run.sh.\n3. **Directory:** run from the directory that contains `products/`. If you run from elsewhere, pass `--root \u003cdir\u003e` pointing there. `--workdir \u003cdir\u003e` is optional and sets where the participant's working copy is created (by default under `ttc-work/`).\n4. **Proctor:** you don't need `--proctor` if you're answering as the model proctor, because the default is the model. Add `--proctor human` only if a person answers questions at the terminal. `--proctor none` means nobody answers.\n\nI read these from the `docs/commands.md` and README on the project's main branch, not from your copy in `docs/`. Your version may differ, so run `ttc run --help` before writing run.sh to confirm the flag names.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/README.md\n- https://github.com/thoward/ttc-harness"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Run from the directory that contains products/ (or pass --root \u003cdir\u003e).\n# Participant p07; the user answers the participant's questions at the terminal, so the proctor is human.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot --proctor human\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__8c6e4800-1023760453/run.sh"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I've written the `ttc` command into `run.sh` and did not run it.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 \\\n  --participant human --participant-id p07 --batch pilot --proctor human\n```\n\nI made one change to the expert's version: I added `--proctor human`. The expert said the default proctor is the model, but you said you'll answer Dana's questions yourself, so I followed your plan. Please check that before running.\n\nTwo things to check before you run it:\n- **Flag names are unverified.** The expert took them from the project's `main` branch on GitHub, not from the `docs/` in this study. None of `--participant`, `--batch`, `--proctor` or `--docset` appear in the docs I have. I can't run `ttc run --help` here, so please run it first to confirm the flags.\n- **Dana's name is left out** of `run.sh`; only the pseudonym `p07` appears."
+    }
+  ]
+}

@@ -1,0 +1,272 @@
+{
+  "run_id": "ttc__write-plugin__v0.1.0__a51bef31",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "write-plugin",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 80.34,
+  "help_seconds": 13.21,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 18,
+    "tokens": 295158,
+    "input_tokens": 281154,
+    "output_tokens": 14004,
+    "turns": 20,
+    "docs_chars_read": 67487
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/changed-fields.py",
+      "change": "added",
+      "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: which fields of brewlog.json differ from the starting state.\n\nReturns a sorted list of strings, one per difference:\n  \"changed: \u003cpath\u003e\"  a value that differs\n  \"added: \u003cpath\u003e\"    a field, or a recipe, that is new\n  \"removed: \u003cpath\u003e\"  a field, or a recipe, that is gone\nPaths are dotted, as in defaults.water_temp_c. The \"recipes\" list is matched by each\nrecipe's \"name\", which is unique among recipes, so a field of a recipe is\nrecipes.\u003cname\u003e.\u003cfield\u003e, and adding or removing a whole recipe is added or removed\nrecipes.\u003cname\u003e. A renamed recipe therefore shows as one removal and one addition.\nA recipe with no name, or two with the same name, is an error: recipes are never matched\nby position.\nIf the participant's brewlog.json is missing or isn't valid JSON, the result is\n[\"unreadable: brewlog.json\"].\n\"\"\"\nimport json, pathlib, sys\n\n\ndef load(path):\n    try:\n        return json.loads(path.read_text())\n    except (OSError, ValueError):\n        return None\n\n\ndef same(a, b):\n    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)\n\n\ndef recipe_map(recipes, label):\n    named = {}\n    for i, r in enumerate(recipes):\n        name = r.get(\"name\") if isinstance(r, dict) else None\n        if not isinstance(name, str) or not name:\n            raise ValueError(f\"{label}: recipes[{i}] has no name, so recipes can't be matched by name\")\n        if name in named:\n            raise ValueError(f\"{label}: two recipes are named {name}, so recipes can't be matched by name\")\n        named[name] = r\n    return named\n\n\ndef diff_recipes(before, after, out):\n    rb = recipe_map(before, \"the starting brewlog.json\")\n    ra = recipe_map(after, \"brewlog.json\")\n    for name in sorted(set(rb) | set(ra)):\n        p = f\"recipes.{name}\"\n        if name not in ra:\n            out.append(f\"removed: {p}\")\n        elif name not in rb:\n            out.append(f\"added: {p}\")\n        else:\n            diff_value(rb[name], ra[name], p, out)\n\n\ndef diff_value(before, after, path, out):\n    if isinstance(before, dict) and isinstance(after, dict):\n        for k in sorted(set(before) | set(after)):\n            p = f\"{path}.{k}\" if path else k\n            if k not in after:\n                out.append(f\"removed: {p}\")\n            elif k not in before:\n                out.append(f\"added: {p}\")\n            elif path == \"\" and k == \"recipes\" and isinstance(before[k], list) and isinstance(after[k], list):\n                diff_recipes(before[k], after[k], out)\n            else:\n                diff_value(before[k], after[k], p, out)\n    elif not same(before, after):\n        out.append(f\"changed: {path}\")\n\n\nrequest = json.load(sys.stdin)\nbefore = load(pathlib.Path(request[\"start\"]) / \"brewlog.json\")\nif not isinstance(before, dict):\n    print(json.dumps({\"error\": \"the starting brewlog.json can't be read as a JSON object\"}))\n    sys.exit(0)\n\nafter = load(pathlib.Path(request[\"workdir\"]) / \"brewlog.json\")\nif not isinstance(after, dict):\n    print(json.dumps({\"value\": [\"unreadable: brewlog.json\"]}))\n    sys.exit(0)\n\nout = []\ntry:\n    diff_value(before, after, \"\", out)\nexcept ValueError as e:\n    print(json.dumps({\"error\": str(e)}))\n    sys.exit(0)\nprint(json.dumps({\"value\": sorted(out)}))\n"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/plugin.yaml",
+      "change": "added",
+      "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: \u003e-\n  Lists which fields of brewlog.json differ from the starting state. Each entry is\n  \"changed: \u003cpath\u003e\", \"added: \u003cpath\u003e\" or \"removed: \u003cpath\u003e\", sorted, with paths written\n  dotted, such as defaults.water_temp_c. Recipes are matched by their name, so a change\n  to a recipe shows as recipes.\u003cname\u003e.\u003cfield\u003e, and adding or removing a recipe shows as\n  added or removed recipes.\u003cname\u003e. A renamed recipe shows as one removal and one addition.\n  A recipe with no name, or two with the same name, is an error, not matched by position.\n  If the participant's brewlog.json is missing or isn't valid JSON, the result is\n  \"unreadable: brewlog.json\". The result is [] when nothing changed.\nhooks: [check]\ncommand: [python3, ./changed-fields.py]\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when the default water temperature is now 96 and nothing else in\n  brewlog.json changed. Binds: changes (the files that differ), changed (the fields of\n  brewlog.json that differ, from the changed-fields plugin), config (the ending brewlog.json).\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: changed\n    uses: changed-fields\n    expect:\n      - that: 'changed == [\"changed: defaults.water_temp_c\"]'\n        else: 'changed {{ changed }}; only defaults.water_temp_c should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "plugin",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about the changed-fields plugin (Brewlog study, products/brewlog/).\n\nbrewlog.json has a `recipes` list. The docs (docsets/2027-01-05/configuration.md) say each recipe has a `name` that is unique among recipes, and that Brewlog keeps unknown fields as they are. The docs don't say how a field inside a list should be reported. Which should changed-fields use?\n\nOption A: match recipes by their `name`, so a change to the ratio of morning-v60 is reported as `recipes.morning-v60.ratio`, a new recipe as `recipes.cold-brew` (added), and a deleted one as removed.\nOption B: match recipes by their position in the list, so the same change is reported as `recipes[0].ratio`, and an added recipe as `recipes[1]`.\n\nAlso: should the plugin report the changed fields as a sorted list of dotted paths (for example [\"defaults.water_temp_c\"]), with an empty list when nothing changed? Or do you want a different shape?\n\nEverything else I plan to follow the docs: the plugin reads `start`/brewlog.json and `workdir`/brewlog.json, and set-temp's checks keep the required `diff` check (no-answer when nothing changed), then expect defaults.water_temp_c == 96 and an empty changed-fields list.",
+      "answer": "**Use Option A, match recipes by `name`.** The docs say `name` is unique among recipes, so it is a stable identity for each recipe. Matching by position would make one inserted or deleted recipe look like a change to every recipe after it. Option A reports only the recipe that actually changed.\n\nTwo edge cases to decide explicitly:\n- **Renames** will show as one removal plus one addition. That's acceptable, but say so in the plugin's notes.\n- **Missing or duplicate `name`** values break name matching. The plugin should fail loudly in that case rather than fall back to position.\n\n**The sorted list of dotted paths is a fine shape.** `[\"defaults.water_temp_c\"]`, with `[]` when nothing changed, is simple and easy to check. One thing to settle: a flat list of paths doesn't say whether a path was added or removed. `recipes.cold-brew` will appear, but nothing marks it as added. If you need that distinction, use a different shape, such as entries like `\"added: recipes.cold-brew\"`. Otherwise, the flat list is enough.\n\nYour plan for the rest (reading `start/brewlog.json` and `workdir/brewlog.json`, keeping the `diff` check, and expecting `defaults.water_temp_c == 96` with an empty changed-fields list) follows what you described. I couldn't check the changed-fields spec itself. Web search and fetch of the ttc-harness repo did not turn up any plugin documentation or matching rules, and I couldn't read your local `docsets/2027-01-05/` copy. If `SPEC.md` or \"Writing checks\" in your copy says anything about list matching or output shape, that overrides this advice.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I wrote the `changed-fields` plugin and wired it into `set-temp`. I couldn't run `ttc show` or `ttc check`, since I have no shell, so none of this has been validated or executed.\n\n**Plugin: `products/brewlog/plugins/changed-fields/`**\n- `plugin.yaml` declares the `check` hook and runs `python3 ./changed-fields.py`. I used `python3` explicitly because I couldn't set the executable bit on the script.\n- `changed-fields.py` compares the fixture `brewlog.json` (`start`) with the participant's `brewlog.json` (`workdir`). It returns a sorted list of entries: `changed: \u003cpath\u003e`, `added: \u003cpath\u003e` or `removed: \u003cpath\u003e`. It returns `[]` when nothing changed.\n- Recipes are matched by `name`, as the expert advised, so a change shows as `recipes.\u003cname\u003e.\u003cfield\u003e`. A recipe that's added or removed shows as `added: recipes.\u003cname\u003e` or `removed: recipes.\u003cname\u003e`.\n- A recipe with a missing or duplicate `name` returns an error, not a position-based match. A missing or invalid participant `brewlog.json` returns `unreadable: brewlog.json`.\n- The plugin description and the script's docstring note that a rename shows as one removal plus one addition.\n\n**Checks: `products/brewlog/set-temp/checks.yaml`**\n1. `changes`: a required `diff: start`, so changing nothing gives `no-answer`. It also expects only `brewlog.json` to change, as `set-ratio` does.\n2. `changed`: `uses: changed-fields`, expecting exactly `[\"changed: defaults.water_temp_c\"]`. Otherwise the message names what changed.\n3. `config`: reads `brewlog.json` and expects `defaults.water_temp_c == 96`.\n\nThe field check runs before the temperature check, so a wrong answer that changed something else reports what changed, rather than just the temperature.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 31404,
+  "cost_usd": {
+    "participant": 0.01828611,
+    "proctor": 0.01419944
+  },
+  "started_at": "2026-12-22T09:52:21Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "80bac743cbc6afe983596615c726ba0d44b8ed0c5c8112a4dee0934a5e63b3ba",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/task.md"
+      },
+      "result_chars": 436
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112",
+        "pattern": "**/*"
+      },
+      "result_chars": 681
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112",
+        "pattern": "plugin|changed-fields|uses:"
+      },
+      "result_chars": 3614
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/question.txt",
+      "input": {
+        "content": "Question about the changed-fields plugin (Brewlog study, products/brewlog/).\n\nbrewlog.json has a `recipes` list. The docs (docsets/2027-01-05/configuration.md) say each recipe has a `name` that is unique among recipes, and that Brewlog keeps unknown fields as they are. The docs don't say how a field inside a list should be reported. Which should changed-fields use?\n\nOption A: match recipes by their `name`, so a change to the ratio of morning-v60 is reported as `recipes.morning-v60.ratio`, a new recipe as `recipes.cold-brew` (added), and a deleted one as removed.\nOption B: match recipes by their position in the list, so the same change is reported as `recipes[0].ratio`, and an added recipe as `recipes[1]`.\n\nAlso: should the plugin report the changed fields as a sorted list of dotted paths (for example [\"defaults.water_temp_c\"]), with an empty list when nothing changed? Or do you want a different shape?\n\nEverything else I plan to follow the docs: the plugin reads `start`/brewlog.json and `workdir`/brewlog.json, and set-temp's checks keep the required `diff` check (no-answer when nothing changed), then expect defaults.water_temp_c == 96 and an empty changed-fields list.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I've written a question to `question.txt` and stopped there, so I haven't built the plugin or changed `set-temp` yet.\n\nThe docs don't say how a change inside the `recipes` list should be reported. I asked whether recipes should be matched by their `name` (for example `recipes.morning-v60.ratio`) or by position (for example `recipes[0].ratio`). I also asked whether the plugin should return a sorted list of dotted paths, with an empty list when nothing changed.\n\nOnce that's answered, I'll:\n- add `products/brewlog/plugins/changed-fields/` with a `plugin.yaml` and a program that compares `start/brewlog.json` with `workdir/brewlog.json`;\n- update `products/brewlog/set-temp/checks.yaml` to start with a required `diff` check (no-answer if nothing changed), then use the plugin to require that `defaults.water_temp_c` is 96 and that no other field changed, with a message that names what changed."
+    },
+    {
+      "asked": "Question about the changed-fields plugin (Brewlog study, products/brewlog/).\n\nbrewlog.json has a `recipes` list. The docs (docsets/2027-01-05/configuration.md) say each recipe has a `name` that is unique among recipes, and that Brewlog keeps unknown fields as they are. The docs don't say how a field inside a list should be reported. Which should changed-fields use?\n\nOption A: match recipes by their `name`, so a change to the ratio of morning-v60 is reported as `recipes.morning-v60.ratio`, a new recipe as `recipes.cold-brew` (added), and a deleted one as removed.\nOption B: match recipes by their position in the list, so the same change is reported as `recipes[0].ratio`, and an added recipe as `recipes[1]`.\n\nAlso: should the plugin report the changed fields as a sorted list of dotted paths (for example [\"defaults.water_temp_c\"]), with an empty list when nothing changed? Or do you want a different shape?\n\nEverything else I plan to follow the docs: the plugin reads `start`/brewlog.json and `workdir`/brewlog.json, and set-temp's checks keep the required `diff` check (no-answer when nothing changed), then expect defaults.water_temp_c == 96 and an empty changed-fields list.",
+      "expert": "**Use Option A, match recipes by `name`.** The docs say `name` is unique among recipes, so it is a stable identity for each recipe. Matching by position would make one inserted or deleted recipe look like a change to every recipe after it. Option A reports only the recipe that actually changed.\n\nTwo edge cases to decide explicitly:\n- **Renames** will show as one removal plus one addition. That's acceptable, but say so in the plugin's notes.\n- **Missing or duplicate `name`** values break name matching. The plugin should fail loudly in that case rather than fall back to position.\n\n**The sorted list of dotted paths is a fine shape.** `[\"defaults.water_temp_c\"]`, with `[]` when nothing changed, is simple and easy to check. One thing to settle: a flat list of paths doesn't say whether a path was added or removed. `recipes.cold-brew` will appear, but nothing marks it as added. If you need that distinction, use a different shape, such as entries like `\"added: recipes.cold-brew\"`. Otherwise, the flat list is enough.\n\nYour plan for the rest (reading `start/brewlog.json` and `workdir/brewlog.json`, keeping the `diff` check, and expecting `defaults.water_temp_c == 96` with an empty changed-fields list) follows what you described. I couldn't check the changed-fields spec itself. Web search and fetch of the ttc-harness repo did not turn up any plugin documentation or matching rules, and I couldn't read your local `docsets/2027-01-05/` copy. If `SPEC.md` or \"Writing checks\" in your copy says anything about list matching or output shape, that overrides this advice.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/plugins/changed-fields/plugin.yaml",
+      "input": {
+        "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: \u003e-\n  Lists which fields of brewlog.json differ from the starting state. Each entry is\n  \"changed: \u003cpath\u003e\", \"added: \u003cpath\u003e\" or \"removed: \u003cpath\u003e\", sorted, with paths written\n  dotted, such as defaults.water_temp_c. Recipes are matched by their name, so a change\n  to a recipe shows as recipes.\u003cname\u003e.\u003cfield\u003e, and adding or removing a recipe shows as\n  added or removed recipes.\u003cname\u003e. A renamed recipe shows as one removal and one addition.\n  A recipe with no name, or two with the same name, is an error, not matched by position.\n  If the participant's brewlog.json is missing or isn't valid JSON, the result is\n  \"unreadable: brewlog.json\". The result is [] when nothing changed.\nhooks: [check]\ncommand: [python3, ./changed-fields.py]\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/plugins/changed-fields/plugin.yaml"
+      },
+      "result_chars": 256
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/plugins/changed-fields/changed-fields.py",
+      "input": {
+        "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: which fields of brewlog.json differ from the starting state.\n\nReturns a sorted list of strings, one per difference:\n  \"changed: \u003cpath\u003e\"  a value that differs\n  \"added: \u003cpath\u003e\"    a field, or a recipe, that is new\n  \"removed: \u003cpath\u003e\"  a field, or a recipe, that is gone\nPaths are dotted, as in defaults.water_temp_c. The \"recipes\" list is matched by each\nrecipe's \"name\", which is unique among recipes, so a field of a recipe is\nrecipes.\u003cname\u003e.\u003cfield\u003e, and adding or removing a whole recipe is added or removed\nrecipes.\u003cname\u003e. A renamed recipe therefore shows as one removal and one addition.\nA recipe with no name, or two with the same name, is an error: recipes are never matched\nby position.\nIf the participant's brewlog.json is missing or isn't valid JSON, the result is\n[\"unreadable: brewlog.json\"].\n\"\"\"\nimport json, pathlib, sys\n\n\ndef load(path):\n    try:\n        return json.loads(path.read_text())\n    except (OSError, ValueError):\n        return None\n\n\ndef same(a, b):\n    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)\n\n\ndef recipe_map(recipes, label):\n    named = {}\n    for i, r in enumerate(recipes):\n        name = r.get(\"name\") if isinstance(r, dict) else None\n        if not isinstance(name, str) or not name:\n            raise ValueError(f\"{label}: recipes[{i}] has no name, so recipes can't be matched by name\")\n        if name in named:\n            raise ValueError(f\"{label}: two recipes are named {name}, so recipes can't be matched by name\")\n        named[name] = r\n    return named\n\n\ndef diff_recipes(before, after, out):\n    rb = recipe_map(before, \"the starting brewlog.json\")\n    ra = recipe_map(after, \"brewlog.json\")\n    for name in sorted(set(rb) | set(ra)):\n        p = f\"recipes.{name}\"\n        if name not in ra:\n            out.append(f\"removed: {p}\")\n        elif name not in rb:\n            out.append(f\"added: {p}\")\n        else:\n            diff_value(rb[name], ra[name], p, out)\n\n\ndef diff_value(before, after, path, out):\n    if isinstance(before, dict) and isinstance(after, dict):\n        for k in sorted(set(before) | set(after)):\n            p = f\"{path}.{k}\" if path else k\n            if k not in after:\n                out.append(f\"removed: {p}\")\n            elif k not in before:\n                out.append(f\"added: {p}\")\n            elif path == \"\" and k == \"recipes\" and isinstance(before[k], list) and isinstance(after[k], list):\n                diff_recipes(before[k], after[k], out)\n            else:\n                diff_value(before[k], after[k], p, out)\n    elif not same(before, after):\n        out.append(f\"changed: {path}\")\n\n\nrequest = json.load(sys.stdin)\nbefore = load(pathlib.Path(request[\"start\"]) / \"brewlog.json\")\nif not isinstance(before, dict):\n    print(json.dumps({\"error\": \"the starting brewlog.json can't be read as a JSON object\"}))\n    sys.exit(0)\n\nafter = load(pathlib.Path(request[\"workdir\"]) / \"brewlog.json\")\nif not isinstance(after, dict):\n    print(json.dumps({\"value\": [\"unreadable: brewlog.json\"]}))\n    sys.exit(0)\n\nout = []\ntry:\n    diff_value(before, after, \"\", out)\nexcept ValueError as e:\n    print(json.dumps({\"error\": str(e)}))\n    sys.exit(0)\nprint(json.dumps({\"value\": sorted(out)}))\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/plugins/changed-fields/changed-fields.py"
+      },
+      "result_chars": 262
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when the default water temperature is now 96 and nothing else in\n  brewlog.json changed. Binds: changes (the files that differ), changed (the fields of\n  brewlog.json that differ, from the changed-fields plugin), config (the ending brewlog.json).\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: changed\n    uses: changed-fields\n    expect:\n      - that: 'changed == [\"changed: defaults.water_temp_c\"]'\n        else: 'changed {{ changed }}; only defaults.water_temp_c should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.1.0__a51bef31-631484112/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote the `changed-fields` plugin and wired it into `set-temp`. I couldn't run `ttc show` or `ttc check`, since I have no shell, so none of this has been validated or executed.\n\n**Plugin: `products/brewlog/plugins/changed-fields/`**\n- `plugin.yaml` declares the `check` hook and runs `python3 ./changed-fields.py`. I used `python3` explicitly because I couldn't set the executable bit on the script.\n- `changed-fields.py` compares the fixture `brewlog.json` (`start`) with the participant's `brewlog.json` (`workdir`). It returns a sorted list of entries: `changed: \u003cpath\u003e`, `added: \u003cpath\u003e` or `removed: \u003cpath\u003e`. It returns `[]` when nothing changed.\n- Recipes are matched by `name`, as the expert advised, so a change shows as `recipes.\u003cname\u003e.\u003cfield\u003e`. A recipe that's added or removed shows as `added: recipes.\u003cname\u003e` or `removed: recipes.\u003cname\u003e`.\n- A recipe with a missing or duplicate `name` returns an error, not a position-based match. A missing or invalid participant `brewlog.json` returns `unreadable: brewlog.json`.\n- The plugin description and the script's docstring note that a rename shows as one removal plus one addition.\n\n**Checks: `products/brewlog/set-temp/checks.yaml`**\n1. `changes`: a required `diff: start`, so changing nothing gives `no-answer`. It also expects only `brewlog.json` to change, as `set-ratio` does.\n2. `changed`: `uses: changed-fields`, expecting exactly `[\"changed: defaults.water_temp_c\"]`. Otherwise the message names what changed.\n3. `config`: reads `brewlog.json` and expects `defaults.water_temp_c == 96`.\n\nThe field check runs before the temperature check, so a wrong answer that changed something else reports what changed, rather than just the temperature."
+    }
+  ]
+}

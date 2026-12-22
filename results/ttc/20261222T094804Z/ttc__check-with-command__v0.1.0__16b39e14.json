@@ -1,0 +1,228 @@
+{
+  "run_id": "ttc__check-with-command__v0.1.0__16b39e14",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-command",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 37.49,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 16,
+    "tokens": 112096,
+    "input_tokens": 103822,
+    "output_tokens": 8274,
+    "turns": 17,
+    "docs_chars_read": 41826
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that brewlog.json has the cold-brew recipe the task asks for (french-press, grind coarse,\n  ratio 8, water 20 C) and that brewlog-check accepts the configuration. Binds: changes, config,\n  recipe, checker.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: recipe\n    let: 'filter(config.recipes ?? [], {.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(recipe) == 1'\n        else: 'there is no cold-brew recipe; the recipes are {{ map(config.recipes ?? [], .name) }}'\n      - that: 'recipe[0].method == \"french-press\"'\n        else: 'the cold-brew method is {{ recipe[0].method }}, not french-press'\n      - that: 'recipe[0].grind == \"coarse\"'\n        else: 'the cold-brew grind is {{ recipe[0].grind }}, not coarse (the coarsest grind Brewlog supports)'\n      - that: 'recipe[0].ratio == 8'\n        else: 'the cold-brew ratio is {{ recipe[0].ratio }}, not 8'\n      - that: 'recipe[0].water_temp_c == 20'\n        else: 'the cold-brew water_temp_c is {{ recipe[0].water_temp_c }}, not 20'\n  - id: checker\n    exec: ['../tools/brewlog-check', 'brewlog.json']\n    parse: json\n    expect:\n      - that: 'checker.exit == 0'\n        else: 'brewlog-check rejects the configuration: {{ checker.stdout.errors }}'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` (I have no shell), so the file is unverified.\n\nThe checks, in order:\n\n1. **`changes`**: a required `diff` against the start state. A participant who changes nothing gets `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. If it's missing or unparseable, the run is `wrong`.\n3. **`recipe`**: finds the `cold-brew` recipe and requires it to be `french-press`, grind `coarse`, ratio `8` and `water_temp_c` `20`. Each mismatch has its own message, such as \"the cold-brew grind is medium, not coarse\".\n4. **`checker`**: runs `../tools/brewlog-check brewlog.json` and requires exit 0. On failure, the message quotes the checker's errors.\n\nThings to check before relying on it:\n\n- **Executable bit.** The checker is run directly, as the docs show. I can't see file permissions, so if `brewlog-check` isn't executable, this check will error as a study problem rather than grade the participant. Running it through `python3` would avoid that but adds a dependency.\n- **`french-press` requirement.** The task says \"for our French press\", so I required that method. Drop that expectation if the method shouldn't be graded.\n- **No check on other config.** The task doesn't say other settings must stay unchanged, so I didn't add that. The `changes` check only confirms something was edited.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.01080731,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:02:49Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "cee543c4af430f8d9224075a344fe99a6866e810e74b025de66438205e001497",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/task.md"
+      },
+      "result_chars": 566
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog",
+        "pattern": "**/*"
+      },
+      "result_chars": 527
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "said": "Brewlog's docs and checker are clear. Before writing the YAML, I need the ttc check format: how a command check is written, how its output is read, and how \"no-answer\" is detected. Looking for that spec in the working directory."
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077",
+        "pattern": "**/*"
+      },
+      "result_chars": 679
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "I have what I need. The format is `ttc-study/1`, and the checker is documented as `brewlog-check brewlog.json`, which exits 0 when valid. The grind order in the docs ends with `coarse`, so that's the coarsest grind. The task says \"for our French press\", so I'll require `method: french-press` too. I'll write the checks file now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that brewlog.json has the cold-brew recipe the task asks for (french-press, grind coarse,\n  ratio 8, water 20 C) and that brewlog-check accepts the configuration. Binds: changes, config,\n  recipe, checker.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: recipe\n    let: 'filter(config.recipes ?? [], {.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(recipe) == 1'\n        else: 'there is no cold-brew recipe; the recipes are {{ map(config.recipes ?? [], .name) }}'\n      - that: 'recipe[0].method == \"french-press\"'\n        else: 'the cold-brew method is {{ recipe[0].method }}, not french-press'\n      - that: 'recipe[0].grind == \"coarse\"'\n        else: 'the cold-brew grind is {{ recipe[0].grind }}, not coarse (the coarsest grind Brewlog supports)'\n      - that: 'recipe[0].ratio == 8'\n        else: 'the cold-brew ratio is {{ recipe[0].ratio }}, not 8'\n      - that: 'recipe[0].water_temp_c == 20'\n        else: 'the cold-brew water_temp_c is {{ recipe[0].water_temp_c }}, not 20'\n  - id: checker\n    exec: ['../tools/brewlog-check', 'brewlog.json']\n    parse: json\n    expect:\n      - that: 'checker.exit == 0'\n        else: 'brewlog-check rejects the configuration: {{ checker.stdout.errors }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__v0.1.0__16b39e14-3969748077/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 251
+    },
+    {
+      "said": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` (I have no shell), so the file is unverified.\n\nThe checks, in order:\n\n1. **`changes`**: a required `diff` against the start state. A participant who changes nothing gets `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. If it's missing or unparseable, the run is `wrong`.\n3. **`recipe`**: finds the `cold-brew` recipe and requires it to be `french-press`, grind `coarse`, ratio `8` and `water_temp_c` `20`. Each mismatch has its own message, such as \"the cold-brew grind is medium, not coarse\".\n4. **`checker`**: runs `../tools/brewlog-check brewlog.json` and requires exit 0. On failure, the message quotes the checker's errors.\n\nThings to check before relying on it:\n\n- **Executable bit.** The checker is run directly, as the docs show. I can't see file permissions, so if `brewlog-check` isn't executable, this check will error as a study problem rather than grade the participant. Running it through `python3` would avoid that but adds a dependency.\n- **`french-press` requirement.** The task says \"for our French press\", so I required that method. Drop that expectation if the method shouldn't be graded.\n- **No check on other config.** The task doesn't say other settings must stay unchanged, so I didn't add that. The `changes` check only confirms something was edited."
+    }
+  ]
+}

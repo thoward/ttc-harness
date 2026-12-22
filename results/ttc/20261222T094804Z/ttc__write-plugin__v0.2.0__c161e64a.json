@@ -1,0 +1,305 @@
+{
+  "run_id": "ttc__write-plugin__v0.2.0__c161e64a",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "write-plugin",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 102.47,
+  "help_seconds": 27.41,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 20,
+    "tokens": 323292,
+    "input_tokens": 308353,
+    "output_tokens": 14939,
+    "turns": 22,
+    "docs_chars_read": 65542
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/changed-fields.py",
+      "change": "added",
+      "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: report which fields of a JSON file the participant changed.\n\nCompares the participant's file (in the working directory) with the task's fixture (in the\nstart directory), as parsed JSON, so whitespace and key order don't count. Changes are reported\nas paths, sorted:\n\n- object keys are dotted: defaults.water_temp_c\n- a list whose items are all objects with unique string \"name\"s is matched by name:\n  recipes[morning-v60].ratio. A recipe added or removed is one entry: recipes[cold-brew]\n- any other list is compared whole, at its own path\n- added and removed keys count, under their full path\n\nIf the participant's file is missing, or isn't a JSON object, the value is null, which the\nchecks judge. If the fixture is missing or isn't a JSON object, or the request is bad, that's\nan error in the study.\n\"\"\"\nimport json\nimport pathlib\nimport sys\n\n\ndef fail(message):\n    print(json.dumps({\"error\": message}))\n    sys.exit(1)\n\n\ndef kind(v):\n    if isinstance(v, bool):\n        return \"bool\"\n    if isinstance(v, (int, float)):\n        return \"number\"\n    if v is None:\n        return \"null\"\n    if isinstance(v, str):\n        return \"string\"\n    if isinstance(v, list):\n        return \"list\"\n    if isinstance(v, dict):\n        return \"object\"\n    return \"other\"\n\n\ndef same(a, b):\n    \"\"\"Equal as JSON values: true and 1 differ; 96 and 96.0 are the same.\"\"\"\n    if kind(a) != kind(b):\n        return False\n    if kind(a) == \"list\":\n        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))\n    if kind(a) == \"object\":\n        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)\n    return a == b\n\n\ndef keyed(items):\n    \"\"\"A list whose items are all objects with unique string names.\"\"\"\n    if not all(isinstance(i, dict) and isinstance(i.get(\"name\"), str) for i in items):\n        return False\n    names = [i[\"name\"] for i in items]\n    return len(set(names)) == len(names)\n\n\ndef join(path, key):\n    return f\"{path}.{key}\" if path else key\n\n\ndef diff(a, b, path):\n    if same(a, b):\n        return []\n    if kind(a) == \"object\" and kind(b) == \"object\":\n        out = []\n        for key in sorted(set(a) | set(b)):\n            p = join(path, key)\n            if key not in a or key not in b:\n                out.append(p)\n            else:\n                out += diff(a[key], b[key], p)\n        return out\n    if kind(a) == \"list\" and kind(b) == \"list\" and keyed(a) and keyed(b):\n        ia = {i[\"name\"]: i for i in a}\n        ib = {i[\"name\"]: i for i in b}\n        out = []\n        for name in sorted(set(ia) | set(ib)):\n            p = f\"{path}[{name}]\"\n            if name not in ia or name not in ib:\n                out.append(p)\n            else:\n                out += diff(ia[name], ib[name], p)\n        return out\n    return [path]\n\n\ndef main():\n    try:\n        request = json.load(sys.stdin)\n    except ValueError as e:\n        fail(f\"the request isn't JSON: {e}\")\n    if not isinstance(request, dict):\n        fail(\"the request isn't a JSON object\")\n\n    options = request.get(\"options\") or {}\n    name = options.get(\"file\", \"brewlog.json\")\n    start = request.get(\"start\")\n    workdir = request.get(\"workdir\")\n    if not start or not workdir:\n        fail(\"the request has no start or workdir\")\n\n    try:\n        baseline = json.loads((pathlib.Path(start) / name).read_text())\n    except (OSError, ValueError) as e:\n        fail(f\"can't read the starting {name}: {e}\")\n    if kind(baseline) != \"object\":\n        fail(f\"the starting {name} isn't a JSON object\")\n\n    try:\n        current = json.loads((pathlib.Path(workdir) / name).read_text())\n    except (OSError, ValueError):\n        value = None\n    else:\n        if kind(current) != \"object\":\n            value = None\n        else:\n            value = sorted(set(diff(baseline, current, \"\")))\n\n    print(json.dumps({\"value\": value}))\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/plugin.yaml",
+      "change": "added",
+      "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: \u003e-\n  Reports which fields of a JSON file the participant changed, compared with the task's\n  fixture, as a sorted list of paths. Nested keys are dotted (defaults.water_temp_c). Recipes,\n  which have unique names, are matched by name (recipes[morning-v60].ratio), and a recipe\n  added or removed is one entry (recipes[cold-brew]). Added and removed keys count as changes.\n  If the participant's file is missing or isn't a JSON object, the value is null.\nhooks: [check]\ncommand: [python3, changed-fields.py]     # relative to the plugin's directory\noptions: [file]                           # the JSON file to compare; default brewlog.json\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when the default water temperature is 96 and nothing else in brewlog.json\n  changed. Binds no names the task needs from earlier checks.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: changed\n    uses: changed-fields\n    with: {file: brewlog.json}\n    expect:\n      - that: 'changed != nil'\n        else: 'brewlog.json is missing or not valid JSON'\n      - that: 'changed == [\"defaults.water_temp_c\"]'\n        else: 'changed {{ changed }}; only defaults.water_temp_c should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "plugin",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about the `changed-fields` plugin for the Brewlog study (products/brewlog/).\n\nThe docs say what brewlog.json looks like (docsets/2027-01-05/configuration.md), but not how a plugin should name a changed \"field\". Please tell me:\n\n1. Granularity for nested objects: should `defaults.water_temp_c` be reported as the dotted path \"defaults.water_temp_c\" (one entry per changed leaf value)? Or as the top-level key \"defaults\"?\n\n2. Recipes: the `recipes` list entries each have a unique `name`. If a participant changes `ratio` on the recipe \"morning-v60\", should that be reported as something like `recipes[morning-v60].ratio` (matched by name), or as `recipes[0].ratio` (matched by position)? Should a recipe that is added or removed be reported as a change to `recipes`, or as a change to each of its fields?\n\n3. Added or removed keys: if a key is added or removed (for example, the participant adds `defaults.ratio_unit`, or deletes `name`), should it count as a changed field, and how should it be named?\n\n4. Missing or unreadable file: if the participant deletes brewlog.json, or leaves it unparseable, what should the plugin report? Should the plugin return an error (a study error), or a value the checks can judge (a wrong answer)?\n\n5. Output shape: is a plain sorted list of changed field paths, such as [\"defaults.water_temp_c\"], the result you want? And should the plugin take an option for the file name, with brewlog.json as the default, or always read brewlog.json?\n\nFor the set-temp checks I plan to require that the changed fields are exactly [\"defaults.water_temp_c\"] and that defaults.water_temp_c is 96. Tell me if that's wrong.",
+      "answer": "**Short answer:** Your check logic is mostly right, but I couldn't verify the Brewlog study or a `changed-fields` plugin. Neither appears in the public ttc repo, so the naming rules below are my recommendations, not documented behavior. Check them against your local `docs/` copy and TTC Study Format spec §7.\n\n**What the public docs do say:** A plugin is a program that reads one JSON request on stdin and prints `{\"value\": ...}` on success. It prints `{\"error\": ...}` (or exits non-zero) when it can't do its job, and ttc treats that as a study error, not a wrong answer. Options must be declared in `plugin.yaml`, and ttc rejects undeclared `with` options. The request includes `start` (the fixtures dir) and `workdir`, so the plugin can read the baseline from `start` and the participant's file from `workdir`.\n\n**Your questions:**\n\n1. **Nested objects:** Use dotted leaf paths, such as `defaults.water_temp_c`. Dotted leaves give you the precise answer your check needs.\n\n2. **Recipes:** Match by `name` (`recipes[morning-v60].ratio`). Positional indexes shift when a recipe is inserted or removed, which produces false changes. For an added or removed recipe, report one entry, `recipes[name]`, rather than every field. Document whichever you choose.\n\n3. **Added or removed keys:** Yes, count them as changed, using their full path (`defaults.ratio_unit`, `recipes[morning-v60].name`).\n\n4. **Missing or unparseable file:** Return a value the checks can judge, such as `null` or a sentinel, not an error. The participant deleting or breaking the file is a wrong answer. Reserve `error` for plugin-side failures, such as a bad request or a missing baseline. The public `line-count` example returns `null` for a missing file, which follows the same pattern.\n\n5. **Output shape:** A sorted list of path strings is fine. Compare parsed JSON values, not text, so whitespace and key order don't count as changes. For the file name, declare an option in `plugin.yaml` if the plugin is reused across studies. Otherwise hardcode `brewlog.json`.\n\n**Your checks:** `changed == [\"defaults.water_temp_c\"]` and `defaults.water_temp_c == 96` is correct if the task says only that one field should change. Make sure the value check compares a JSON number, not a string, and that a `null` result fails cleanly rather than crashing the expectation. If the task allows other edits, such as adding a note, the exact-list check will fail participants who did something reasonable, so loosen it to a superset check in that case.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I wrote the `changed-fields` plugin and the `set-temp` checks, but I couldn't run either. I have no shell, so `ttc check` and the plugin are untested.\n\n**Plugin** (`products/brewlog/plugins/changed-fields/`)\n- `plugin.yaml` declares the hook `check`, runs `python3 changed-fields.py`, and accepts one option, `file` (default `brewlog.json`).\n- `changed-fields.py` compares the participant's file in `workdir` with the fixture in `start`, as parsed JSON.\n- Changes are reported as a sorted list of paths:\n  - nested keys are dotted, e.g. `defaults.water_temp_c`;\n  - recipes are matched by `name`, e.g. `recipes[morning-v60].ratio`;\n  - an added or removed recipe is one entry, e.g. `recipes[cold-brew]`;\n  - added or removed keys count as changes.\n- If the participant's file is missing, unparseable, or not an object, the value is `null`. A missing fixture or a bad request is an error in the study.\n\nI used the expert's recommendations for these naming rules. The expert said they aren't documented, so the plugin's output format is my choice, not something the spec defines.\n\n**Checks** (`products/brewlog/set-temp/checks.yaml`)\n1. A required `diff`, so a participant who changed nothing is `no-answer`. Only `brewlog.json` may change, as in `set-ratio`.\n2. The plugin. It requires the file to be readable (`changed != nil`), and the changed fields to be exactly `[\"defaults.water_temp_c\"]`.\n3. `config.defaults?.water_temp_c == 96`, which gives a wrong answer that names the temperature the participant set.\n\nThe file is `python3 changed-fields.py` instead of a `./` script, so it doesn't need an execute bit that I can't set. I haven't run it. The first thing to do is `ttc show --product brewlog` and then `ttc check` on a few variants: unchanged, temperature only, temperature plus ratio, and a deleted file.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47258,
+  "cost_usd": {
+    "participant": 0.01919849,
+    "proctor": 0.016874550000000002
+  },
+  "started_at": "2026-12-22T10:04:42Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "80bac743cbc6afe983596615c726ba0d44b8ed0c5c8112a4dee0934a5e63b3ba",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/task.md"
+      },
+      "result_chars": 436
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 681
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "said": "Now the Brewlog product, its existing checks, and the set-temp fixture."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "said": "The plugin has to report changed fields of `brewlog.json`, and I need to know how the file's structure works (nested objects, recipes list). I'll check the Brewlog docset and the other docs."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "said": "The docs give the `brewlog.json` shape but don't settle how a plugin should name changes inside the `recipes` list, or how to handle a missing or added key. I'll search the docs and study for any existing convention before deciding whether to ask."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382",
+        "pattern": "(?i)(changed.fields|field path|dotted|recipes\\[|by name|plugin)"
+      },
+      "result_chars": 4153
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "The docs don't say how changes inside `recipes` should be named, or how to report added, removed, or missing keys. I'll ask rather than guess, since the answer determines what the plugin reports and what the checks compare against."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/question.txt",
+      "input": {
+        "content": "Question about the `changed-fields` plugin for the Brewlog study (products/brewlog/).\n\nThe docs say what brewlog.json looks like (docsets/2027-01-05/configuration.md), but not how a plugin should name a changed \"field\". Please tell me:\n\n1. Granularity for nested objects: should `defaults.water_temp_c` be reported as the dotted path \"defaults.water_temp_c\" (one entry per changed leaf value)? Or as the top-level key \"defaults\"?\n\n2. Recipes: the `recipes` list entries each have a unique `name`. If a participant changes `ratio` on the recipe \"morning-v60\", should that be reported as something like `recipes[morning-v60].ratio` (matched by name), or as `recipes[0].ratio` (matched by position)? Should a recipe that is added or removed be reported as a change to `recipes`, or as a change to each of its fields?\n\n3. Added or removed keys: if a key is added or removed (for example, the participant adds `defaults.ratio_unit`, or deletes `name`), should it count as a changed field, and how should it be named?\n\n4. Missing or unreadable file: if the participant deletes brewlog.json, or leaves it unparseable, what should the plugin report? Should the plugin return an error (a study error), or a value the checks can judge (a wrong answer)?\n\n5. Output shape: is a plain sorted list of changed field paths, such as [\"defaults.water_temp_c\"], the result you want? And should the plugin take an option for the file name, with brewlog.json as the default, or always read brewlog.json?\n\nFor the set-temp checks I plan to require that the changed fields are exactly [\"defaults.water_temp_c\"] and that defaults.water_temp_c is 96. Tell me if that's wrong.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/question.txt"
+      },
+      "result_chars": 218
+    },
+    {
+      "said": "I've stopped before writing the plugin and left a question for the expert in `question.txt`. I haven't created the `changed-fields` plugin or the `set-temp` checks yet.\n\nThe docs don't say how a plugin should name a changed field. The open points are:\n\n- **Nested keys:** whether `defaults.water_temp_c` should be reported as a dotted path or as the top-level key `defaults`.\n- **Recipes:** whether a change inside a recipe should be named by recipe name (`recipes[morning-v60].ratio`) or by position (`recipes[0].ratio`), and how added or removed recipes should appear.\n- **Added or removed keys:** whether they count as changes, and how they're named.\n- **Missing or unreadable `brewlog.json`:** whether that's a study error or a wrong answer.\n- **Output shape and options:** whether the result is a sorted list of paths, and whether the file name is an option.\n\nOnce the expert answers, I'll write:\n\n- `products/brewlog/plugins/changed-fields/plugin.yaml` and its program. It will compare the participant's `brewlog.json` with the fixture in the request's `start` directory.\n- `products/brewlog/set-temp/checks.yaml`. It will start with a required `diff` check, so a participant who changed nothing is `no-answer`. Then it will require that the changed fields are exactly `[\"defaults.water_temp_c\"]` and that the water temperature is 96. Otherwise the run is `wrong`, with a message saying what changed.\n\nI have no shell, so I can't run `ttc check` or the plugin. I'll only be able to check the files by reading them."
+    },
+    {
+      "asked": "Question about the `changed-fields` plugin for the Brewlog study (products/brewlog/).\n\nThe docs say what brewlog.json looks like (docsets/2027-01-05/configuration.md), but not how a plugin should name a changed \"field\". Please tell me:\n\n1. Granularity for nested objects: should `defaults.water_temp_c` be reported as the dotted path \"defaults.water_temp_c\" (one entry per changed leaf value)? Or as the top-level key \"defaults\"?\n\n2. Recipes: the `recipes` list entries each have a unique `name`. If a participant changes `ratio` on the recipe \"morning-v60\", should that be reported as something like `recipes[morning-v60].ratio` (matched by name), or as `recipes[0].ratio` (matched by position)? Should a recipe that is added or removed be reported as a change to `recipes`, or as a change to each of its fields?\n\n3. Added or removed keys: if a key is added or removed (for example, the participant adds `defaults.ratio_unit`, or deletes `name`), should it count as a changed field, and how should it be named?\n\n4. Missing or unreadable file: if the participant deletes brewlog.json, or leaves it unparseable, what should the plugin report? Should the plugin return an error (a study error), or a value the checks can judge (a wrong answer)?\n\n5. Output shape: is a plain sorted list of changed field paths, such as [\"defaults.water_temp_c\"], the result you want? And should the plugin take an option for the file name, with brewlog.json as the default, or always read brewlog.json?\n\nFor the set-temp checks I plan to require that the changed fields are exactly [\"defaults.water_temp_c\"] and that defaults.water_temp_c is 96. Tell me if that's wrong.",
+      "expert": "**Short answer:** Your check logic is mostly right, but I couldn't verify the Brewlog study or a `changed-fields` plugin. Neither appears in the public ttc repo, so the naming rules below are my recommendations, not documented behavior. Check them against your local `docs/` copy and TTC Study Format spec §7.\n\n**What the public docs do say:** A plugin is a program that reads one JSON request on stdin and prints `{\"value\": ...}` on success. It prints `{\"error\": ...}` (or exits non-zero) when it can't do its job, and ttc treats that as a study error, not a wrong answer. Options must be declared in `plugin.yaml`, and ttc rejects undeclared `with` options. The request includes `start` (the fixtures dir) and `workdir`, so the plugin can read the baseline from `start` and the participant's file from `workdir`.\n\n**Your questions:**\n\n1. **Nested objects:** Use dotted leaf paths, such as `defaults.water_temp_c`. Dotted leaves give you the precise answer your check needs.\n\n2. **Recipes:** Match by `name` (`recipes[morning-v60].ratio`). Positional indexes shift when a recipe is inserted or removed, which produces false changes. For an added or removed recipe, report one entry, `recipes[name]`, rather than every field. Document whichever you choose.\n\n3. **Added or removed keys:** Yes, count them as changed, using their full path (`defaults.ratio_unit`, `recipes[morning-v60].name`).\n\n4. **Missing or unparseable file:** Return a value the checks can judge, such as `null` or a sentinel, not an error. The participant deleting or breaking the file is a wrong answer. Reserve `error` for plugin-side failures, such as a bad request or a missing baseline. The public `line-count` example returns `null` for a missing file, which follows the same pattern.\n\n5. **Output shape:** A sorted list of path strings is fine. Compare parsed JSON values, not text, so whitespace and key order don't count as changes. For the file name, declare an option in `plugin.yaml` if the plugin is reused across studies. Otherwise hardcode `brewlog.json`.\n\n**Your checks:** `changed == [\"defaults.water_temp_c\"]` and `defaults.water_temp_c == 96` is correct if the task says only that one field should change. Make sure the value check compares a JSON number, not a string, and that a `null` result fails cleanly rather than crashing the expectation. If the task allows other edits, such as adding a note, the exact-list check will fail participants who did something reasonable, so loosen it to a superset check in that case.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)"
+    },
+    {
+      "said": "The expert's answers are usable, and they match the study's needs. I'll write the plugin following them: dotted paths for nested keys, recipes matched by name, added or removed keys counted, and a missing or unparseable file returning `null` for the check to judge. Plugin errors stay reserved for plugin-side failures."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/plugins/changed-fields/plugin.yaml",
+      "input": {
+        "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: \u003e-\n  Reports which fields of a JSON file the participant changed, compared with the task's\n  fixture, as a sorted list of paths. Nested keys are dotted (defaults.water_temp_c). Recipes,\n  which have unique names, are matched by name (recipes[morning-v60].ratio), and a recipe\n  added or removed is one entry (recipes[cold-brew]). Added and removed keys count as changes.\n  If the participant's file is missing or isn't a JSON object, the value is null.\nhooks: [check]\ncommand: [python3, changed-fields.py]     # relative to the plugin's directory\noptions: [file]                           # the JSON file to compare; default brewlog.json\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/plugins/changed-fields/plugin.yaml"
+      },
+      "result_chars": 257
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/plugins/changed-fields/changed-fields.py",
+      "input": {
+        "content": "#!/usr/bin/env python3\n\"\"\"changed-fields: report which fields of a JSON file the participant changed.\n\nCompares the participant's file (in the working directory) with the task's fixture (in the\nstart directory), as parsed JSON, so whitespace and key order don't count. Changes are reported\nas paths, sorted:\n\n- object keys are dotted: defaults.water_temp_c\n- a list whose items are all objects with unique string \"name\"s is matched by name:\n  recipes[morning-v60].ratio. A recipe added or removed is one entry: recipes[cold-brew]\n- any other list is compared whole, at its own path\n- added and removed keys count, under their full path\n\nIf the participant's file is missing, or isn't a JSON object, the value is null, which the\nchecks judge. If the fixture is missing or isn't a JSON object, or the request is bad, that's\nan error in the study.\n\"\"\"\nimport json\nimport pathlib\nimport sys\n\n\ndef fail(message):\n    print(json.dumps({\"error\": message}))\n    sys.exit(1)\n\n\ndef kind(v):\n    if isinstance(v, bool):\n        return \"bool\"\n    if isinstance(v, (int, float)):\n        return \"number\"\n    if v is None:\n        return \"null\"\n    if isinstance(v, str):\n        return \"string\"\n    if isinstance(v, list):\n        return \"list\"\n    if isinstance(v, dict):\n        return \"object\"\n    return \"other\"\n\n\ndef same(a, b):\n    \"\"\"Equal as JSON values: true and 1 differ; 96 and 96.0 are the same.\"\"\"\n    if kind(a) != kind(b):\n        return False\n    if kind(a) == \"list\":\n        return len(a) == len(b) and all(same(x, y) for x, y in zip(a, b))\n    if kind(a) == \"object\":\n        return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)\n    return a == b\n\n\ndef keyed(items):\n    \"\"\"A list whose items are all objects with unique string names.\"\"\"\n    if not all(isinstance(i, dict) and isinstance(i.get(\"name\"), str) for i in items):\n        return False\n    names = [i[\"name\"] for i in items]\n    return len(set(names)) == len(names)\n\n\ndef join(path, key):\n    return f\"{path}.{key}\" if path else key\n\n\ndef diff(a, b, path):\n    if same(a, b):\n        return []\n    if kind(a) == \"object\" and kind(b) == \"object\":\n        out = []\n        for key in sorted(set(a) | set(b)):\n            p = join(path, key)\n            if key not in a or key not in b:\n                out.append(p)\n            else:\n                out += diff(a[key], b[key], p)\n        return out\n    if kind(a) == \"list\" and kind(b) == \"list\" and keyed(a) and keyed(b):\n        ia = {i[\"name\"]: i for i in a}\n        ib = {i[\"name\"]: i for i in b}\n        out = []\n        for name in sorted(set(ia) | set(ib)):\n            p = f\"{path}[{name}]\"\n            if name not in ia or name not in ib:\n                out.append(p)\n            else:\n                out += diff(ia[name], ib[name], p)\n        return out\n    return [path]\n\n\ndef main():\n    try:\n        request = json.load(sys.stdin)\n    except ValueError as e:\n        fail(f\"the request isn't JSON: {e}\")\n    if not isinstance(request, dict):\n        fail(\"the request isn't a JSON object\")\n\n    options = request.get(\"options\") or {}\n    name = options.get(\"file\", \"brewlog.json\")\n    start = request.get(\"start\")\n    workdir = request.get(\"workdir\")\n    if not start or not workdir:\n        fail(\"the request has no start or workdir\")\n\n    try:\n        baseline = json.loads((pathlib.Path(start) / name).read_text())\n    except (OSError, ValueError) as e:\n        fail(f\"can't read the starting {name}: {e}\")\n    if kind(baseline) != \"object\":\n        fail(f\"the starting {name} isn't a JSON object\")\n\n    try:\n        current = json.loads((pathlib.Path(workdir) / name).read_text())\n    except (OSError, ValueError):\n        value = None\n    else:\n        if kind(current) != \"object\":\n            value = None\n        else:\n            value = sorted(set(diff(baseline, current, \"\")))\n\n    print(json.dumps({\"value\": value}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/plugins/changed-fields/changed-fields.py"
+      },
+      "result_chars": 263
+    },
+    {
+      "said": "Next, the `set-temp` checks. The required `diff` check makes a no-change run `no-answer`. The plugin check decides the rest, and the `null` case is handled before the temperature is read."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when the default water temperature is 96 and nothing else in brewlog.json\n  changed. Binds no names the task needs from earlier checks.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: changed\n    uses: changed-fields\n    with: {file: brewlog.json}\n    expect:\n      - that: 'changed != nil'\n        else: 'brewlog.json is missing or not valid JSON'\n      - that: 'changed == [\"defaults.water_temp_c\"]'\n        else: 'changed {{ changed }}; only defaults.water_temp_c should change'\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__v0.2.0__c161e64a-1463974382/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 243
+    },
+    {
+      "said": "I wrote the `changed-fields` plugin and the `set-temp` checks, but I couldn't run either. I have no shell, so `ttc check` and the plugin are untested.\n\n**Plugin** (`products/brewlog/plugins/changed-fields/`)\n- `plugin.yaml` declares the hook `check`, runs `python3 changed-fields.py`, and accepts one option, `file` (default `brewlog.json`).\n- `changed-fields.py` compares the participant's file in `workdir` with the fixture in `start`, as parsed JSON.\n- Changes are reported as a sorted list of paths:\n  - nested keys are dotted, e.g. `defaults.water_temp_c`;\n  - recipes are matched by `name`, e.g. `recipes[morning-v60].ratio`;\n  - an added or removed recipe is one entry, e.g. `recipes[cold-brew]`;\n  - added or removed keys count as changes.\n- If the participant's file is missing, unparseable, or not an object, the value is `null`. A missing fixture or a bad request is an error in the study.\n\nI used the expert's recommendations for these naming rules. The expert said they aren't documented, so the plugin's output format is my choice, not something the spec defines.\n\n**Checks** (`products/brewlog/set-temp/checks.yaml`)\n1. A required `diff`, so a participant who changed nothing is `no-answer`. Only `brewlog.json` may change, as in `set-ratio`.\n2. The plugin. It requires the file to be readable (`changed != nil`), and the changed fields to be exactly `[\"defaults.water_temp_c\"]`.\n3. `config.defaults?.water_temp_c == 96`, which gives a wrong answer that names the temperature the participant set.\n\nThe file is `python3 changed-fields.py` instead of a `./` script, so it doesn't need an execute bit that I can't set. I haven't run it. The first thing to do is `ttc show --product brewlog` and then `ttc check` on a few variants: unchanged, temperature only, temperature plus ratio, and a deleted file."
+    }
+  ]
+}

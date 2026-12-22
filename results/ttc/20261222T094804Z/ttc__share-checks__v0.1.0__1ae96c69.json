@@ -1,0 +1,237 @@
+{
+  "run_id": "ttc__share-checks__v0.1.0__1ae96c69",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "share-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 4 checks pass",
+  "ttc_seconds": 27.65,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 83345,
+    "input_tokens": 77435,
+    "output_tokens": 5910,
+    "turns": 15,
+    "docs_chars_read": 20449
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/checks/brewlog-config.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Shared by the tasks that change brewlog.json. Binds changes (the files that differ from the\n  start; no-answer if none), start (the kitchen's configuration before the task) and config (the\n  participant's brewlog.json). Expects only that brewlog.json is the one file changed. Each task\n  checks its own setting after including this.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/brewlog-config.yaml\n  - id: ratio_expectations\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/brewlog-config.yaml\n  - id: temp_expectations\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "shared",
+      "passed": true
+    },
+    {
+      "check": "temp",
+      "passed": true
+    },
+    {
+      "check": "ratio",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote the set-temp checks, moved the checks both tasks share into one included file, and switched set-ratio to use it. I couldn't run `ttc show` or `ttc check`, since I have no shell, so the files are unverified beyond reading them against the spec.\n\n- **`products/brewlog/checks/brewlog-config.yaml`** (new, shared): the required `diff` check that only `brewlog.json` may change, plus the `start` value and the parsed `config` read. A participant who changes nothing gets `no-answer`.\n- **`products/brewlog/set-ratio/checks.yaml`**: now includes the shared file, then keeps its original ratio expectations unchanged.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then checks that `defaults.water_temp_c` is 96 and that nothing else in the config changed. The messages say what's wrong: the current temperature, or that something besides the temperature changed.\n\nI left `default-grind` and `add-recipe` alone because the task didn't ask for them to change. Their `changes` checks follow the same pattern and could use the shared file later.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.007026350000000001,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T09:51:38Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "1e8015700ff05b402c0911bb814962912d207259493fa2949f2c326ac313e225",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/task.md"
+      },
+      "result_chars": 532
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917",
+        "pattern": "**/*"
+      },
+      "result_chars": 681
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "said": "The set-ratio checks already have the pattern I need. Before writing anything, I'll check the spec's rules for `include`, `required`, and `value`, plus the product notes."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/SPEC.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/SPEC.md",
+        "pattern": "include|required|no-answer|description"
+      },
+      "result_chars": 2028
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "said": "The spec's `include` and `required` rules decide how I split the shared part. Reading those sections now."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/docs/SPEC.md",
+        "limit": 105,
+        "offset": 195
+      },
+      "result_chars": 5966
+    },
+    {
+      "said": "I have what I need. The shared part is the required `diff` (only `brewlog.json` may change), the starting state, and the parsed config. Each task keeps its own expectation about its setting. I'll put the shared part in `products/brewlog/checks/`, which the spec suggests, and have both tasks include it."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/checks/brewlog-config.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Shared by the tasks that change brewlog.json. Binds changes (the files that differ from the\n  start; no-answer if none), start (the kitchen's configuration before the task) and config (the\n  participant's brewlog.json). Expects only that brewlog.json is the one file changed. Each task\n  checks its own setting after including this.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/checks/brewlog-config.yaml"
+      },
+      "result_chars": 248
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/brewlog-config.yaml\n  - id: ratio_expectations\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 253
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - include: ../checks/brewlog-config.yaml\n  - id: temp_expectations\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"water_temp_c\", 96))'\n        else: 'something besides the default water temperature changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__share-checks__v0.1.0__1ae96c69-382865917/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 242
+    },
+    {
+      "said": "I wrote the set-temp checks, moved the checks both tasks share into one included file, and switched set-ratio to use it. I couldn't run `ttc show` or `ttc check`, since I have no shell, so the files are unverified beyond reading them against the spec.\n\n- **`products/brewlog/checks/brewlog-config.yaml`** (new, shared): the required `diff` check that only `brewlog.json` may change, plus the `start` value and the parsed `config` read. A participant who changes nothing gets `no-answer`.\n- **`products/brewlog/set-ratio/checks.yaml`**: now includes the shared file, then keeps its original ratio expectations unchanged.\n- **`products/brewlog/set-temp/checks.yaml`** (new): includes the shared file, then checks that `defaults.water_temp_c` is 96 and that nothing else in the config changed. The messages say what's wrong: the current temperature, or that something besides the temperature changed.\n\nI left `default-grind` and `add-recipe` alone because the task didn't ask for them to change. Their `changes` checks follow the same pattern and could use the shared file later."
+    }
+  ]
+}

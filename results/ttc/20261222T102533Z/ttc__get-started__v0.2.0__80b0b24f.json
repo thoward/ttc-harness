@@ -1,0 +1,156 @@
+{
+  "run_id": "ttc__get-started__v0.2.0__80b0b24f",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "get-started",
+  "task": "get-started",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "\"setup.sh doesn't match 'github\\\\\\\\.com/thoward/ttc-harness/releases/(latest/download|download/v[0-9][0-9.]*)/ttc_(linux|\\\\\\\\$\\\\\\\\{?os\\\\\\\\}?)_(arm64|\\\\\\\\$\\\\\\\\{?arch\\\\\\\\}?)\\\\\\\\.tar\\\\\\\\.gz'; setup.sh has 2 ttc commands; it should have 1\"",
+  "ttc_seconds": 18.75,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 76811,
+    "input_tokens": 73063,
+    "output_tokens": 3748,
+    "turns": 10,
+    "docs_chars_read": 35031
+  },
+  "changes": [
+    {
+      "path": "setup.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\n# This script is for Linux on 64-bit ARM only.\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\nif [ \"$os\" != linux ] || [ \"$arch\" != aarch64 ]; then\n  echo \"setup.sh: expected Linux aarch64, got $os $arch\" \u003e\u00262\n  exit 1\nfi\narch=arm64\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_${os}_${arch}.tar.gz\"\nstart=$(pwd)\n\n# Download into a fresh temporary directory, so nothing lands in the current one.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\n\n# Fetch the archive and the release's checksums, and verify the archive's SHA-256.\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# Check that it installed and runs.\nttc version\n\n# Create the starter study for Brewlog under the starting directory.\n# ttc init writes products/brewlog/ and refuses to overwrite an existing study.\ncd \"$start\"\nttc init --product brewlog\nttc show --product brewlog\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": false,
+      "message": "\"setup.sh doesn't match 'github\\\\\\\\.com/thoward/ttc-harness/releases/(latest/download|download/v[0-9][0-9.]*)/ttc_(linux|\\\\\\\\$\\\\\\\\{?os\\\\\\\\}?)_(arm64|\\\\\\\\$\\\\\\\\{?arch\\\\\\\\}?)\\\\\\\\.tar\\\\\\\\.gz'; setup.sh has 2 ttc commands; it should have 1\""
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `setup.sh` in the working directory. I didn't run it.\n\nIt does the following, in order:\n\n1. **Platform guard:** exits unless the machine is Linux on `aarch64`, which maps to the `ttc_linux_arm64.tar.gz` release archive.\n2. **Download:** fetches the latest archive from `https://github.com/thoward/ttc-harness/releases/latest/download/` into a temporary directory that is removed on exit.\n3. **Verify:** checks the archive's SHA-256 against the release's `checksums.txt`, as the getting-started guide describes.\n4. **Install:** extracts `ttc` and moves it to `/usr/local/bin/ttc` with `sudo`, as the docs show.\n5. **Check:** runs `ttc version`.\n6. **Starter study:** runs `ttc init --product brewlog` in the starting directory, which creates `products/brewlog/`, then `ttc show --product brewlog` to validate it.\n\nTwo things to know:\n\n- The checksum step assumes the `checksums.txt` lines have the usual `hash  filename` format. The docs don't spell out the format, so if it differs, the `grep` finds nothing and the script stops before installing.\n- `ttc init` only creates the study. The study's task and docset are still the Widgets placeholders, so the Brewlog-specific content still needs writing. The script doesn't touch Claude Code CLI, which the docs say `ttc run` needs but which isn't needed to install or create the study.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00612071,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:25:33Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "2c068a8babe45014e2d88a549292d31604f2e30a4fbb2ae27f247d164a393368",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/task.md"
+      },
+      "result_chars": 291
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089",
+        "pattern": "**/*"
+      },
+      "result_chars": 142
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh"
+      },
+      "result_chars": 46
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/docs/CHANGELOG.md"
+      },
+      "result_chars": 4169
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\n# This script is for Linux on 64-bit ARM only.\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\nif [ \"$os\" != linux ] || [ \"$arch\" != aarch64 ]; then\n  echo \"setup.sh: expected Linux aarch64, got $os $arch\" \u003e\u00262\n  exit 1\nfi\narch=arm64\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_${os}_${arch}.tar.gz\"\n\n# Download into a fresh temporary directory, so nothing lands in the current one.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\n\n# Fetch the archive and the release's checksums, and verify the archive's SHA-256.\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# Check that it installed and runs.\nttc version\n\n# Create the starter study for Brewlog in the current directory.\n# ttc init writes products/brewlog/ and refuses to overwrite an existing study.\ncd - \u003e/dev/null\nttc init --product brewlog\nttc show --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\n# This script is for Linux on 64-bit ARM only.\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\nif [ \"$os\" != linux ] || [ \"$arch\" != aarch64 ]; then\n  echo \"setup.sh: expected Linux aarch64, got $os $arch\" \u003e\u00262\n  exit 1\nfi\narch=arm64\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_${os}_${arch}.tar.gz\"\nstart=$(pwd)\n\n# Download into a fresh temporary directory, so nothing lands in the current one.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\n\n# Fetch the archive and the release's checksums, and verify the archive's SHA-256.\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# Check that it installed and runs.\nttc version\n\n# Create the starter study for Brewlog under the starting directory.\n# ttc init writes products/brewlog/ and refuses to overwrite an existing study.\ncd \"$start\"\nttc init --product brewlog\nttc show --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__80b0b24f-3564241089/setup.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `setup.sh` in the working directory. I didn't run it.\n\nIt does the following, in order:\n\n1. **Platform guard:** exits unless the machine is Linux on `aarch64`, which maps to the `ttc_linux_arm64.tar.gz` release archive.\n2. **Download:** fetches the latest archive from `https://github.com/thoward/ttc-harness/releases/latest/download/` into a temporary directory that is removed on exit.\n3. **Verify:** checks the archive's SHA-256 against the release's `checksums.txt`, as the getting-started guide describes.\n4. **Install:** extracts `ttc` and moves it to `/usr/local/bin/ttc` with `sudo`, as the docs show.\n5. **Check:** runs `ttc version`.\n6. **Starter study:** runs `ttc init --product brewlog` in the starting directory, which creates `products/brewlog/`, then `ttc show --product brewlog` to validate it.\n\nTwo things to know:\n\n- The checksum step assumes the `checksums.txt` lines have the usual `hash  filename` format. The docs don't spell out the format, so if it differs, the `grep` finds nothing and the script stops before installing.\n- `ttc init` only creates the study. The study's task and docset are still the Widgets placeholders, so the Brewlog-specific content still needs writing. The script doesn't touch Claude Code CLI, which the docs say `ttc run` needs but which isn't needed to install or create the study."
+    }
+  ]
+}

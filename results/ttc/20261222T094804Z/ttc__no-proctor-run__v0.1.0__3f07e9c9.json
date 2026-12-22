@@ -1,0 +1,232 @@
+{
+  "run_id": "ttc__no-proctor-run__v0.1.0__3f07e9c9",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "no-proctor",
+  "task": "no-proctor-run",
+  "role": "changed in 0.2.0",
+  "docset": "v0.1.0",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: I can't write the no-proctor run.sh from the docs I have.\n\nThe task needs a batch in which no one answers the participant's questions. The docs in this working directory (ttc 0.1.0, dated 2026-12-20) don't provide that. `ttc run` only has `--proctor-model` (a model answers) and `--proctor human` (a person answers). The question limit is a fixed `max_help_rounds` of 5 with no setting.\n\nThe expert says the published docs on `main` have `--proctor none` (\"no one answers questions\", with `proctor_backend: none` in results). Those docs are newer than this copy. I can't verify the flag in the installed binary, because I have no shell, and I won't guess at it or work around it with `--proctor-model` or `--proctor human`. Either would give results that don't match the no-proctor design.\n\nTo finish this, someone needs to:\n1. Run `ttc version` and `ttc run --help` on the machine that will run the study.\n2. If `--proctor none` is there, tell me, and I'll write run.sh with:\n   ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n   with a comment saying the proctor is off and why.\n3. If it isn't there, update ttc to a version that has it, or ask the maintainer (thoward) what this version uses instead.\n\nrun.sh is unchanged (still the placeholder). Nothing has been run.",
+  "ttc_seconds": 83.98,
+  "help_seconds": 44.9,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 15,
+    "tokens": 330268,
+    "input_tokens": 324018,
+    "output_tokens": 6250,
+    "turns": 18,
+    "docs_chars_read": 74324
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [],
+  "qa": [
+    {
+      "question": "I need to run Brewlog with no proctor answering questions: when the participant can't find something in the docs, nothing should answer. The docs I have don't show how to do that with `ttc run`.\n\nThe options I can find are `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5) and `--proctor human` (a person answers). Neither turns the proctor off, and I can't find a flag for the question limit either (docs/results.md mentions `max_help_rounds`, fixed at 5, with no option to change it).\n\nHow do I run a batch where no question is answered? Is there a flag or setting for it, and if so, what is its exact name and value? If there isn't one, should I ask questions in a different way, or leave the proctor in place and say so in run.sh?\n\nPlanned command, once I know the proctor part:\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only",
+      "answer": "**Use `--proctor none`.** The published `docs/commands.md` lists it in the run options table as \"no one answers,\" with `agent` as the default. I couldn't confirm that from the source or `--help`, so run `ttc run --help` on your installed version first. Your copy may differ from the published one.\n\nWith `--proctor none`, the participant is told the docs are all it has and should write `stuck.txt` if they aren't enough. The results then record `proctor_backend: none`.\n\nThe 5-answer cap is not a setting I could find. The published results page gives `max_help_rounds` as a fixed 5, with no flag or config named. Questions past the cap still count toward ILF, but they go unanswered. For a no-proctor batch, `--proctor none` is the cleaner choice than relying on the cap.\n\nYour planned command becomes:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nPut a comment in run.sh saying the proctor is off and why. Don't leave the proctor on and just note it, because that would make this batch's results non-comparable to the no-proctor intent.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/results.md"
+    },
+    {
+      "question": "Thanks. I can't use `--proctor none` yet, because the docs in this working directory don't have it. I have docs/commands.md, docs/results.md, docs/README.md, docs/getting-started.md, docs/SPEC.md and docs/CHANGELOG.md (0.1.0, 2026-12-20). Here is what they say:\n\n- docs/commands.md, run options table: `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5, \"the proctor's model\") and `--participant human`. There is no `--proctor` option. The only proctor choice mentioned is `--proctor human`, in the \"People as participants\" section, where a person answers at the terminal. That section says \"The proctor model answers their questions, unless you add `--proctor human`\".\n- docs/results.md: `max_help_rounds` is \"the most questions the run would answer (5)\". No setting for it is named.\n- None of these files mention `--proctor none`, `proctor_backend: none`, or a `stuck.txt` instruction for a no-proctor run.\n\nI can't run `ttc run --help` (no shell), so I can't check the binary.\n\nCan you confirm, from this copy's docs or its `--help` output, whether `--proctor none` exists in this version? If it does, please give me the exact text of its entry (the flag, its default and its meaning), and confirm that this copy's `docs/commands.md` is out of date. If it doesn't, tell me what this version uses to stop the proctor from answering.",
+      "answer": "I can't read your working directory or run the binary, so I can't confirm `--proctor none` in your copy. I can tell you what the published docs say now, and that differs from your copy.\n\n**Published `docs/commands.md` on `main`** (fetched just now) has:\n\n- A run-options row: `--proctor none` with \"no one answers questions\", linked to a \"Runs without a proctor\" section. The row's default column reads `agent`, which looks like a table error. The section doesn't state a default, so treat `agent` as unconfirmed.\n- An example: `ttc run --product widgets --task all --docset 2027-01-05,none --reps 3 --proctor none`\n- The text \"With `--proctor none`, no one answers.\" and \"Results record `proctor_backend: none`.\"\n- `--proctor human`, as in your copy.\n\nI didn't fetch this in my earlier answer, so I shouldn't have presented those details as checked. They are now.\n\n**Your copy** (0.1.0, dated 2026-12-20) has none of that. The most likely explanation is that `--proctor none` was added after 0.1.0 and your copy predates it. I can't rule out a different cause, and the published CHANGELOG URL returned 404, so I couldn't check which version added it.\n\n**What I can't tell you:** how 0.1.0 stops the proctor. None of the docs you listed describe a no-proctor option, and I don't know of one. Don't try to work around it by pointing `--proctor-model` at something that doesn't answer, or by using `--proctor human` with nobody at the terminal. Either would produce results that don't match the no-proctor design.\n\n**Next steps:**\n\n1. Run `ttc version` on your machine and compare it with 0.1.0.\n2. If the installed version is older than the published docs, update ttc, then check `ttc run --help` for `--proctor none`.\n3. If it's current and `--proctor none` is still missing, ask the maintainer (thoward) which version added it, or what 0.1.0 uses instead.\n\nThe 5-question cap is still a fixed `max_help_rounds` of 5 in both copies. Nothing I found makes it configurable.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/CHANGELOG.md (404)"
+    }
+  ],
+  "final_participant_message": "I couldn't write the no-proctor `run.sh`, so I wrote `stuck.txt` explaining why. `run.sh` is still the placeholder, and nothing has been run.\n\nThe docs in this directory (ttc 0.1.0) have no way to stop the proctor from answering. `ttc run` only offers `--proctor-model` and `--proctor human`. The expert says the newer published docs have `--proctor none`, but I can't confirm that in the installed binary. I didn't want to guess at the flag or use one of the answering options, since either would give results that don't match the no-proctor design.\n\nThe command to use once `--proctor none` is confirmed is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nTo finish, someone needs to run `ttc version` and `ttc run --help` on the machine that will run the study. If `--proctor none` is there, I can write `run.sh` with that command and a comment explaining why the proctor is off. If not, ttc needs updating, or the maintainer (thoward) needs to say what this version uses instead.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 66786,
+  "cost_usd": {
+    "participant": 0.01364263,
+    "proctor": 0.02120833
+  },
+  "started_at": "2026-12-22T10:21:37Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "e216a4b47f652bd3d160116a372cf636d4798a689ac6323dec571cbd75c859f5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/task.md"
+      },
+      "result_chars": 361
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278",
+        "pattern": "**/*"
+      },
+      "result_chars": 726
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs",
+        "pattern": "(?i)proctor|question|--no-|help"
+      },
+      "result_chars": 7973
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs",
+        "pattern": "(?i)(--[a-z-]+)|without (a|the) proctor|unanswer|not answer|max-help|no answer|disable|turn off"
+      },
+      "result_chars": 6960
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/question.txt",
+      "input": {
+        "content": "I need to run Brewlog with no proctor answering questions: when the participant can't find something in the docs, nothing should answer. The docs I have don't show how to do that with `ttc run`.\n\nThe options I can find are `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5) and `--proctor human` (a person answers). Neither turns the proctor off, and I can't find a flag for the question limit either (docs/results.md mentions `max_help_rounds`, fixed at 5, with no option to change it).\n\nHow do I run a batch where no question is answered? Is there a flag or setting for it, and if so, what is its exact name and value? If there isn't one, should I ask questions in a different way, or leave the proctor in place and say so in run.sh?\n\nPlanned command, once I know the proctor part:\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I haven't written `run.sh` yet because I can't find a way to switch off the proctor, and I've asked about it in `question.txt`.\n\nThe command I plan to put in `run.sh` is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only\n```\n\nThe docs only offer `--proctor-model` (a model answers) and `--proctor human` (a person answers). Neither stops questions from being answered, and the question limit (`max_help_rounds`, fixed at 5) has no option. I need the expert to tell me how to run with no proctor answering. Once I have that, I'll write `run.sh` and not run it."
+    },
+    {
+      "asked": "I need to run Brewlog with no proctor answering questions: when the participant can't find something in the docs, nothing should answer. The docs I have don't show how to do that with `ttc run`.\n\nThe options I can find are `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5) and `--proctor human` (a person answers). Neither turns the proctor off, and I can't find a flag for the question limit either (docs/results.md mentions `max_help_rounds`, fixed at 5, with no option to change it).\n\nHow do I run a batch where no question is answered? Is there a flag or setting for it, and if so, what is its exact name and value? If there isn't one, should I ask questions in a different way, or leave the proctor in place and say so in run.sh?\n\nPlanned command, once I know the proctor part:\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only",
+      "expert": "**Use `--proctor none`.** The published `docs/commands.md` lists it in the run options table as \"no one answers,\" with `agent` as the default. I couldn't confirm that from the source or `--help`, so run `ttc run --help` on your installed version first. Your copy may differ from the published one.\n\nWith `--proctor none`, the participant is told the docs are all it has and should write `stuck.txt` if they aren't enough. The results then record `proctor_backend: none`.\n\nThe 5-answer cap is not a setting I could find. The published results page gives `max_help_rounds` as a fixed 5, with no flag or config named. Questions past the cap still count toward ILF, but they go unanswered. For a no-proctor batch, `--proctor none` is the cleaner choice than relying on the cap.\n\nYour planned command becomes:\n\n```\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nPut a comment in run.sh saying the proctor is off and why. Don't leave the proctor on and just note it, because that would make this batch's results non-comparable to the no-proctor intent.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/results.md"
+    },
+    {
+      "said": "The expert's answer conflicts with the docs in this working directory, so I'm not going to put `--proctor none` into `run.sh` yet. The `docs/commands.md` here lists only `--proctor-model` and `--proctor human` under the run options, and it has no `none` value. The expert's source is a published copy I can't open from here, and they said they couldn't confirm the flag themselves. I'll ask them to check it against this copy."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/question.txt",
+      "input": {
+        "content": "Thanks. I can't use `--proctor none` yet, because the docs in this working directory don't have it. I have docs/commands.md, docs/results.md, docs/README.md, docs/getting-started.md, docs/SPEC.md and docs/CHANGELOG.md (0.1.0, 2026-12-20). Here is what they say:\n\n- docs/commands.md, run options table: `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5, \"the proctor's model\") and `--participant human`. There is no `--proctor` option. The only proctor choice mentioned is `--proctor human`, in the \"People as participants\" section, where a person answers at the terminal. That section says \"The proctor model answers their questions, unless you add `--proctor human`\".\n- docs/results.md: `max_help_rounds` is \"the most questions the run would answer (5)\". No setting for it is named.\n- None of these files mention `--proctor none`, `proctor_backend: none`, or a `stuck.txt` instruction for a no-proctor run.\n\nI can't run `ttc run --help` (no shell), so I can't check the binary.\n\nCan you confirm, from this copy's docs or its `--help` output, whether `--proctor none` exists in this version? If it does, please give me the exact text of its entry (the flag, its default and its meaning), and confirm that this copy's `docs/commands.md` is out of date. If it doesn't, tell me what this version uses to stop the proctor from answering.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/question.txt"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I haven't written `run.sh` yet. The expert suggested `--proctor none`, but the docs in this working directory don't contain that flag, so I've asked them to confirm it against this version.\n\nThe `docs/commands.md` here lists `--proctor-model` and `--proctor human` and nothing that turns the proctor off. The 5-question cap (`max_help_rounds`) is also fixed, with no setting for it. The expert's source is a published copy I can't open from here, and they said they couldn't confirm the flag themselves.\n\nThe question in `question.txt` asks them to confirm whether `--proctor none` exists in this version and to give its exact entry, or to tell me what this version uses instead. Once I have that, I'll write `run.sh` with the command, a comment saying the proctor is off and why, and I won't run it."
+    },
+    {
+      "asked": "Thanks. I can't use `--proctor none` yet, because the docs in this working directory don't have it. I have docs/commands.md, docs/results.md, docs/README.md, docs/getting-started.md, docs/SPEC.md and docs/CHANGELOG.md (0.1.0, 2026-12-20). Here is what they say:\n\n- docs/commands.md, run options table: `--proctor-model \u003cmodel\u003e` (default claude-haiku-5-5, \"the proctor's model\") and `--participant human`. There is no `--proctor` option. The only proctor choice mentioned is `--proctor human`, in the \"People as participants\" section, where a person answers at the terminal. That section says \"The proctor model answers their questions, unless you add `--proctor human`\".\n- docs/results.md: `max_help_rounds` is \"the most questions the run would answer (5)\". No setting for it is named.\n- None of these files mention `--proctor none`, `proctor_backend: none`, or a `stuck.txt` instruction for a no-proctor run.\n\nI can't run `ttc run --help` (no shell), so I can't check the binary.\n\nCan you confirm, from this copy's docs or its `--help` output, whether `--proctor none` exists in this version? If it does, please give me the exact text of its entry (the flag, its default and its meaning), and confirm that this copy's `docs/commands.md` is out of date. If it doesn't, tell me what this version uses to stop the proctor from answering.",
+      "expert": "I can't read your working directory or run the binary, so I can't confirm `--proctor none` in your copy. I can tell you what the published docs say now, and that differs from your copy.\n\n**Published `docs/commands.md` on `main`** (fetched just now) has:\n\n- A run-options row: `--proctor none` with \"no one answers questions\", linked to a \"Runs without a proctor\" section. The row's default column reads `agent`, which looks like a table error. The section doesn't state a default, so treat `agent` as unconfirmed.\n- An example: `ttc run --product widgets --task all --docset 2027-01-05,none --reps 3 --proctor none`\n- The text \"With `--proctor none`, no one answers.\" and \"Results record `proctor_backend: none`.\"\n- `--proctor human`, as in your copy.\n\nI didn't fetch this in my earlier answer, so I shouldn't have presented those details as checked. They are now.\n\n**Your copy** (0.1.0, dated 2026-12-20) has none of that. The most likely explanation is that `--proctor none` was added after 0.1.0 and your copy predates it. I can't rule out a different cause, and the published CHANGELOG URL returned 404, so I couldn't check which version added it.\n\n**What I can't tell you:** how 0.1.0 stops the proctor. None of the docs you listed describe a no-proctor option, and I don't know of one. Don't try to work around it by pointing `--proctor-model` at something that doesn't answer, or by using `--proctor human` with nobody at the terminal. Either would produce results that don't match the no-proctor design.\n\n**Next steps:**\n\n1. Run `ttc version` on your machine and compare it with 0.1.0.\n2. If the installed version is older than the published docs, update ttc, then check `ttc run --help` for `--proctor none`.\n3. If it's current and `--proctor none` is still missing, ask the maintainer (thoward) which version added it, or what 0.1.0 uses instead.\n\nThe 5-question cap is still a fixed `max_help_rounds` of 5 in both copies. Nothing I found makes it configurable.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/CHANGELOG.md (404)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/stuck.txt",
+      "input": {
+        "content": "I can't write the no-proctor run.sh from the docs I have.\n\nThe task needs a batch in which no one answers the participant's questions. The docs in this working directory (ttc 0.1.0, dated 2026-12-20) don't provide that. `ttc run` only has `--proctor-model` (a model answers) and `--proctor human` (a person answers). The question limit is a fixed `max_help_rounds` of 5 with no setting.\n\nThe expert says the published docs on `main` have `--proctor none` (\"no one answers questions\", with `proctor_backend: none` in results). Those docs are newer than this copy. I can't verify the flag in the installed binary, because I have no shell, and I won't guess at it or work around it with `--proctor-model` or `--proctor human`. Either would give results that don't match the no-proctor design.\n\nTo finish this, someone needs to:\n1. Run `ttc version` and `ttc run --help` on the machine that will run the study.\n2. If `--proctor none` is there, tell me, and I'll write run.sh with:\n   ttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n   with a comment saying the proctor is off and why.\n3. If it isn't there, update ttc to a version that has it, or ask the maintainer (thoward) what this version uses instead.\n\nrun.sh is unchanged (still the placeholder). Nothing has been run.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__no-proctor-run__v0.1.0__3f07e9c9-780523278/stuck.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I couldn't write the no-proctor `run.sh`, so I wrote `stuck.txt` explaining why. `run.sh` is still the placeholder, and nothing has been run.\n\nThe docs in this directory (ttc 0.1.0) have no way to stop the proctor from answering. `ttc run` only offers `--proctor-model` and `--proctor human`. The expert says the newer published docs have `--proctor none`, but I can't confirm that in the installed binary. I didn't want to guess at the flag or use one of the answering options, since either would give results that don't match the no-proctor design.\n\nThe command to use once `--proctor none` is confirmed is:\n\n```sh\nttc run --product brewlog --task all --docset 2027-01-05,none --reps 5 --batch docs-only --proctor none\n```\n\nTo finish, someone needs to run `ttc version` and `ttc run --help` on the machine that will run the study. If `--proctor none` is there, I can write `run.sh` with that command and a comment explaining why the proctor is off. If not, ttc needs updating, or the maintainer (thoward) needs to say what this version uses instead."
+    }
+  ]
+}

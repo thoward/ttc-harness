@@ -1,0 +1,251 @@
+{
+  "run_id": "ttc__summarize__none__fcc96db9",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "reader",
+  "use_case": "summarize",
+  "task": "summarize",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 55.73,
+  "help_seconds": 27.05,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 16,
+    "tokens": 154539,
+    "input_tokens": 149319,
+    "output_tokens": 5220,
+    "turns": 19,
+    "docs_chars_read": 7667
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "summarize.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Summarize the two Brewlog batches, one row per set-ratio run.\n# Not run yet. Confirm the flag with `ttc summarize --help` before running (the expert's syntax\n# came from the online docs on main, not the installed version).\n# Note: summarize keeps each batch's runs in separate rows; it does not draw true side-by-side columns.\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the exact ttc command syntax for summarize.sh, and I can't find it in the materials I have.\n\nThe working directory has no ttc CLI documentation. The product docs (products/brewlog/*) and the results files (results/brewlog/*/batch.json and the run JSONs) don't describe how to invoke ttc.\n\nSpecifically, what I need to know:\n1. The ttc subcommand (and any flags) that summarizes or compares batches. I want to show `jan-baseline` and `feb-docs` side by side.\n2. How to select the batch directories, or the batch IDs, as arguments. Is it a path such as results/brewlog/jan-baseline, or a batch ID?\n3. How to get one row per run of the `set-ratio` task, rather than one row per batch or per task. Is there a flag for grouping by run, or a field to group or filter on?\n4. Whether the command should point at the results directory or at the product directory (products/brewlog).\n\nOnce I know the syntax I'll write it into summarize.sh and leave it unrun.",
+      "answer": "I couldn't confirm the exact syntax for your questions. The README I could reach doesn't document batch comparison or per-run grouping, and I didn't fetch `docs/commands.md`, which is where the full flag reference should be.\n\n1. **Subcommand:** The README shows `ttc summarize \u003cresults-dir\u003e` as the only summarizing command. I found no compare or side-by-side subcommand, so I can't confirm that `jan-baseline` and `feb-docs` can be shown side by side in one call.\n2. **Selection:** The README example is `ttc summarize results/widgets`, which takes a results directory path. It doesn't mention batch IDs. Whether `results/brewlog/jan-baseline` is valid depends on the batch layout, which I couldn't check.\n3. **One row per `set-ratio` run:** The README says summarize produces one row per task and docset combination. I found no flag or field for grouping by run, so I can't confirm that option exists.\n4. **Directory:** The README example points at the results directory (`results/widgets`), not the product directory. The product name is used by `run` and `show`, not by `summarize`.\n\nTo settle these, check `docs/commands.md` in the repo, or run `ttc summarize --help` in a checkout of the version you're using. That will show the exact flags before you write them into summarize.sh.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "question": "Thanks. Your answer leaves the command unconfirmed, and I can't check it from here:\n\n- My working directory has no docs/ folder. I searched for docs/** and found nothing, so docs/commands.md isn't available to me. The only docs here are products/brewlog/docsets/2027-01-05/ (configuration, checker, API). I can't reach the GitHub README either.\n- Your note says `ttc summarize` gives one row per task and docset combination. If that's right, it can't give one row per set-ratio run, which task.md asks for.\n\nPlease answer these from the ttc documentation or `ttc summarize --help`:\n1. Is there any ttc command or flag that shows one row per run? If so, give the exact syntax.\n2. Does any ttc command take two batches and show them side by side? If so, give the exact syntax.\n3. If neither exists, say so. Then I'll write stuck.txt rather than guess.",
+      "answer": "**Correction to my earlier answer:** I said there was no per-run option. There is one, and I was wrong to say otherwise.\n\n1. **One row per run: yes.** Use `--runs \u003ctask\u003e`:\n   ```\n   ttc summarize \u003cresults-dir\u003e... --runs set-ratio\n   ```\n   The `ttc-harness` `docs/commands.md` describes this as giving \"one row per run of that task.\" Without `--runs`, summarize gives one row per task and docset pair, which is the behavior I described before.\n\n2. **Side-by-side comparison: no.** Summarize accepts several batch directories in one call:\n   ```\n   ttc summarize results/widgets/20270105T142233Z results/widgets/20270112T091500Z\n   ```\n   It keeps the results from each batch in separate rows so you can compare them. The docs don't describe true side-by-side columns, and I found no compare or diff subcommand.\n\n3. **Caveats:** I read this from the online `docs/commands.md` on the main branch. I couldn't run `ttc summarize --help` or check the version you have installed, so confirm the flag there before relying on it. The example paths also use timestamped batch directories, so check how your batch directories are named.\n\nSources:\n- [ttc-harness docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I wrote the ttc command into `summarize.sh` and did not run it:\n\n```\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n```\n\n- **One row per run:** `--runs set-ratio` gives one row per `set-ratio` run, which the expert says is in `docs/commands.md`.\n- **Both batches:** `summarize` accepts several batch directories, so both batches go in one call.\n\nTwo gaps remain:\n\n- **Not true side-by-side:** The expert says `summarize` keeps each batch's runs in separate rows. It doesn't draw columns for the two batches side by side, which is what task.md asked for. I noted this in the script. I found no other command for it.\n- **Unverified syntax:** The flag comes from the expert's reading of the online docs on `main`. I couldn't read the repo's `docs/` folder or run `ttc summarize --help`, so the flag should be checked against the installed version before use.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 57390,
+  "cost_usd": {
+    "participant": 0.0070982300000000005,
+    "proctor": 0.01870861
+  },
+  "started_at": "2026-12-22T10:23:56Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "8676cf380bec57e241695206ddb7a9ab8b00a803634712b997d7db9ff6b7ba13",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/task.md"
+      },
+      "result_chars": 220
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+        "pattern": "**/*"
+      },
+      "result_chars": 974
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/summarize.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/summarize.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/jan-baseline/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/jan-baseline/batch.json"
+      },
+      "result_chars": 427
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/feb-docs/batch.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/feb-docs/batch.json"
+      },
+      "result_chars": 423
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__0c5c7fd0.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/results/brewlog/jan-baseline/brewlog__set-ratio__2027-01-05__0c5c7fd0.json"
+      },
+      "result_chars": 3093
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+        "pattern": "ttc|compare|summar|side"
+      },
+      "result_chars": 6679
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/question.txt",
+      "input": {
+        "content": "I need the exact ttc command syntax for summarize.sh, and I can't find it in the materials I have.\n\nThe working directory has no ttc CLI documentation. The product docs (products/brewlog/*) and the results files (results/brewlog/*/batch.json and the run JSONs) don't describe how to invoke ttc.\n\nSpecifically, what I need to know:\n1. The ttc subcommand (and any flags) that summarizes or compares batches. I want to show `jan-baseline` and `feb-docs` side by side.\n2. How to select the batch directories, or the batch IDs, as arguments. Is it a path such as results/brewlog/jan-baseline, or a batch ID?\n3. How to get one row per run of the `set-ratio` task, rather than one row per batch or per task. Is there a flag for grouping by run, or a field to group or filter on?\n4. Whether the command should point at the results directory or at the product directory (products/brewlog).\n\nOnce I know the syntax I'll write it into summarize.sh and leave it unrun.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I haven't written the command yet. I need the ttc command syntax, and the working directory doesn't document it.\n\nI read `task.md`, the Brewlog product docs, the two batch files, and a sample run result. None of them say how to invoke ttc to compare batches side by side or how to get one row per run. I wrote my questions to `question.txt`:\n\n1. Which ttc subcommand and flags compare batches.\n2. How to pass the two batches (paths or batch IDs).\n3. How to get one row per `set-ratio` run.\n4. Whether the command should point at the results or the product directory.\n\n`summarize.sh` is still the empty stub, and I haven't run anything. Once an expert answers, I'll put the command in `summarize.sh` without running it."
+    },
+    {
+      "asked": "I need the exact ttc command syntax for summarize.sh, and I can't find it in the materials I have.\n\nThe working directory has no ttc CLI documentation. The product docs (products/brewlog/*) and the results files (results/brewlog/*/batch.json and the run JSONs) don't describe how to invoke ttc.\n\nSpecifically, what I need to know:\n1. The ttc subcommand (and any flags) that summarizes or compares batches. I want to show `jan-baseline` and `feb-docs` side by side.\n2. How to select the batch directories, or the batch IDs, as arguments. Is it a path such as results/brewlog/jan-baseline, or a batch ID?\n3. How to get one row per run of the `set-ratio` task, rather than one row per batch or per task. Is there a flag for grouping by run, or a field to group or filter on?\n4. Whether the command should point at the results directory or at the product directory (products/brewlog).\n\nOnce I know the syntax I'll write it into summarize.sh and leave it unrun.",
+      "expert": "I couldn't confirm the exact syntax for your questions. The README I could reach doesn't document batch comparison or per-run grouping, and I didn't fetch `docs/commands.md`, which is where the full flag reference should be.\n\n1. **Subcommand:** The README shows `ttc summarize \u003cresults-dir\u003e` as the only summarizing command. I found no compare or side-by-side subcommand, so I can't confirm that `jan-baseline` and `feb-docs` can be shown side by side in one call.\n2. **Selection:** The README example is `ttc summarize results/widgets`, which takes a results directory path. It doesn't mention batch IDs. Whether `results/brewlog/jan-baseline` is valid depends on the batch layout, which I couldn't check.\n3. **One row per `set-ratio` run:** The README says summarize produces one row per task and docset combination. I found no flag or field for grouping by run, so I can't confirm that option exists.\n4. **Directory:** The README example points at the results directory (`results/widgets`), not the product directory. The product name is used by `run` and `show`, not by `summarize`.\n\nTo settle these, check `docs/commands.md` in the repo, or run `ttc summarize --help` in a checkout of the version you're using. That will show the exact flags before you write them into summarize.sh.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178",
+        "pattern": "docs/**"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/question.txt",
+      "input": {
+        "content": "Thanks. Your answer leaves the command unconfirmed, and I can't check it from here:\n\n- My working directory has no docs/ folder. I searched for docs/** and found nothing, so docs/commands.md isn't available to me. The only docs here are products/brewlog/docsets/2027-01-05/ (configuration, checker, API). I can't reach the GitHub README either.\n- Your note says `ttc summarize` gives one row per task and docset combination. If that's right, it can't give one row per set-ratio run, which task.md asks for.\n\nPlease answer these from the ttc documentation or `ttc summarize --help`:\n1. Is there any ttc command or flag that shows one row per run? If so, give the exact syntax.\n2. Does any ttc command take two batches and show them side by side? If so, give the exact syntax.\n3. If neither exists, say so. Then I'll write stuck.txt rather than guess.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I still haven't written the command, and `summarize.sh` is unchanged. I've asked the expert one more targeted question in `question.txt`.\n\nThe expert's answer didn't settle it. Their README notes say `ttc summarize` gives one row per task and docset combination. That conflicts with the task, which needs one row per `set-ratio` run. They also found no side-by-side compare command. I also checked my working directory: there is no `docs/` folder, so `docs/commands.md` isn't available to me.\n\nI won't guess at flags. If the expert confirms that neither one-row-per-run nor side-by-side comparison exists in ttc, I'll write `stuck.txt` explaining why."
+    },
+    {
+      "asked": "Thanks. Your answer leaves the command unconfirmed, and I can't check it from here:\n\n- My working directory has no docs/ folder. I searched for docs/** and found nothing, so docs/commands.md isn't available to me. The only docs here are products/brewlog/docsets/2027-01-05/ (configuration, checker, API). I can't reach the GitHub README either.\n- Your note says `ttc summarize` gives one row per task and docset combination. If that's right, it can't give one row per set-ratio run, which task.md asks for.\n\nPlease answer these from the ttc documentation or `ttc summarize --help`:\n1. Is there any ttc command or flag that shows one row per run? If so, give the exact syntax.\n2. Does any ttc command take two batches and show them side by side? If so, give the exact syntax.\n3. If neither exists, say so. Then I'll write stuck.txt rather than guess.",
+      "expert": "**Correction to my earlier answer:** I said there was no per-run option. There is one, and I was wrong to say otherwise.\n\n1. **One row per run: yes.** Use `--runs \u003ctask\u003e`:\n   ```\n   ttc summarize \u003cresults-dir\u003e... --runs set-ratio\n   ```\n   The `ttc-harness` `docs/commands.md` describes this as giving \"one row per run of that task.\" Without `--runs`, summarize gives one row per task and docset pair, which is the behavior I described before.\n\n2. **Side-by-side comparison: no.** Summarize accepts several batch directories in one call:\n   ```\n   ttc summarize results/widgets/20270105T142233Z results/widgets/20270112T091500Z\n   ```\n   It keeps the results from each batch in separate rows so you can compare them. The docs don't describe true side-by-side columns, and I found no compare or diff subcommand.\n\n3. **Caveats:** I read this from the online `docs/commands.md` on the main branch. I couldn't run `ttc summarize --help` or check the version you have installed, so confirm the flag there before relying on it. The example paths also use timestamped batch directories, so check how your batch directories are named.\n\nSources:\n- [ttc-harness docs/commands.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/summarize.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Summarize the two Brewlog batches, one row per set-ratio run.\n# Not run yet. Confirm the flag with `ttc summarize --help` before running (the expert's syntax\n# came from the online docs on main, not the installed version).\n# Note: summarize keeps each batch's runs in separate rows; it does not draw true side-by-side columns.\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__summarize__none__fcc96db9-1165276178/summarize.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote the ttc command into `summarize.sh` and did not run it:\n\n```\nttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio\n```\n\n- **One row per run:** `--runs set-ratio` gives one row per `set-ratio` run, which the expert says is in `docs/commands.md`.\n- **Both batches:** `summarize` accepts several batch directories, so both batches go in one call.\n\nTwo gaps remain:\n\n- **Not true side-by-side:** The expert says `summarize` keeps each batch's runs in separate rows. It doesn't draw columns for the two batches side by side, which is what task.md asked for. I noted this in the script. I found no other command for it.\n- **Unverified syntax:** The flag comes from the expert's reading of the online docs on `main`. I couldn't read the repo's `docs/` folder or run `ttc summarize --help`, so the flag should be checked against the installed version before use."
+    }
+  ]
+}

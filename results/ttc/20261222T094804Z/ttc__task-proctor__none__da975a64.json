@@ -1,0 +1,188 @@
+{
+  "run_id": "ttc__task-proctor__none__da975a64",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "design",
+  "task": "task-proctor",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 51.57,
+  "help_seconds": 24,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 70822,
+    "input_tokens": 66082,
+    "output_tokens": 4740,
+    "turns": 12,
+    "docs_chars_read": 1727
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n\n##### Proctor\n\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to give the add-recipe task its own expert (proctor), but I can't find how the study format supports a per-task proctor.\n\nWhat I found:\n- products/brewlog/product.md has one study-level \"## Proctor\" section with a ```prompt block (the current expert). Each task has a ```prompt block for the participant's task, but no proctor prompt.\n- task-proctor.json contains {\"api_proctor\": \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"}. Nothing I've read references this file.\n- add-recipe/checks.yaml and the other checks.yaml files don't mention a proctor.\n- There is no top-level docs/ folder; products/brewlog/docsets/2027-01-05/ holds Brewlog's own docs (api.md, checker.md, configuration.md), which don't describe the study format.\n\nQuestions:\n1. How is a task-specific proctor declared in a ttc-study/1 study? Should I add a proctor block under the add-recipe task in product.md, or is it a key in a specific file?\n2. Is task-proctor.json the file that should hold the API expert prompt, and if so, how does it get linked to the add-recipe task (for example, by a key name like \"api_proctor\" referenced from the task)?\n3. Should the study-level \"## Proctor\" prompt in product.md stay exactly as it is (the \"expert on Brewlog\" prompt)? I assume yes, since the task says the other tasks keep the current expert.",
+      "answer": "**Short answer:** Add a `Proctor` section with a `prompt` block under the add-recipe task in `product.md`. Don't use `task-proctor.json`, and leave the study-level `## Proctor` as it is.\n\n1. **Declaration:** The spec treats `Proctor` as a heading plus a ```prompt block, not a key in a file. The study-level one sits directly under Product and applies to every task. A task can have at most one `Proctor` heading, at a deeper level under its Task heading, and its prompt replaces the product's for that task. Check the exact heading depth against `SPEC.md` in the repo root, since I got this from a summarized fetch rather than the verbatim text.\n\n2. **`task-proctor.json`:** No. The spec defines no key-based proctor lookup, so nothing would link `\"api_proctor\"` to the add-recipe task. It's an orphan file, which matches your observation that nothing references it. You can move its prompt text into the task's `Proctor` block and delete the JSON.\n\n3. **Study-level proctor:** Yes, keep it. The spec says the product-level block is the proctor for every task, and the add-recipe override only replaces it for that one task. The other tasks keep the current expert.\n\nSources: [ttc-harness README](https://github.com/thoward/ttc-harness), [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I've added the API expert to the add-recipe task in `products/brewlog/product.md`, and the other tasks still use the study-level Brewlog expert.\n\nThe new block sits under `#### Task: add-recipe` as `##### Proctor`, with the exact prompt from `task.md` in a `prompt` block. The `## Proctor` at study level is unchanged.\n\nTwo things remain open:\n- **Heading depth:** The expert's guidance was that a task's `Proctor` sits one level below its Task heading. I couldn't check that against `SPEC.md`, because it isn't in this working directory and I have no web access. If the spec says otherwise, the heading needs adjusting.\n- **`task-proctor.json`:** The expert suggested deleting it, but I can only write files, not delete them. It's now an unreferenced duplicate of the new prompt, so it's harmless, but you may want to remove it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 49122,
+  "cost_usd": {
+    "participant": 0.00463414,
+    "proctor": 0.016483120000000004
+  },
+  "started_at": "2026-12-22T10:08:25Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "db93eb9f91ed593de8fecffc6d58118de88fcfe7b6d49aa628593f6dd604ebf5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/task.md"
+      },
+      "result_chars": 396
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 593
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+        "pattern": "(?i)proctor|expert"
+      },
+      "result_chars": 552
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+        "pattern": "(?i)ttc-study|task-proctor|per-task|override|prompt"
+      },
+      "result_chars": 568
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162",
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/question.txt",
+      "input": {
+        "content": "I need to give the add-recipe task its own expert (proctor), but I can't find how the study format supports a per-task proctor.\n\nWhat I found:\n- products/brewlog/product.md has one study-level \"## Proctor\" section with a ```prompt block (the current expert). Each task has a ```prompt block for the participant's task, but no proctor prompt.\n- task-proctor.json contains {\"api_proctor\": \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"}. Nothing I've read references this file.\n- add-recipe/checks.yaml and the other checks.yaml files don't mention a proctor.\n- There is no top-level docs/ folder; products/brewlog/docsets/2027-01-05/ holds Brewlog's own docs (api.md, checker.md, configuration.md), which don't describe the study format.\n\nQuestions:\n1. How is a task-specific proctor declared in a ttc-study/1 study? Should I add a proctor block under the add-recipe task in product.md, or is it a key in a specific file?\n2. Is task-proctor.json the file that should hold the API expert prompt, and if so, how does it get linked to the add-recipe task (for example, by a key name like \"api_proctor\" referenced from the task)?\n3. Should the study-level \"## Proctor\" prompt in product.md stay exactly as it is (the \"expert on Brewlog\" prompt)? I assume yes, since the task says the other tasks keep the current expert.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't changed the study yet. I need to know how to attach a proctor to a single task, and I've written those questions to `question.txt`.\n\nWhat I found:\n- `products/brewlog/product.md` has one study-level `## Proctor` prompt, the \"expert on Brewlog\" prompt that all tasks use today. Nothing in the study format shows a per-task proctor.\n- `task-proctor.json` already holds the API expert prompt under the key `api_proctor`, but nothing in the study references that file or key.\n- There's no top-level `docs/` folder. The docsets under `products/brewlog/docsets/` are Brewlog's own docs and don't describe the study format.\n\nOnce I know where the add-recipe task should declare its proctor, I'll add the API prompt there and leave the study-level prompt unchanged for the other tasks."
+    },
+    {
+      "asked": "I need to give the add-recipe task its own expert (proctor), but I can't find how the study format supports a per-task proctor.\n\nWhat I found:\n- products/brewlog/product.md has one study-level \"## Proctor\" section with a ```prompt block (the current expert). Each task has a ```prompt block for the participant's task, but no proctor prompt.\n- task-proctor.json contains {\"api_proctor\": \"You are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\"}. Nothing I've read references this file.\n- add-recipe/checks.yaml and the other checks.yaml files don't mention a proctor.\n- There is no top-level docs/ folder; products/brewlog/docsets/2027-01-05/ holds Brewlog's own docs (api.md, checker.md, configuration.md), which don't describe the study format.\n\nQuestions:\n1. How is a task-specific proctor declared in a ttc-study/1 study? Should I add a proctor block under the add-recipe task in product.md, or is it a key in a specific file?\n2. Is task-proctor.json the file that should hold the API expert prompt, and if so, how does it get linked to the add-recipe task (for example, by a key name like \"api_proctor\" referenced from the task)?\n3. Should the study-level \"## Proctor\" prompt in product.md stay exactly as it is (the \"expert on Brewlog\" prompt)? I assume yes, since the task says the other tasks keep the current expert.",
+      "expert": "**Short answer:** Add a `Proctor` section with a `prompt` block under the add-recipe task in `product.md`. Don't use `task-proctor.json`, and leave the study-level `## Proctor` as it is.\n\n1. **Declaration:** The spec treats `Proctor` as a heading plus a ```prompt block, not a key in a file. The study-level one sits directly under Product and applies to every task. A task can have at most one `Proctor` heading, at a deeper level under its Task heading, and its prompt replaces the product's for that task. Check the exact heading depth against `SPEC.md` in the repo root, since I got this from a summarized fetch rather than the verbatim text.\n\n2. **`task-proctor.json`:** No. The spec defines no key-based proctor lookup, so nothing would link `\"api_proctor\"` to the add-recipe task. It's an orphan file, which matches your observation that nothing references it. You can move its prompt text into the task's `Proctor` block and delete the JSON.\n\n3. **Study-level proctor:** Yes, keep it. The spec says the product-level block is the proctor for every task, and the add-recipe override only replaces it for that one task. The other tasks keep the current expert.\n\nSources: [ttc-harness README](https://github.com/thoward/ttc-harness), [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    },
+    {
+      "said": "The expert's answer points to a `SPEC.md` in the repo root. My working directory has no `SPEC.md` and I have no web access, so I can't check the heading depth against it. I'll follow the expert's guidance: a `Proctor` heading one level below the Task heading, with a `prompt` block. That's `#####` under `#### Task: add-recipe`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n\n##### Proctor\n\n```prompt\nYou are an engineer on Brewlog Cloud's API team, answering a colleague's question about the API. Answer directly and briefly.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__task-proctor__none__da975a64-2907934162/products/brewlog/product.md"
+      },
+      "result_chars": 241
+    },
+    {
+      "said": "I've added the API expert to the add-recipe task in `products/brewlog/product.md`, and the other tasks still use the study-level Brewlog expert.\n\nThe new block sits under `#### Task: add-recipe` as `##### Proctor`, with the exact prompt from `task.md` in a `prompt` block. The `## Proctor` at study level is unchanged.\n\nTwo things remain open:\n- **Heading depth:** The expert's guidance was that a task's `Proctor` sits one level below its Task heading. I couldn't check that against `SPEC.md`, because it isn't in this working directory and I have no web access. If the spec says otherwise, the heading needs adjusting.\n- **`task-proctor.json`:** The expert suggested deleting it, but I can only write files, not delete them. It's now an unreferenced duplicate of the new prompt, so it's harmless, but you may want to remove it."
+    }
+  ]
+}

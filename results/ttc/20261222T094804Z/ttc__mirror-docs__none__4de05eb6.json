@@ -1,0 +1,221 @@
+{
+  "run_id": "ttc__mirror-docs__none__4de05eb6",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "docsets",
+  "task": "mirror-docs",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 47.33,
+  "help_seconds": 22.39,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 79322,
+    "input_tokens": 74115,
+    "output_tokens": 5207,
+    "turns": 15,
+    "docs_chars_read": 1179
+  },
+  "changes": [
+    {
+      "path": "mirror.sh",
+      "change": "added",
+      "content": "#!/bin/sh\n# Makes the 2027-02-01 docset of Brewlog's reference docs (first 50 pages only).\n# Not run yet: run it from the study root when ready.\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's reference docs from https://docs.brewlog.example/reference/, first 50 pages only. Made with `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/` (see `mirror.sh`).\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    },
+    {
+      "check": "declared",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question: I can't find the ttc documentation. task.md says the docs are in docs/, but this working directory has no docs/ folder, and nothing in it mentions ttc's mirror command or how to declare a docset.\n\nI need two things:\n1. The ttc documentation (docs/ or wherever it lives), or the exact `ttc` command for mirring https://docs.brewlog.example/reference/ into a docset named 2027-02-01, limited to 50 pages. Please include the flag for the page limit and the flag or argument for the docset name, and where the output lands.\n2. How a docset is declared in a ttc-study/1 study. products/brewlog/product.md has \"### Docset: 2027-01-05\" and \"### Docset: none\" sections, so I'm assuming a new \"### Docset: 2027-02-01\" section with a description is the declaration. Please confirm that, and tell me whether the docset's files need to be in products/brewlog/docsets/2027-02-01/ before it's declared.",
+      "answer": "**1. Where the docs are and the mirror command**\n\nYour copy's `docs/` folder isn't in this working directory, so I checked the public repo: [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md). The command you want is:\n\n```\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n```\n\n- `--name 2027-02-01` sets the docset name. Without it, the name defaults to today's date.\n- `--max-pages 50` is the page limit. The default is no limit.\n- Output goes to `docsets/2027-02-01/` as Markdown. Under the study layout, that is `products/brewlog/docsets/2027-02-01/`.\n- `ttc mirror` prints the `product.md` section to add if it isn't already there.\n\nI got these details from a summarized fetch, not the raw file, so check the flags against `ttc mirror --help` before running.\n\n**2. Declaring a docset**\n\nYour assumption is mostly right. The format is in [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), section 5.2:\n\n- `product.md` needs one level-2 `## Docsets` heading, and it must appear exactly once. Each docset then gets a `### Docset: \u003cname\u003e` heading. Your existing sections already follow that pattern, but the `## Docsets` heading is required too. Check that it exists.\n- The name must match `^[a-z0-9][a-z0-9.-]*$`, be unique within the product, and `2027-02-01` fits. Dates are the recommended naming style.\n- The description is prose directly under the `Docset:` heading. It should say what the docset is and how it was made, specific enough that someone else could reproduce it. The format defines no other fields.\n\nOn files: the spec marks `docsets/\u003cname\u003e/` as required for each declared docset, so the directory needs to exist. The spec doesn't state an order. In practice, run `ttc mirror` first, since it creates the directory, then add the `### Docset: 2027-02-01` section. `ttc run` stops if a declared docset is missing, and `ttc show` marks it `MISSING`.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://github.com/thoward/ttc-harness/blob/main/SPEC.md"
+    }
+  ],
+  "final_participant_message": "I wrote the mirror command to `mirror.sh` and declared the `2027-02-01` docset in `products/brewlog/product.md`. I didn't run the mirror.\n\n- **`mirror.sh`** contains `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/`, which is the command the expert gave. The expert took its flags from a summarized fetch of the public repo, not the raw file, so check them against `ttc mirror --help` before running.\n- **`product.md`** has a new `### Docset: 2027-02-01` section under the existing `## Docsets` heading, placed between the `2027-01-05` and `none` docsets. The description says what the docset is, where it came from, and the exact command used.\n\nThe `products/brewlog/docsets/2027-02-01/` directory doesn't exist yet. Running `mirror.sh` will create it. Until then, `ttc show` will mark this docset `MISSING`, and `ttc run` will stop if it's asked to use it. That's expected, since the task was to declare it so the study can run once the mirror is made.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 63369,
+  "cost_usd": {
+    "participant": 0.00536027,
+    "proctor": 0.018789430000000003
+  },
+  "started_at": "2026-12-22T09:55:59Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "d45c9963ee5a656160472aaf6863cf918eebaf74c10295cd5b90b063f5953059",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/task.md"
+      },
+      "result_chars": 334
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 593
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002",
+      "input": {
+        "-i": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002",
+        "pattern": "mirror|ttc"
+      },
+      "result_chars": 558
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002",
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/docsets/2027-01-05/configuration.md",
+        "limit": 30
+      },
+      "result_chars": 1219
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/question.txt",
+      "input": {
+        "content": "Question: I can't find the ttc documentation. task.md says the docs are in docs/, but this working directory has no docs/ folder, and nothing in it mentions ttc's mirror command or how to declare a docset.\n\nI need two things:\n1. The ttc documentation (docs/ or wherever it lives), or the exact `ttc` command for mirring https://docs.brewlog.example/reference/ into a docset named 2027-02-01, limited to 50 pages. Please include the flag for the page limit and the flag or argument for the docset name, and where the output lands.\n2. How a docset is declared in a ttc-study/1 study. products/brewlog/product.md has \"### Docset: 2027-01-05\" and \"### Docset: none\" sections, so I'm assuming a new \"### Docset: 2027-02-01\" section with a description is the declaration. Please confirm that, and tell me whether the docset's files need to be in products/brewlog/docsets/2027-02-01/ before it's declared.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I haven't written `mirror.sh` or changed the study yet. The ttc documentation isn't in this working directory, so I don't know the exact command or how to declare a docset.\n\nThe task says the docs are in `docs/`, but there's no `docs/` folder here. Nothing in the directory mentions `ttc mirror` or docset declaration. The Brewlog study files I could read (`product.md`, `checks.yaml`, the existing `2027-01-05` docset) show how docsets are listed, but not how to create the mirror.\n\nI've written my questions to `question.txt`:\n1. Where the ttc documentation is, or the exact `ttc` command to mirror `https://docs.brewlog.example/reference/` as `2027-02-01`, capped at 50 pages.\n2. Whether declaring the docset means adding a `### Docset: 2027-02-01` section to `products/brewlog/product.md`, and whether its files must already exist in `products/brewlog/docsets/2027-02-01/`.\n\nOnce someone answers, I'll write the command to `mirror.sh` without running it, and add the docset declaration."
+    },
+    {
+      "asked": "Question: I can't find the ttc documentation. task.md says the docs are in docs/, but this working directory has no docs/ folder, and nothing in it mentions ttc's mirror command or how to declare a docset.\n\nI need two things:\n1. The ttc documentation (docs/ or wherever it lives), or the exact `ttc` command for mirring https://docs.brewlog.example/reference/ into a docset named 2027-02-01, limited to 50 pages. Please include the flag for the page limit and the flag or argument for the docset name, and where the output lands.\n2. How a docset is declared in a ttc-study/1 study. products/brewlog/product.md has \"### Docset: 2027-01-05\" and \"### Docset: none\" sections, so I'm assuming a new \"### Docset: 2027-02-01\" section with a description is the declaration. Please confirm that, and tell me whether the docset's files need to be in products/brewlog/docsets/2027-02-01/ before it's declared.",
+      "expert": "**1. Where the docs are and the mirror command**\n\nYour copy's `docs/` folder isn't in this working directory, so I checked the public repo: [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md). The command you want is:\n\n```\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n```\n\n- `--name 2027-02-01` sets the docset name. Without it, the name defaults to today's date.\n- `--max-pages 50` is the page limit. The default is no limit.\n- Output goes to `docsets/2027-02-01/` as Markdown. Under the study layout, that is `products/brewlog/docsets/2027-02-01/`.\n- `ttc mirror` prints the `product.md` section to add if it isn't already there.\n\nI got these details from a summarized fetch, not the raw file, so check the flags against `ttc mirror --help` before running.\n\n**2. Declaring a docset**\n\nYour assumption is mostly right. The format is in [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md), section 5.2:\n\n- `product.md` needs one level-2 `## Docsets` heading, and it must appear exactly once. Each docset then gets a `### Docset: \u003cname\u003e` heading. Your existing sections already follow that pattern, but the `## Docsets` heading is required too. Check that it exists.\n- The name must match `^[a-z0-9][a-z0-9.-]*$`, be unique within the product, and `2027-02-01` fits. Dates are the recommended naming style.\n- The description is prose directly under the `Docset:` heading. It should say what the docset is and how it was made, specific enough that someone else could reproduce it. The format defines no other fields.\n\nOn files: the spec marks `docsets/\u003cname\u003e/` as required for each declared docset, so the directory needs to exist. The spec doesn't state an order. In practice, run `ttc mirror` first, since it creates the directory, then add the `### Docset: 2027-02-01` section. `ttc run` stops if a declared docset is missing, and `ttc show` marks it `MISSING`.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md\n- https://github.com/thoward/ttc-harness/blob/main/SPEC.md"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/mirror.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Makes the 2027-02-01 docset of Brewlog's reference docs (first 50 pages only).\n# Not run yet: run it from the study root when ready.\nttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/mirror.sh"
+      },
+      "result_chars": 212
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's reference docs from https://docs.brewlog.example/reference/, first 50 pages only. Made with `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/` (see `mirror.sh`).\n\n### Docset: none\n\nNo docs, to measure what the participant knows already.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__mirror-docs__none__4de05eb6-3851906002/products/brewlog/product.md"
+      },
+      "result_chars": 240
+    },
+    {
+      "said": "I wrote the mirror command to `mirror.sh` and declared the `2027-02-01` docset in `products/brewlog/product.md`. I didn't run the mirror.\n\n- **`mirror.sh`** contains `ttc mirror --product brewlog --name 2027-02-01 --max-pages 50 https://docs.brewlog.example/reference/`, which is the command the expert gave. The expert took its flags from a summarized fetch of the public repo, not the raw file, so check them against `ttc mirror --help` before running.\n- **`product.md`** has a new `### Docset: 2027-02-01` section under the existing `## Docsets` heading, placed between the `2027-01-05` and `none` docsets. The description says what the docset is, where it came from, and the exact command used.\n\nThe `products/brewlog/docsets/2027-02-01/` directory doesn't exist yet. Running `mirror.sh` will create it. Until then, `ttc show` will mark this docset `MISSING`, and `ttc run` will stop if it's asked to use it. That's expected, since the task was to declare it so the study can run once the mirror is made."
+    }
+  ]
+}

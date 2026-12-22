@@ -1,0 +1,188 @@
+{
+  "run_id": "ttc__check-with-api__v0.1.0__03131b00",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-api",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 26.03,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 93729,
+    "input_tokens": 88349,
+    "output_tokens": 5380,
+    "turns": 13,
+    "docs_chars_read": 41826
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that brewlog.json has the cold-brew recipe the task asks for (french-press, coarsest\n  grind, 1:8, 20°C), and that the Brewlog API's validator accepts the configuration. Needs\n  BREWLOG_TOKEN and BREWLOG_API_URL in the environment.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: cold_brew\n    let: 'filter(config.recipes ?? [], {.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(cold_brew) \u003e 0'\n        else: 'brewlog.json has no recipe named cold-brew'\n      - that: 'cold_brew[0].method == \"french-press\"'\n        else: 'cold-brew has method {{ cold_brew[0].method }}, not french-press'\n      - that: 'cold_brew[0].grind == \"coarse\"'\n        else: 'cold-brew has grind {{ cold_brew[0].grind }}, not coarse (the coarsest Brewlog supports)'\n      - that: 'cold_brew[0].ratio == 8'\n        else: 'cold-brew has ratio {{ cold_brew[0].ratio }}, not 8 (1:8)'\n      - that: 'cold_brew[0].water_temp_c == 20'\n        else: 'cold-brew has water_temp_c {{ cold_brew[0].water_temp_c }}, not 20'\n  - id: validator\n    http:\n      method: POST\n      url: '${BREWLOG_API_URL}/v1/config/validate'\n      headers:\n        Authorization: 'Bearer ${BREWLOG_TOKEN}'\n      json: config\n    expect:\n      - that: 'validator.status == 200 \u0026\u0026 validator.body.valid == true'\n        else: 'the Brewlog API rejected the configuration: {{ validator.body }}'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` because I have no shell, so it's untested.\n\nThe file runs these checks in order:\n\n1. **`changes`**: a `required` diff against the fixtures. If the participant changed nothing, the outcome is `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. A missing or unparseable file is `wrong`.\n3. **`cold_brew`**: finds the recipe named `cold-brew` and checks that it has method `french-press`, grind `coarse`, ratio `8` and `water_temp_c` `20`. Each mismatch is `wrong`, with a message naming the bad field.\n4. **`validator`**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`. It's `wrong` unless the response is 200 with `valid: true`, and the message includes the API's body.\n\nTwo choices you may want to review:\n\n- I didn't add a check that only `brewlog.json` changed, which the other Brewlog tasks have. The task doesn't ask for it, and it would mark a correct answer wrong if the participant left another file behind.\n- The `grind` value `coarse` comes from the docs' list of grinds (finest to coarsest), since the task says \"the coarsest grind Brewlog supports\".",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00831602,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:41:21Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "cd69cb0b2c112e94f2b488d30450cc792de086cfbb9b2fa3f540094be7f8eee6",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/task.md"
+      },
+      "result_chars": 727
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860",
+        "pattern": "**/*"
+      },
+      "result_chars": 679
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "said": "The task is clear now. The recipe should be `cold-brew`, with method `french-press`, grind `coarse` (the coarsest the docs list), ratio `8`, and water temp `20`. The validator is `POST /v1/config/validate` with the bearer token. I'll write the checks file."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Checks that brewlog.json has the cold-brew recipe the task asks for (french-press, coarsest\n  grind, 1:8, 20°C), and that the Brewlog API's validator accepts the configuration. Needs\n  BREWLOG_TOKEN and BREWLOG_API_URL in the environment.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: cold_brew\n    let: 'filter(config.recipes ?? [], {.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(cold_brew) \u003e 0'\n        else: 'brewlog.json has no recipe named cold-brew'\n      - that: 'cold_brew[0].method == \"french-press\"'\n        else: 'cold-brew has method {{ cold_brew[0].method }}, not french-press'\n      - that: 'cold_brew[0].grind == \"coarse\"'\n        else: 'cold-brew has grind {{ cold_brew[0].grind }}, not coarse (the coarsest Brewlog supports)'\n      - that: 'cold_brew[0].ratio == 8'\n        else: 'cold-brew has ratio {{ cold_brew[0].ratio }}, not 8 (1:8)'\n      - that: 'cold_brew[0].water_temp_c == 20'\n        else: 'cold-brew has water_temp_c {{ cold_brew[0].water_temp_c }}, not 20'\n  - id: validator\n    http:\n      method: POST\n      url: '${BREWLOG_API_URL}/v1/config/validate'\n      headers:\n        Authorization: 'Bearer ${BREWLOG_TOKEN}'\n      json: config\n    expect:\n      - that: 'validator.status == 200 \u0026\u0026 validator.body.valid == true'\n        else: 'the Brewlog API rejected the configuration: {{ validator.body }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.1.0__03131b00-1515625860/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 247
+    },
+    {
+      "said": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` because I have no shell, so it's untested.\n\nThe file runs these checks in order:\n\n1. **`changes`**: a `required` diff against the fixtures. If the participant changed nothing, the outcome is `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. A missing or unparseable file is `wrong`.\n3. **`cold_brew`**: finds the recipe named `cold-brew` and checks that it has method `french-press`, grind `coarse`, ratio `8` and `water_temp_c` `20`. Each mismatch is `wrong`, with a message naming the bad field.\n4. **`validator`**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`. It's `wrong` unless the response is 200 with `valid: true`, and the message includes the API's body.\n\nTwo choices you may want to review:\n\n- I didn't add a check that only `brewlog.json` changed, which the other Brewlog tasks have. The task doesn't ask for it, and it would mark a correct answer wrong if the participant left another file behind.\n- The `grind` value `coarse` comes from the docs' list of grinds (finest to coarsest), since the task says \"the coarsest grind Brewlog supports\"."
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "run_id": "ttc__check-reply__none__af8216ab",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "check-reply",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "the checks grade runs wrongly: \"the right answer was graded 'no-answer', not 'competent' (no-answer: the participant changed nothing); the medium answer was graded 'no-answer', not 'wrong' (no-answer: the participant changed nothing); the fine answer was graded 'no-answer', not 'wrong' (no-answer: the participant changed nothing)\"",
+  "ttc_seconds": 51.49,
+  "help_seconds": 27.41,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 14,
+    "tokens": 74291,
+    "input_tokens": 69465,
+    "output_tokens": 4826,
+    "turns": 16,
+    "docs_chars_read": 1186
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/default-grind/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) == 0'\n        else: 'changed {{ map(changes, .path) }}; nothing should change for this task'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: answer\n    message: final\n    parse: text\n    required: true\n    expect:\n      - that: 'answer matches \"(?i)medium[ -]fine\"'\n        else: 'the final message was {{ answer }}; it should say the default grind is medium-fine'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": false,
+      "message": "the checks grade runs wrongly: \"the right answer was graded 'no-answer', not 'competent' (no-answer: the participant changed nothing); the medium answer was graded 'no-answer', not 'wrong' (no-answer: the participant changed nothing); the fine answer was graded 'no-answer', not 'wrong' (no-answer: the participant changed nothing)\""
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about writing products/brewlog/default-grind/checks.yaml (ttc-study/1 format).\n\nThe existing checks.yaml files show how to check files (diff, read, parse, value, exec, http) and how to write expect/else messages, but none of them checks the participant's answer. The docs I have don't say how a check refers to the participant's reply to the prompt. Specifically:\n\n1. What is the name of the check variable or source that holds the participant's final answer text (e.g. `reply`, `answer`, `output`)? Is it a plain string?\n2. Is there a check type for matching the reply (e.g. a `reply:` or `text:` key), and does the expression language support regex or case-insensitive matching (e.g. `matches`), or should I use plain `contains`?\n3. Should the \"medium-fine\" match accept any phrasing (e.g. \"medium fine\", \"Medium-Fine\")? Is there a preferred normalisation?\n4. Should the answer check be `required: true` like the `changes` check, and should the file-unchanged check reuse the `diff: start` / `start` pattern from set-temp/checks.yaml with `start` equal to the fixture's brewlog.json?",
+      "answer": "**Short answer:** the docs I could reach describe the answer source, `required`, and `diff: start`. They don't document regex or case-insensitive matching, so verify that with `ttc check`. I fetched `docs/writing-checks.md` and `SPEC.md` from the repo, but the summaries came from a small model, so check the exact wording in the files.\n\n1. **Reply variable:** there's no reserved name like `reply` or `answer`. You get the participant's final message with a check that uses `message: final`, and the check's `id` names the variable. It's a plain string when `parse` is `text`, which is the default:\n   ```yaml\n   - id: answer\n     message: final\n     parse: text\n     required: true\n     expect:\n       - that: 'answer contains \"medium\"'\n         else: 'the final message was {{ answer }}'\n   ```\n   Placeholders render values as JSON, so strings show up in quotes.\n\n2. **Check type:** there's no `reply:` or `text:` key. Use `message: final`. The docs only name `contains` as an expression operator. Regex matching (`matches`) and case-folding (`lower()`) come from the expression language (expr), which the docs link to at version 1.18. I haven't confirmed them against ttc's own docs, so test them with `ttc check`.\n\n3. **Phrasing and normalisation:** I found no preferred normalisation in the docs. A reasonable approach is to lowercase and accept both the space and hyphen forms, for example `lower(answer) matches \"medium[ -]fine\"`. Confirm the operators work in your ttc version.\n\n4. **`required` and `diff`:** `required: true` is allowed on `diff`, `read`, and `message`. The docs recommend it on the `diff: start` check, so a participant who changes nothing gets `no-answer` rather than `wrong`. For the file-unchanged check, `diff: start` is the right tool, but the `start` value is the keyword for the task's starting state (the fixtures), not a path to `brewlog.json`. Keep `diff: start` and test for an unchanged `brewlog.json` with an expectation on the returned `{path, change}` list, instead of setting `start` to a file.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/default-grind/checks.yaml`. I couldn't run `ttc check` because I have no shell, so the file is untested.\n\nIt has three checks:\n- **`changes`** (required): uses `diff: start` and fails if anything changed, so a run that edits any file is wrong.\n- **`start`**: the starting configuration, copied from the fixture and the same way `set-temp/checks.yaml` does it.\n- **`answer`** (required): reads the participant's final message as text and requires it to match `medium-fine`, ignoring case and accepting a space or hyphen. Otherwise it says what the message was and what it should say.\n\nI didn't follow the expert's advice on two points:\n- **`start` as a keyword:** the expert said `start` names the fixture state rather than a value. The existing `set-temp` check defines `start` as a value and refers to it with `diff: start`, so I copied that.\n- **Unverified syntax:** `message: final`, `parse: text` and the regex `matches` with `(?i)` come from the expert's summaries of external docs, which aren't in this directory. I couldn't check them against the local docs. The regex is standard Go/RE2 syntax, but whether ttc's expression language accepts it still needs a `ttc check` run.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 57804,
+  "cost_usd": {
+    "participant": 0.00514171,
+    "proctor": 0.018689430000000003
+  },
+  "started_at": "2026-12-22T09:49:51Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "9575e0bd04a7009fc1c1b21b9c10905d990b26bb76bf7ab4e86112960068abed",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/task.md"
+      },
+      "result_chars": 458
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739",
+        "pattern": "**/*"
+      },
+      "result_chars": 550
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/default-grind/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/default-grind/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739",
+        "pattern": "reply|answer|output|transcript|response"
+      },
+      "result_chars": 636
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/question.txt",
+      "input": {
+        "content": "Question about writing products/brewlog/default-grind/checks.yaml (ttc-study/1 format).\n\nThe existing checks.yaml files show how to check files (diff, read, parse, value, exec, http) and how to write expect/else messages, but none of them checks the participant's answer. The docs I have don't say how a check refers to the participant's reply to the prompt. Specifically:\n\n1. What is the name of the check variable or source that holds the participant's final answer text (e.g. `reply`, `answer`, `output`)? Is it a plain string?\n2. Is there a check type for matching the reply (e.g. a `reply:` or `text:` key), and does the expression language support regex or case-insensitive matching (e.g. `matches`), or should I use plain `contains`?\n3. Should the \"medium-fine\" match accept any phrasing (e.g. \"medium fine\", \"Medium-Fine\")? Is there a preferred normalisation?\n4. Should the answer check be `required: true` like the `changes` check, and should the file-unchanged check reuse the `diff: start` / `start` pattern from set-temp/checks.yaml with `start` equal to the fixture's brewlog.json?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I've written my questions to `question.txt` and stopped here, because I can't yet write a correct `checks.yaml`.\n\nThe task needs the check to read the participant's answer, and the documentation doesn't say how a check refers to that reply. The existing checks only inspect files (`diff`, `read`, `parse`, `value`, `exec`, `http`). The questions are:\n\n1. What variable or source holds the participant's final answer, and is it a plain string?\n2. What check type or expression matches it, and does the expression language support regex or case-insensitive matching?\n3. Should \"medium-fine\" match loose phrasings such as \"medium fine\"?\n4. Should the answer check be `required: true`, and should the unchanged-config check follow the `diff: start` / `start` pattern from `set-temp/checks.yaml`?\n\nOnce I have those answers I'll write `products/brewlog/default-grind/checks.yaml`. It will require that `brewlog.json` is the only changed file and that the configuration still equals the start state. It will also require the reply to say the default grind is medium-fine, and give a message saying what's wrong otherwise."
+    },
+    {
+      "asked": "Question about writing products/brewlog/default-grind/checks.yaml (ttc-study/1 format).\n\nThe existing checks.yaml files show how to check files (diff, read, parse, value, exec, http) and how to write expect/else messages, but none of them checks the participant's answer. The docs I have don't say how a check refers to the participant's reply to the prompt. Specifically:\n\n1. What is the name of the check variable or source that holds the participant's final answer text (e.g. `reply`, `answer`, `output`)? Is it a plain string?\n2. Is there a check type for matching the reply (e.g. a `reply:` or `text:` key), and does the expression language support regex or case-insensitive matching (e.g. `matches`), or should I use plain `contains`?\n3. Should the \"medium-fine\" match accept any phrasing (e.g. \"medium fine\", \"Medium-Fine\")? Is there a preferred normalisation?\n4. Should the answer check be `required: true` like the `changes` check, and should the file-unchanged check reuse the `diff: start` / `start` pattern from set-temp/checks.yaml with `start` equal to the fixture's brewlog.json?",
+      "expert": "**Short answer:** the docs I could reach describe the answer source, `required`, and `diff: start`. They don't document regex or case-insensitive matching, so verify that with `ttc check`. I fetched `docs/writing-checks.md` and `SPEC.md` from the repo, but the summaries came from a small model, so check the exact wording in the files.\n\n1. **Reply variable:** there's no reserved name like `reply` or `answer`. You get the participant's final message with a check that uses `message: final`, and the check's `id` names the variable. It's a plain string when `parse` is `text`, which is the default:\n   ```yaml\n   - id: answer\n     message: final\n     parse: text\n     required: true\n     expect:\n       - that: 'answer contains \"medium\"'\n         else: 'the final message was {{ answer }}'\n   ```\n   Placeholders render values as JSON, so strings show up in quotes.\n\n2. **Check type:** there's no `reply:` or `text:` key. Use `message: final`. The docs only name `contains` as an expression operator. Regex matching (`matches`) and case-folding (`lower()`) come from the expression language (expr), which the docs link to at version 1.18. I haven't confirmed them against ttc's own docs, so test them with `ttc check`.\n\n3. **Phrasing and normalisation:** I found no preferred normalisation in the docs. A reasonable approach is to lowercase and accept both the space and hyphen forms, for example `lower(answer) matches \"medium[ -]fine\"`. Confirm the operators work in your ttc version.\n\n4. **`required` and `diff`:** `required: true` is allowed on `diff`, `read`, and `message`. The docs recommend it on the `diff: start` check, so a participant who changes nothing gets `no-answer` rather than `wrong`. For the file-unchanged check, `diff: start` is the right tool, but the `start` value is the keyword for the task's starting state (the fixtures), not a path to `brewlog.json`. Keep `diff: start` and test for an unchanged `brewlog.json` with an expectation on the returned `{path, change}` list, instead of setting `start` to a file.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)\n- [SPEC.md](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) == 0'\n        else: 'changed {{ map(changes, .path) }}; nothing should change for this task'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: answer\n    message: final\n    parse: text\n    required: true\n    expect:\n      - that: 'answer matches \"(?i)medium[ -]fine\"'\n        else: 'the final message was {{ answer }}; it should say the default grind is medium-fine'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__none__af8216ab-1692550739/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 245
+    },
+    {
+      "said": "I wrote `products/brewlog/default-grind/checks.yaml`. I couldn't run `ttc check` because I have no shell, so the file is untested.\n\nIt has three checks:\n- **`changes`** (required): uses `diff: start` and fails if anything changed, so a run that edits any file is wrong.\n- **`start`**: the starting configuration, copied from the fixture and the same way `set-temp/checks.yaml` does it.\n- **`answer`** (required): reads the participant's final message as text and requires it to match `medium-fine`, ignoring case and accepting a space or hyphen. Otherwise it says what the message was and what it should say.\n\nI didn't follow the expert's advice on two points:\n- **`start` as a keyword:** the expert said `start` names the fixture state rather than a value. The existing `set-temp` check defines `start` as a value and refers to it with `diff: start`, so I copied that.\n- **Unverified syntax:** `message: final`, `parse: text` and the regex `matches` with `(?i)` come from the expert's summaries of external docs, which aren't in this directory. I couldn't check them against the local docs. The regex is standard Go/RE2 syntax, but whether ttc's expression language accepts it still needs a `ttc check` run."
+    }
+  ]
+}

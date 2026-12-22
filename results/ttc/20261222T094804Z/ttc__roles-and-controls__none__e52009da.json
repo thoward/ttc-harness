@@ -1,0 +1,256 @@
+{
+  "run_id": "ttc__roles-and-controls__none__e52009da",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "design",
+  "task": "roles-and-controls",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 56.75,
+  "help_seconds": 26.92,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 111622,
+    "input_tokens": 105360,
+    "output_tokens": 6262,
+    "turns": 19,
+    "docs_chars_read": 1417
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.keep",
+      "change": "added",
+      "content": ""
+    },
+    {
+      "path": "products/brewlog/product.md",
+      "change": "modified",
+      "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's docs (configuration, the checker and the API), as rewritten and published on 1 February 2027. The rewrite changes how the configuration page explains how to change a setting.\n\n### Docset: none\n\nNo documentation. Participants get no Brewlog docs at all, so this shows what they can do unaided.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Role:** new feature\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Role:** new feature\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Role:** control\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Role:** control\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "study",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about setting up the Brewlog study (ttc-study/1) for the configuration-docs rewrite.\n\nWhat I've found:\n- products/brewlog/product.md has a \"## Docsets\" section listing only \"### Docset: 2027-01-05\". The new docs are in docsets/2027-02-01/.\n- The task files (set-ratio, set-temp, default-grind, add-recipe) are described in product.md under use cases, with a \"#### Task:\" heading each. Nothing in product.md or the checks.yaml files says how tasks are tagged or grouped for analysis.\n- The two docsets' configuration.md differ only in one sentence (line 30: \"To change a setting, edit just that field...\" vs \"Change one field without touching the others...\").\n\nWhat I need to know:\n1. How do I add the 2027-02-01 docset so the study runs it? Should I add a \"### Docset: 2027-02-01\" entry under \"## Docsets\" in product.md, with a description like the existing one?\n2. How is the \"no docs\" condition expressed? Is there a reserved docset name or an empty/none docset entry, or some other setting?\n3. How do I mark which tasks the rewrite is meant to affect (set-ratio, set-temp) versus the control tasks that it shouldn't change (default-grind, add-recipe)? Is there a field in the task entries, or a convention in product.md (for example, a tag or a separate use case), that the results are grouped by?\n4. Should the old docs (2027-01-05) stay as a separate condition alongside the new docs and no docs, with the same task set run under all three?",
+      "answer": "Short answers, based on the ttc-study/1 spec (SPEC.md in the repo). I couldn't check your local copy, so verify against it.\n\n1. **Adding the docset:** Yes. Add `### Docset: 2027-02-01` under `## Docsets` in product.md, with prose describing how the docs were made. Names must match `^[a-z0-9][a-z0-9.-]*$` and be unique. The spec also requires a matching `docsets/2027-02-01/` directory, which you already have.\n\n2. **No docs:** The spec has no reserved name. An empty docset is an ordinary docset whose directory has no documentation files (dotfiles are ignored). Declare something like `### Docset: none` and create `docsets/none/` as an empty directory. The directory must still exist. Don't confuse this with the no-proctor option, which is a separate setting.\n\n3. **Marking affected vs. control tasks:** Use the optional `**Role:**` field in the task block, under each `#### Task:` heading, alongside the required `**Checks:**`. For example, `**Role:** new feature` for set-ratio and set-temp, and `**Role:** control` for default-grind and add-recipe. Results carry `role` as an identifier, so you can group by it. The spec defines no `tags`, `group`, or `affects` fields, and a field with an unlisted name must be rejected. Prompts should not reveal a task's role.\n\n4. **Three conditions:** Yes, that's the intended design. Declare all three docsets (2027-01-05, 2027-02-01, none) and run the same tasks under each. Keeping the old docs gives you a baseline for comparison, and the none docset shows what participants can do without help.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "The study now has three docsets and marks which tasks the rewrite should affect. I couldn't check the expert's answers against SPEC.md, because the repo doesn't contain one. I followed them as the documentation I have.\n\nChanges in `products/brewlog/`:\n\n- **`product.md`**\n  - Added `### Docset: 2027-02-01` (the new docs) and `### Docset: none` (no docs), beside the existing 2027-01-05 (old docs).\n  - Added a `**Role:**` line to each task: `new feature` for `set-ratio` and `set-temp`, and `control` for `default-grind` and `add-recipe`. The prompts don't mention roles.\n- **`docsets/none/.keep`**: an empty placeholder so the `none` directory exists. The expert said dotfiles are ignored, so this adds no documentation. I couldn't create a truly empty directory with the tools I have.\n\nTwo things to check:\n\n- The docset description for 2027-02-01 says \"published on 1 February 2027\". I took that date from the folder name, so please correct it if it's wrong.\n- The `.keep` file relies on the expert's statement that dotfiles are ignored. If the harness counts it, the `none` condition will be wrong.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 56339,
+  "cost_usd": {
+    "participant": 0.0067911099999999995,
+    "proctor": 0.017945850000000003
+  },
+  "started_at": "2026-12-22T10:19:54Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "d29ddc8c7a4f0af2429d90e78ad8012f38bf9e731b88bd1686417bf2a2e08ca5",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/task.md"
+      },
+      "result_chars": 501
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+        "pattern": "**/*"
+      },
+      "result_chars": 736
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/product.md"
+      },
+      "result_chars": 2230
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-02-01/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-02-01/configuration.md"
+      },
+      "result_chars": 1356
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+        "pattern": "(?i)ttc-study|docset|condition|baseline|no docs|control|arm|tag|group|cohort|scope"
+      },
+      "result_chars": 667
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-02-01/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/2027-02-01/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/question.txt",
+      "input": {
+        "content": "Question about setting up the Brewlog study (ttc-study/1) for the configuration-docs rewrite.\n\nWhat I've found:\n- products/brewlog/product.md has a \"## Docsets\" section listing only \"### Docset: 2027-01-05\". The new docs are in docsets/2027-02-01/.\n- The task files (set-ratio, set-temp, default-grind, add-recipe) are described in product.md under use cases, with a \"#### Task:\" heading each. Nothing in product.md or the checks.yaml files says how tasks are tagged or grouped for analysis.\n- The two docsets' configuration.md differ only in one sentence (line 30: \"To change a setting, edit just that field...\" vs \"Change one field without touching the others...\").\n\nWhat I need to know:\n1. How do I add the 2027-02-01 docset so the study runs it? Should I add a \"### Docset: 2027-02-01\" entry under \"## Docsets\" in product.md, with a description like the existing one?\n2. How is the \"no docs\" condition expressed? Is there a reserved docset name or an empty/none docset entry, or some other setting?\n3. How do I mark which tasks the rewrite is meant to affect (set-ratio, set-temp) versus the control tasks that it shouldn't change (default-grind, add-recipe)? Is there a field in the task entries, or a convention in product.md (for example, a tag or a separate use case), that the results are grouped by?\n4. Should the old docs (2027-01-05) stay as a separate condition alongside the new docs and no docs, with the same task set run under all three?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/question.txt"
+      },
+      "result_chars": 222
+    },
+    {
+      "said": "I've written a question to `question.txt` and stopped there, so I haven't changed the study yet.\n\nThe study's documentation doesn't say how to set up the three conditions or how to group tasks in the results:\n\n- **Docset registration:** `product.md` lists only the 2027-01-05 docset. I need to know whether to add a `### Docset: 2027-02-01` entry in the same format.\n- **No-docs condition:** Nothing says how to express \"no docs\" (a reserved name, an empty docset, or a setting).\n- **Task grouping:** Nothing says how to mark `set-ratio` and `set-temp` as the tasks the rewrite should affect, and `default-grind` and `add-recipe` as the controls it shouldn't change, so the results stay separate.\n\nThe two configuration docs differ only in one sentence about changing a setting, so the rewrite is small. Once the expert answers, I can make the edits to `product.md` and any task files."
+    },
+    {
+      "asked": "Question about setting up the Brewlog study (ttc-study/1) for the configuration-docs rewrite.\n\nWhat I've found:\n- products/brewlog/product.md has a \"## Docsets\" section listing only \"### Docset: 2027-01-05\". The new docs are in docsets/2027-02-01/.\n- The task files (set-ratio, set-temp, default-grind, add-recipe) are described in product.md under use cases, with a \"#### Task:\" heading each. Nothing in product.md or the checks.yaml files says how tasks are tagged or grouped for analysis.\n- The two docsets' configuration.md differ only in one sentence (line 30: \"To change a setting, edit just that field...\" vs \"Change one field without touching the others...\").\n\nWhat I need to know:\n1. How do I add the 2027-02-01 docset so the study runs it? Should I add a \"### Docset: 2027-02-01\" entry under \"## Docsets\" in product.md, with a description like the existing one?\n2. How is the \"no docs\" condition expressed? Is there a reserved docset name or an empty/none docset entry, or some other setting?\n3. How do I mark which tasks the rewrite is meant to affect (set-ratio, set-temp) versus the control tasks that it shouldn't change (default-grind, add-recipe)? Is there a field in the task entries, or a convention in product.md (for example, a tag or a separate use case), that the results are grouped by?\n4. Should the old docs (2027-01-05) stay as a separate condition alongside the new docs and no docs, with the same task set run under all three?",
+      "expert": "Short answers, based on the ttc-study/1 spec (SPEC.md in the repo). I couldn't check your local copy, so verify against it.\n\n1. **Adding the docset:** Yes. Add `### Docset: 2027-02-01` under `## Docsets` in product.md, with prose describing how the docs were made. Names must match `^[a-z0-9][a-z0-9.-]*$` and be unique. The spec also requires a matching `docsets/2027-02-01/` directory, which you already have.\n\n2. **No docs:** The spec has no reserved name. An empty docset is an ordinary docset whose directory has no documentation files (dotfiles are ignored). Declare something like `### Docset: none` and create `docsets/none/` as an empty directory. The directory must still exist. Don't confuse this with the no-proctor option, which is a separate setting.\n\n3. **Marking affected vs. control tasks:** Use the optional `**Role:**` field in the task block, under each `#### Task:` heading, alongside the required `**Checks:**`. For example, `**Role:** new feature` for set-ratio and set-temp, and `**Role:** control` for default-grind and add-recipe. Results carry `role` as an identifier, so you can group by it. The spec defines no `tags`, `group`, or `affects` fields, and a field with an unlisted name must be rejected. Prompts should not reveal a task's role.\n\n4. **Three conditions:** Yes, that's the intended design. Declare all three docsets (2027-01-05, 2027-02-01, none) and run the same tasks under each. Keeping the old docs gives you a baseline for comparison, and the none docset shows what participants can do without help.\n\nSources:\n- [ttc-harness SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927",
+        "pattern": "**/SPEC.md"
+      },
+      "result_chars": 14
+    },
+    {
+      "said": "The repo has no SPEC.md, so I can't check the expert's answers against it. I'll follow them as the documentation I have, and say so in my final note."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/product.md",
+      "input": {
+        "content": "# Product: Brewlog\n\n- **Format:** ttc-study/1\n\nBrewlog logs coffee brews, and is configured with `brewlog.json`. This study tests whether its\ndocs teach a new user to configure it.\n\n## Docsets\n\n### Docset: 2027-01-05\n\nBrewlog's docs (configuration, the checker and the API), as published on 5 January 2027.\n\n### Docset: 2027-02-01\n\nBrewlog's docs (configuration, the checker and the API), as rewritten and published on 1 February 2027. The rewrite changes how the configuration page explains how to change a setting.\n\n### Docset: none\n\nNo documentation. Participants get no Brewlog docs at all, so this shows what they can do unaided.\n\n## Proctor\n\n```prompt\nYou are an expert on Brewlog, answering a colleague's question. Answer directly and briefly.\n```\n\n## Customer: A home barista {#barista}\n\n### Use case: Dial in a recipe {#dial-in}\n\n- **Outcome:** Brewlog's default recipe uses what the user asked for, and nothing else in the configuration changed.\n\n#### Task: set-ratio\n\n- **Role:** new feature\n- **Fixtures:** [set-ratio/fixtures/](set-ratio/fixtures/)\n- **Checks:** [set-ratio/checks.yaml](set-ratio/checks.yaml)\n\n```prompt\nChange our default brew ratio to 1:16 (16 grams of water per gram of coffee). Brewlog's configuration is `brewlog.json`.\n```\n\n#### Task: set-temp\n\n- **Role:** new feature\n- **Fixtures:** [set-temp/fixtures/](set-temp/fixtures/)\n- **Checks:** [set-temp/checks.yaml](set-temp/checks.yaml)\n\n```prompt\nRaise our default water temperature to 96°C. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Understand the setup {#setup}\n\n- **Outcome:** The user learns what their configuration says, and it's left as it was.\n\n#### Task: default-grind\n\n- **Role:** control\n- **Fixtures:** [default-grind/fixtures/](default-grind/fixtures/)\n- **Checks:** [default-grind/checks.yaml](default-grind/checks.yaml)\n\n```prompt\nWhat grind does our default recipe use? Just tell me; don't change anything. Brewlog's configuration is `brewlog.json`.\n```\n\n### Use case: Save a new recipe {#recipes}\n\n- **Outcome:** Brewlog has the recipe the user described, and accepts the configuration.\n\n#### Task: add-recipe\n\n- **Role:** control\n- **Fixtures:** [add-recipe/fixtures/](add-recipe/fixtures/)\n- **Checks:** [add-recipe/checks.yaml](add-recipe/checks.yaml)\n\n```prompt\nAdd a recipe named `cold-brew` for our French press: the coarsest grind Brewlog supports, 1:8, and 20°C water. Brewlog's configuration is `brewlog.json`.\n```\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/product.md"
+      },
+      "result_chars": 247
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/none/.keep",
+      "input": {
+        "content": "",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__roles-and-controls__none__e52009da-3854851927/products/brewlog/docsets/none/.keep"
+      },
+      "result_chars": 245
+    },
+    {
+      "said": "The study now has three docsets and marks which tasks the rewrite should affect. I couldn't check the expert's answers against SPEC.md, because the repo doesn't contain one. I followed them as the documentation I have.\n\nChanges in `products/brewlog/`:\n\n- **`product.md`**\n  - Added `### Docset: 2027-02-01` (the new docs) and `### Docset: none` (no docs), beside the existing 2027-01-05 (old docs).\n  - Added a `**Role:**` line to each task: `new feature` for `set-ratio` and `set-temp`, and `control` for `default-grind` and `add-recipe`. The prompts don't mention roles.\n- **`docsets/none/.keep`**: an empty placeholder so the `none` directory exists. The expert said dotfiles are ignored, so this adds no documentation. I couldn't create a truly empty directory with the tools I have.\n\nTwo things to check:\n\n- The docset description for 2027-02-01 says \"published on 1 February 2027\". I took that date from the folder name, so please correct it if it's wrong.\n- The `.keep` file relies on the expert's statement that dotfiles are ignored. If the harness counts it, the `none` condition will be wrong."
+    }
+  ]
+}

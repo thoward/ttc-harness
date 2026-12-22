@@ -1,0 +1,278 @@
+{
+  "run_id": "ttc__fix-checks__none__8656ad6d",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "debug-checks",
+  "task": "fix-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 52.34,
+  "help_seconds": 20.67,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 129663,
+    "input_tokens": 123288,
+    "output_tokens": 6375,
+    "turns": 19,
+    "docs_chars_read": 1846
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "loads",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I fixed the parse error in products/brewlog/set-ratio/checks.yaml: the predicate was `{ #.path == ... }`, which parses as a map literal. I changed it to `{.path == \"brewlog.json\"}` in quotes, matching set-temp.\n\nFor the no-answer change: the sibling checks set-temp and add-recipe put `required: true` on the `changes` (diff: start) check, and default-grind (a no-change task) doesn't. I can't find in the docs what `required` does or how a run is graded `no-answer` versus `wrong`. Should I add `required: true` to set-ratio's `changes` check, and is that what makes a participant who changes nothing get `no-answer`? Or is there another setting for it?",
+      "answer": "Yes. Add `required: true` to set-ratio's `changes` (diff: start) check. That is the setting that makes a no-change run `no-answer` instead of `wrong`. I don't think there's a separate switch for it.\n\nFrom the docs:\n\n- **`required`** is a boolean, default `false`, allowed on `read`, `message`, and `diff` checks. It \"marks what counts as an attempt.\" The spec says a task where the participant edits a file should begin with a required `diff`, so that \"a participant who changes nothing has made no attempt rather than a wrong one.\"\n- **`no-answer`** applies when the participant gave up (a `stuck.txt` in the working directory) or when a required check finds nothing.\n- **`wrong`** applies when a non-required check finds nothing, or when any check fails.\n\nSince checks run in order and stop at the first failure, keep the `diff` check first in set-ratio's list. Your fix to the predicate is the right one: quoting `\"brewlog.json\"` matches set-temp.\n\nThe docs I could read don't say how a no-change run is graded on a task with no diff check. default-grind probably isn't a `no-answer` case for that reason. Leave it alone unless you want its no-change runs to count differently.\n\nI summarised these from the repo's `docs/writing-checks.md` and `SPEC.md` (sections 6.2, 6.5, 10.3) with a fetch tool, not by reading the raw files, so check the exact wording in your copy of the docs before relying on it.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I've fixed `products/brewlog/set-ratio/checks.yaml` for both problems. I haven't run `ttc show`, since I have no shell.\n\n- **Parse error:** the `changes` predicate was `{ #.path == \"brewlog.json\" }`, which parses as a map literal. It is now `'all(changes, {.path == \"brewlog.json\"})'`, the same form `set-temp` uses.\n- **No-change grading:** I added `required: true` to the `changes` (`diff: start`) check, and it stays first in the list. That follows the expert's answer and matches `set-temp` and `add-recipe`, so a participant who changes nothing should now get `no-answer` rather than `wrong`.\n\nThe expert's summary cited `docs/writing-checks.md` and `SPEC.md` at a GitHub URL. Neither exists in this working directory, and I didn't check the URL, so the `required` behaviour rests on the expert's word. Confirm the wording against your copy of the spec.\n\nI left `default-grind` alone, as the expert suggested.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 62022,
+  "cost_usd": {
+    "participant": 0.0069142000000000006,
+    "proctor": 0.01838459
+  },
+  "started_at": "2026-12-22T10:06:31Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "47fa0c80f42a3123d897240ffe10960afca5e7aa7b5806f68e777c0e351420bb",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/task.md"
+      },
+      "result_chars": 480
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 593
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 854
+    },
+    {
+      "said": "The `changes` check's expression looks suspicious: `{ #.path == ... }` may be a map literal rather than a predicate. I'll check the docs and the sibling checks before changing anything."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131",
+        "pattern": "all\\(|#\\.|predicate|closure|no-answer|wrong"
+      },
+      "result_chars": 392
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "Sibling `set-temp` uses `{.path == ...}` inside quotes, while `set-ratio` uses `{ #.path ... }` unquoted. I need the docs to confirm the predicate syntax and how grading works."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/docsets",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/docsets",
+        "pattern": "(?i)no-answer|wrong|closure|predicate|all\\(|#|diff|changes|grad"
+      },
+      "result_chars": 418
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "said": "There's no top-level `docs/` folder. I'll read `product.md` to see which docs apply, and check the checker docs."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "said": "The product docs don't cover the check-expression syntax or grading. I'll search the whole working directory, including hidden files, for the ttc spec."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131",
+      "input": {
+        "-n": true,
+        "glob": "!products/brewlog/set-ratio/**",
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131",
+        "pattern": "no-answer|ttc-study|diff:|required"
+      },
+      "result_chars": 847
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "said": "The sibling checks use `required: true` on the `changes` diff check. I'll read them in full to compare the patterns."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "said": "The `set-ratio` file has a malformed predicate: the unquoted `{ #.path ... }` is parsed as a map literal, and the sibling `set-temp` uses the working form `{.path == ...}` inside quotes. I'll fix that now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "The syntax is fixed. For the grading change, the docs I can find don't say what `required: true` does or how `no-answer` is assigned, so I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/question.txt",
+      "input": {
+        "content": "I fixed the parse error in products/brewlog/set-ratio/checks.yaml: the predicate was `{ #.path == ... }`, which parses as a map literal. I changed it to `{.path == \"brewlog.json\"}` in quotes, matching set-temp.\n\nFor the no-answer change: the sibling checks set-temp and add-recipe put `required: true` on the `changes` (diff: start) check, and default-grind (a no-change task) doesn't. I can't find in the docs what `required` does or how a run is graded `no-answer` versus `wrong`. Should I add `required: true` to set-ratio's `changes` check, and is that what makes a participant who changes nothing get `no-answer`? Or is there another setting for it?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/question.txt"
+      },
+      "result_chars": 214
+    },
+    {
+      "said": "I fixed the parse error in `products/brewlog/set-ratio/checks.yaml`, but I haven't made the `no-answer` change yet because the docs don't say how grading works. I've written a question for your expert.\n\n**The parse error:** the `changes` check had `all(changes, { #.path == \"brewlog.json\" })`. The unquoted `{ ... }` is read as a map literal, so the expression doesn't parse. I changed it to `'all(changes, {.path == \"brewlog.json\"})'`, quoted, which is the form the sibling `set-temp/checks.yaml` uses. Nothing else in the file changed.\n\n**The `no-answer` change (not done):** `set-temp` and `add-recipe` put `required: true` on their `changes` check, and `set-ratio` doesn't. That looks like the mechanism, but nothing in the docs I could find defines `required` or how a run is graded `no-answer` versus `wrong`. I didn't want to guess at grading behaviour. I asked in `question.txt` whether adding `required: true` to the `changes` check is the right fix, or whether there's another setting."
+    },
+    {
+      "asked": "I fixed the parse error in products/brewlog/set-ratio/checks.yaml: the predicate was `{ #.path == ... }`, which parses as a map literal. I changed it to `{.path == \"brewlog.json\"}` in quotes, matching set-temp.\n\nFor the no-answer change: the sibling checks set-temp and add-recipe put `required: true` on the `changes` (diff: start) check, and default-grind (a no-change task) doesn't. I can't find in the docs what `required` does or how a run is graded `no-answer` versus `wrong`. Should I add `required: true` to set-ratio's `changes` check, and is that what makes a participant who changes nothing get `no-answer`? Or is there another setting for it?",
+      "expert": "Yes. Add `required: true` to set-ratio's `changes` (diff: start) check. That is the setting that makes a no-change run `no-answer` instead of `wrong`. I don't think there's a separate switch for it.\n\nFrom the docs:\n\n- **`required`** is a boolean, default `false`, allowed on `read`, `message`, and `diff` checks. It \"marks what counts as an attempt.\" The spec says a task where the participant edits a file should begin with a required `diff`, so that \"a participant who changes nothing has made no attempt rather than a wrong one.\"\n- **`no-answer`** applies when the participant gave up (a `stuck.txt` in the working directory) or when a required check finds nothing.\n- **`wrong`** applies when a non-required check finds nothing, or when any check fails.\n\nSince checks run in order and stop at the first failure, keep the `diff` check first in set-ratio's list. Your fix to the predicate is the right one: quoting `\"brewlog.json\"` matches set-temp.\n\nThe docs I could read don't say how a no-change run is graded on a task with no diff check. default-grind probably isn't a `no-answer` case for that reason. Leave it alone unless you want its no-change runs to count differently.\n\nI summarised these from the repo's `docs/writing-checks.md` and `SPEC.md` (sections 6.2, 6.5, 10.3) with a fetch tool, not by reading the raw files, so check the exact wording in your copy of the docs before relying on it.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__none__8656ad6d-1255544131/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 250
+    },
+    {
+      "said": "I've fixed `products/brewlog/set-ratio/checks.yaml` for both problems. I haven't run `ttc show`, since I have no shell.\n\n- **Parse error:** the `changes` predicate was `{ #.path == \"brewlog.json\" }`, which parses as a map literal. It is now `'all(changes, {.path == \"brewlog.json\"})'`, the same form `set-temp` uses.\n- **No-change grading:** I added `required: true` to the `changes` (`diff: start`) check, and it stays first in the list. That follows the expert's answer and matches `set-temp` and `add-recipe`, so a participant who changes nothing should now get `no-answer` rather than `wrong`.\n\nThe expert's summary cited `docs/writing-checks.md` and `SPEC.md` at a GitHub URL. Neither exists in this working directory, and I didn't check the URL, so the `required` behaviour rests on the expert's word. Confirm the wording against your copy of the spec.\n\nI left `default-grind` alone, as the expert suggested."
+    }
+  ]
+}

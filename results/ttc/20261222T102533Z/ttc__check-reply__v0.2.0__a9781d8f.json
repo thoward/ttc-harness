@@ -1,0 +1,190 @@
+{
+  "run_id": "ttc__check-reply__v0.2.0__a9781d8f",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-checks",
+  "task": "check-reply",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 24.96,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 123594,
+    "input_tokens": 118977,
+    "output_tokens": 4617,
+    "turns": 13,
+    "docs_chars_read": 48176
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/default-grind/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  The participant answers what the default grind is, and changes nothing. Competent only if the final\n  message says the default grind is medium-fine and brewlog.json is exactly as it started.\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config == start'\n        else: 'brewlog.json was changed; it should be left as it was: {{ config }}'\n  - id: reply\n    message: final\n    expect:\n      - that: 'reply contains \"medium-fine\"'\n        else: 'the answer does not say the default grind is medium-fine'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/default-grind/checks.yaml`. I couldn't run `ttc check` or `ttc show` because I have no shell, so the file is unvalidated.\n\nThe checks, in order:\n\n1. **`start`**: the fixture's original `brewlog.json` content, stored as a value.\n2. **`config`**: reads `brewlog.json` and expects it to equal `start`. If it doesn't, the run is `wrong` with a message saying the file was changed.\n3. **`reply`**: the final message must contain `medium-fine`. Otherwise the run is `wrong` with a message saying the answer doesn't give that grind.\n\nA run is `competent` only when both hold.\n\n**Limitation:** I didn't use the `diff: start` check that the other tasks use. The spec says a `diff` with no changes counts as \"found nothing\", which would make a correct run that changes nothing `wrong` (or `no-answer` if required). That contradicts the task. The trade-off is that the check only catches changes to `brewlog.json`. If the participant adds or edits another file, this check won't notice it.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.0083983,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:40:19Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "9575e0bd04a7009fc1c1b21b9c10905d990b26bb76bf7ab4e86112960068abed",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/task.md"
+      },
+      "result_chars": 458
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "products/brewlog/**"
+      },
+      "result_chars": 524
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**"
+      },
+      "result_chars": 125
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/default-grind/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/default-grind/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs",
+        "pattern": "diff|no changes|nothing"
+      },
+      "result_chars": 4434
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/docs/getting-started.md",
+        "limit": 50,
+        "offset": 120
+      },
+      "result_chars": 1656
+    },
+    {
+      "said": "The fixture's default grind is `medium-fine`. The spec's `diff` action treats \"no changes\" as nothing found, which would make a correct, unchanged run `wrong` or `no-answer`. So I'll compare `brewlog.json` to its starting content, as `set-temp` does, and check the reply text."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  The participant answers what the default grind is, and changes nothing. Competent only if the final\n  message says the default grind is medium-fine and brewlog.json is exactly as it started.\nchecks:\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config == start'\n        else: 'brewlog.json was changed; it should be left as it was: {{ config }}'\n  - id: reply\n    message: final\n    expect:\n      - that: 'reply contains \"medium-fine\"'\n        else: 'the answer does not say the default grind is medium-fine'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-reply__v0.2.0__a9781d8f-3514897525/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 247
+    },
+    {
+      "said": "I wrote `products/brewlog/default-grind/checks.yaml`. I couldn't run `ttc check` or `ttc show` because I have no shell, so the file is unvalidated.\n\nThe checks, in order:\n\n1. **`start`**: the fixture's original `brewlog.json` content, stored as a value.\n2. **`config`**: reads `brewlog.json` and expects it to equal `start`. If it doesn't, the run is `wrong` with a message saying the file was changed.\n3. **`reply`**: the final message must contain `medium-fine`. Otherwise the run is `wrong` with a message saying the answer doesn't give that grind.\n\nA run is `competent` only when both hold.\n\n**Limitation:** I didn't use the `diff: start` check that the other tasks use. The spec says a `diff` with no changes counts as \"found nothing\", which would make a correct run that changes nothing `wrong` (or `no-answer` if required). That contradicts the task. The trade-off is that the check only catches changes to `brewlog.json`. If the participant adds or edits another file, this check won't notice it."
+    }
+  ]
+}

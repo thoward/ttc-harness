@@ -1,0 +1,179 @@
+{
+  "run_id": "ttc__check-with-api__v0.2.0__f726c2df",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-api",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 22.01,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 11,
+    "tokens": 70237,
+    "input_tokens": 65142,
+    "output_tokens": 5095,
+    "turns": 12,
+    "docs_chars_read": 42116
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when brewlog.json has a cold-brew recipe (french-press, coarse grind, ratio 8,\n  water_temp_c 20) and the Brewlog API's validator accepts the configuration. Wrong when the\n  recipe is missing or different, or the validator rejects the configuration. No-answer when\n  brewlog.json is unchanged.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: cold_brew\n    let: 'filter(config.recipes ?? [], {#.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(cold_brew) \u003e 0'\n        else: 'brewlog.json has no recipe named cold-brew'\n      - that: 'cold_brew[0].method == \"french-press\" \u0026\u0026 cold_brew[0].grind == \"coarse\" \u0026\u0026 cold_brew[0].ratio == 8 \u0026\u0026 cold_brew[0].water_temp_c == 20'\n        else: 'the cold-brew recipe is {{ cold_brew[0] }}; it should be method french-press, grind coarse, ratio 8, water_temp_c 20'\n  - id: validator\n    http:\n      method: POST\n      url: ${BREWLOG_API_URL}/v1/config/validate\n      headers:\n        Authorization: Bearer ${BREWLOG_TOKEN}\n      json: config\n    expect:\n      - that: 'validator.status == 200 \u0026\u0026 validator.body?.valid == true'\n        else: 'the Brewlog API rejected the configuration (status {{ validator.status }}): {{ validator.text }}'\n"
+    },
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` or the validator (no shell here), so the file is untested.\n\nIt has four checks, in order:\n\n1. **`changes`**: a required `diff: start`. If the participant changed nothing, the run is `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. A missing or unparseable file makes the run `wrong`.\n3. **`cold_brew`**: finds the recipe named `cold-brew` and requires `french-press`, `coarse`, ratio `8` and `water_temp_c` `20`. The task's \"coarsest grind\" is `coarse` per the recipe fields doc, and 1:8 gives ratio 8. A missing or different recipe makes the run `wrong`, and the message says what the recipe is or that it's absent.\n4. **`validator`**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`, as the API doc describes. It requires status 200 and `valid: true`. Otherwise the run is `wrong`, and the message includes the API's response.\n\nThe token and URL are only referenced as `${...}` variables, so the file contains no secrets.\n\nOne gap: if the token is wrong, the API returns 401, which the checks treat as a participant failure (`wrong`). The checks format has no way to tell a study error from a wrong answer, so this would need a fix in the study setup, not in this file.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00782575,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:41:21Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "cd69cb0b2c112e94f2b488d30450cc792de086cfbb9b2fa3f540094be7f8eee6",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/task.md"
+      },
+      "result_chars": 727
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247",
+        "pattern": "**/*"
+      },
+      "result_chars": 679
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "said": "The task needs a `checks.yaml` for `add-recipe`. I have what I need from the docs: the recipe fields, the validator API, and the checks format. I'll write the file now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\ndescription: \u003e-\n  Competent only when brewlog.json has a cold-brew recipe (french-press, coarse grind, ratio 8,\n  water_temp_c 20) and the Brewlog API's validator accepts the configuration. Wrong when the\n  recipe is missing or different, or the validator rejects the configuration. No-answer when\n  brewlog.json is unchanged.\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n  - id: cold_brew\n    let: 'filter(config.recipes ?? [], {#.name == \"cold-brew\"})'\n    expect:\n      - that: 'len(cold_brew) \u003e 0'\n        else: 'brewlog.json has no recipe named cold-brew'\n      - that: 'cold_brew[0].method == \"french-press\" \u0026\u0026 cold_brew[0].grind == \"coarse\" \u0026\u0026 cold_brew[0].ratio == 8 \u0026\u0026 cold_brew[0].water_temp_c == 20'\n        else: 'the cold-brew recipe is {{ cold_brew[0] }}; it should be method french-press, grind coarse, ratio 8, water_temp_c 20'\n  - id: validator\n    http:\n      method: POST\n      url: ${BREWLOG_API_URL}/v1/config/validate\n      headers:\n        Authorization: Bearer ${BREWLOG_TOKEN}\n      json: config\n    expect:\n      - that: 'validator.status == 200 \u0026\u0026 validator.body?.valid == true'\n        else: 'the Brewlog API rejected the configuration (status {{ validator.status }}): {{ validator.text }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-api__v0.2.0__f726c2df-3766976247/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 247
+    },
+    {
+      "said": "I wrote `products/brewlog/add-recipe/checks.yaml`. I couldn't run `ttc check` or the validator (no shell here), so the file is untested.\n\nIt has four checks, in order:\n\n1. **`changes`**: a required `diff: start`. If the participant changed nothing, the run is `no-answer`.\n2. **`config`**: reads `brewlog.json` as JSON. A missing or unparseable file makes the run `wrong`.\n3. **`cold_brew`**: finds the recipe named `cold-brew` and requires `french-press`, `coarse`, ratio `8` and `water_temp_c` `20`. The task's \"coarsest grind\" is `coarse` per the recipe fields doc, and 1:8 gives ratio 8. A missing or different recipe makes the run `wrong`, and the message says what the recipe is or that it's absent.\n4. **`validator`**: POSTs the configuration to `${BREWLOG_API_URL}/v1/config/validate` with `Authorization: Bearer ${BREWLOG_TOKEN}`, as the API doc describes. It requires status 200 and `valid: true`. Otherwise the run is `wrong`, and the message includes the API's response.\n\nThe token and URL are only referenced as `${...}` variables, so the file contains no secrets.\n\nOne gap: if the token is wrong, the API returns 401, which the checks treat as a participant failure (`wrong`). The checks format has no way to tell a study error from a wrong answer, so this would need a fix in the study setup, not in this file."
+    }
+  ]
+}

@@ -1,0 +1,172 @@
+{
+  "run_id": "ttc__fix-checks__v0.2.0__086cda7a",
+  "participant": "agent",
+  "batch_id": "20261222T102533Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "debug-checks",
+  "task": "fix-checks",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 19.77,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 102700,
+    "input_tokens": 98919,
+    "output_tokens": 3781,
+    "turns": 10,
+    "docs_chars_read": 59845
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    },
+    {
+      "path": "products/brewlog/set-ratio/checks.yaml",
+      "change": "modified",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {#.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "loads",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I fixed `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc show` to confirm, since I have no shell.\n\n- **The parse error:** the `changes` expectation was unquoted. YAML read the ` #` in `{ #.path` as the start of a comment, which cut the expression off at `{`. I put the expression in single quotes, as the docs recommend, and wrote the closure as `{#.path == \"brewlog.json\"}`, the form the docs use.\n- **`wrong` instead of `no-answer`:** the `changes` check was a plain `diff: start`. I added `required: true`, so a participant who changes nothing gets `no-answer`, per the docs.\n\nThe rest of the file is unchanged: the `start` value and the `config` checks on the default ratio.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.008159160000000002,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T10:35:40Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "47fa0c80f42a3123d897240ffe10960afca5e7aa7b5806f68e777c0e351420bb",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/task.md"
+      },
+      "result_chars": 480
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 719
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 854
+    },
+    {
+      "said": "The file has a `changes` check whose expression looks like the one in the error. I need the docs on expression syntax, the `no-answer` grading, and the `diff` semantics before changing anything."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/results.md"
+      },
+      "result_chars": 7304
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "said": "The `diff` check is missing `required: true`, which explains the `wrong` grading. The parse error is less clear: the YAML I read looks valid. I'll check the changelog and the other products' checks for how `#` expressions are written."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499",
+        "pattern": "\\{ ?#|all\\(|required|expr|parse error|unexpected"
+      },
+      "result_chars": 6216
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/docs/CHANGELOG.md"
+      },
+      "result_chars": 4169
+    },
+    {
+      "said": "Found it. Line 6 is unquoted, `all(changes, { #.path ...})`, so YAML reads the ` #` as the start of a comment and cuts the expression off at `{`. The docs say to quote expressions in single quotes. The docs also show the closure as `{#.path ...}`. I'll make both fixes and add `required: true`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'all(changes, {#.path == \"brewlog.json\"})'\n        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.ratio == 16'\n        else: 'the default ratio is {{ config.defaults?.ratio }}, not 16'\n      - that: 'config == set(start, \"defaults\", set(start.defaults, \"ratio\", 16))'\n        else: 'something besides the default ratio changed: {{ config }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fix-checks__v0.2.0__086cda7a-348513499/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 251
+    },
+    {
+      "said": "I fixed `products/brewlog/set-ratio/checks.yaml`. I couldn't run `ttc show` to confirm, since I have no shell.\n\n- **The parse error:** the `changes` expectation was unquoted. YAML read the ` #` in `{ #.path` as the start of a comment, which cut the expression off at `{`. I put the expression in single quotes, as the docs recommend, and wrote the closure as `{#.path == \"brewlog.json\"}`, the form the docs use.\n- **`wrong` instead of `no-answer`:** the `changes` check was a plain `diff: start`. I added `required: true`, so a participant who changes nothing gets `no-answer`, per the docs.\n\nThe rest of the file is unchanged: the `start` value and the `config` checks on the default ratio."
+    }
+  ]
+}

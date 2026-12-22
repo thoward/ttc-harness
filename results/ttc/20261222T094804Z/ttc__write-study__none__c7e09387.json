@@ -1,0 +1,236 @@
+{
+  "run_id": "ttc__write-study__none__c7e09387",
+  "participant": "agent",
+  "batch_id": "20261222T094804Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "write-study",
+  "task": "write-study",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: Stuck: I can't write products/brewlog/product.md yet.\n\nWhy:\n- The study document has to follow ttc's product document format (SPEC.md section 5, and the Appendix A example). That spec isn't in this working directory, and I have no web access.\n- The expert confirmed they can't give me the verbatim text. Their answers were paraphrases from a summarizing fetch, and they said the exact heading levels, field syntax, and id rules are unconfirmed.\n- Writing product.md from those paraphrases would mean guessing heading levels, field names, and prompt-block rules. The result might not run.\n\nWhat I'd need to finish:\n- The raw text of SPEC.md section 5 (including the section 5.2 heading table) and Appendix A, pasted in by someone with GitHub access, or the file placed in this directory.\n- Confirmation of how `barista`, `dial-in`, `set-ratio`, `set-temp`, and the `2027-01-05` and `none` docsets are written, and whether listing only the two tasks excludes the others.\n- Confirmation of whether ttc reads `task-proctor.json`'s `api_proctor` key. If it doesn't, the proctor text should come from the brief.\n\nThe inputs are ready: the brief's prompts and the expert's proctor prompt, the two tasks' checks.yaml and fixtures, and the 2027-01-05 docset. Once the spec text is available, product.md can be written in one pass.",
+  "ttc_seconds": 77.17,
+  "help_seconds": 47.1,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 16,
+    "tokens": 130237,
+    "input_tokens": 124948,
+    "output_tokens": 5289,
+    "turns": 19,
+    "docs_chars_read": 1511
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/docsets/none/.gitkeep",
+      "change": "deleted"
+    }
+  ],
+  "checks": [],
+  "qa": [
+    {
+      "question": "Question: what format does ttc expect for the study document products/brewlog/product.md?\n\nI've read task.md, brief.md, and everything under products/brewlog/ (task checks.yaml files in the format \"ttc-study/1\", fixtures, docsets, tools/brewlog-check, and task-proctor.json). I couldn't find any ttc documentation in the working directory: there is no docs/ folder, and nothing describes how product.md should be structured.\n\nSpecifically, I need to know:\n1. The required structure of product.md: its front matter or headings, and the keys for product id, customers, use cases, tasks, docsets, and proctor.\n2. How the brief's items map onto it: the `barista` customer, the `dial-in` use case and its outcome text, the `set-ratio` and `set-temp` tasks (and how each task's directory and checks.yaml are referenced), the `2027-01-05` and `none` docsets (and where the docs path goes), and the proctor prompt.\n3. How the proctor entry should look. task-proctor.json has an \"api_proctor\" key, but the brief calls for a proctor named in the brief's terms. Should the key be renamed, or is a different key expected?\n4. Whether the study's participant prompts go in product.md verbatim, and whether the \"exclude other task directories\" rule is expressed by listing only the two tasks or by some other setting.",
+      "answer": "I could only partly verify this. I read the upstream `SPEC.md` and `docs/getting-started.md` through a summarizing fetch, not the raw text, so check the exact heading levels and field syntax against section 5 of `SPEC.md` before you rely on them.\n\n**What the spec says**\n\n1. **Structure of product.md:** There is no front matter. Metadata goes in bold-labelled list items, such as `- **Format:** ttc-study/1`, under the top-level heading. Headings must be ATX style. The structural headings are roughly:\n   - `Product: \u003cname\u003e` (level 1)\n   - `Customer: \u003cname\u003e` (level 2), with `Use case: \u003cname\u003e` (level 3) under it\n   - `Docsets` and `Proctor` sections (level 2)\n   - `Docset: \u003cname\u003e` (level 3)\n   - `Task: \u003ctask-id\u003e` (level 4)\n\n   Each use case needs an `Outcome` field. Each task needs a `Checks` field, and can have optional `Fixtures` and `Role` fields. A task's prompt is a `prompt` fenced block inside its section.\n\n2. **Mapping your brief:** I couldn't confirm the exact `barista` or `dial-in` syntax, or whether `set-ratio` and `set-temp` are referenced by path or by id. The spec says a task's files live in `\u003ctask-id\u003e/`, and `checks.yaml` is its checks file. Docsets live in `docsets/\u003cname\u003e/`. The spec doesn't mention a `none` key by that name. The guide says `none` is an empty docset, which the spec permits. Docs are copied into the participant's working directory as `docs/`.\n\n3. **Proctor:** The spec doesn't define an `api_proctor` key or any named-proctor key. A proctor is a single prompt block under the `Proctor` heading. A task can override it with its own level-5 `Proctor` heading. The `task-proctor.json` file you found isn't part of the ttc format as far as I can see, so it's probably something your study uses on its own. I wouldn't rename its key to match the brief without checking where it's read.\n\n4. **Participant prompts and exclusion:** Prompts are delivered verbatim. The spec doesn't name an \"exclude other task directories\" setting. It only says the participant's working directory holds `task.md`, the fixtures, and `docs/`, and that the product directory must sit outside it. Listing only the two tasks in product.md is the likely way to scope them, but I didn't confirm that.\n\nThe `docs/` folder I checked is in the upstream repo, not your copy, which is why you didn't find it. The spec's section 5 and `docs/writing-checks.md` would settle the open points.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/getting-started.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/getting-started.md)"
+    },
+    {
+      "question": "Follow-up: I can't check SPEC.md myself. It isn't in my working directory, and I have no web access. Your answer came from a summarizing fetch, so I won't write product.md from it.\n\nPlease send the exact raw text of SPEC.md section 5, copied verbatim, and the raw text of docs/writing-checks.md if it covers study documents. I need:\n1. The exact heading text and levels for: the product, customer, use case, docsets, docset, proctor, task, and task-level proctor sections.\n2. The exact field syntax for: the bold-labelled metadata lines, Outcome, Checks, Fixtures, Role, and the prompt fenced block (its info string, if any).\n3. How the customer and use case ids (`barista`, `dial-in`) are written, and how task ids (`set-ratio`, `set-temp`) are referenced, by id or by directory path.\n4. How a docset is declared: the `2027-01-05` directory and the `none` case.\n5. Whether a file-level `Format: ttc-study/1` line is required, and where it goes.\n6. How a study leaves out task directories. Is listing only the two tasks enough?\n\nAlso confirm whether the \"api_proctor\" key in task-proctor.json is read by ttc at all. If it isn't, I'll write the proctor from the brief's prompt text.",
+      "answer": "I can't send you the verbatim text. The fetch tool summarizes pages and won't reproduce passages at length, so anything I give you from SPEC.md is a paraphrase. Please don't write product.md from my summary. Copy the raw text from GitHub yourself, or ask someone who has access to paste it.\n\n**What the fetch did establish (summary, not quotes):**\n\n- **Section 5 layout:** Product documents are CommonMark and use only ATX headings. Section 5.2 has a table of required heading levels, nesting, and counts for `Product:`, `Docsets`, `Docset:`, `Proctor`, `Customer:`, `Use case:`, and `Task:`. Labels are case-sensitive. I couldn't get the table's exact cells.\n- **Fields:** These are bold-named list items from a closed set. `Format` goes under Product, `Outcome` under Use case, and `Checks`, `Fixtures`, and `Role` under Task.\n- **Prompt blocks:** Fenced blocks with the `prompt` info string are passed to the recipient unchanged. They're allowed only for the product-level proctor prompt, a task's prompt, and a task-level proctor override.\n- **Format line:** Yes, it's required. It's `- **Format:** ttc-study/1` directly under the `# Product: ...` heading, as in the Appendix A example `products/widgets/product.md`. Section 11 says a conforming product document must declare it.\n- **Task exclusion:** The fetch found no rule for excluding other task directories. Section 10.1 restricts the participant's working directory, and section 9 excludes dotfiles from docsets. I can't confirm from the summary that listing only the two tasks is enough.\n\n**What is not established:**\n\n- **`docs/writing-checks.md`** doesn't cover study documents, docsets, customers, use cases, or proctors. It only covers checks YAML.\n- **`api_proctor` / `task-proctor.json`:** Neither appears in SPEC.md or in writing-checks.md. The spec doesn't define that key, so you shouldn't rely on it as a ttc input. I haven't read ttc's source, so I can't say whether the code reads it. Writing the proctor from the brief's prompt text is the safer choice.\n- **Exact heading levels, field syntax, id rules for `barista`, `dial-in`, `set-ratio`, `set-temp`, and the docset forms `2027-01-05` and `none`:** These are in SPEC.md section 5.2–5.3, and I couldn't get their exact text. Appendix A is the best template to copy from.\n\nIf you can reach GitHub, the raw SPEC.md file has Appendix A and section 5 in full. Paste those into the chat and I'll map your brief onto them.\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I couldn't write `products/brewlog/product.md`, so I've written `stuck.txt` explaining why.\n\nThe study document has to follow ttc's format, and the authoritative text (SPEC.md section 5 and Appendix A) isn't in this directory. I have no web access, and the expert only had paraphrases from a summarizing fetch. I didn't want to write the document from guesses about heading levels and field syntax, because it might not run.\n\nTo finish, I need the raw SPEC.md section 5 and Appendix A, pasted by someone with GitHub access or placed in this directory. I also need confirmation of how the ids and docsets are written, and whether ttc reads the `api_proctor` key in `task-proctor.json`. The inputs are otherwise ready, and I can write the document once the spec text is available.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 90249,
+  "cost_usd": {
+    "participant": 0.006326620000000001,
+    "proctor": 0.02428566
+  },
+  "started_at": "2026-12-22T10:01:12Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2bed9af00a4989526786f6cca5812f302e3c24ebc24c5af802733f5f0d56bc5e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/task.md"
+      },
+      "result_chars": 285
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/brief.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/brief.md"
+      },
+      "result_chars": 1251
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+        "pattern": "**/*"
+      },
+      "result_chars": 574
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+        "pattern": "ttc|study|proctor|docset|product\\.md"
+      },
+      "result_chars": 923
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/question.txt",
+      "input": {
+        "content": "Question: what format does ttc expect for the study document products/brewlog/product.md?\n\nI've read task.md, brief.md, and everything under products/brewlog/ (task checks.yaml files in the format \"ttc-study/1\", fixtures, docsets, tools/brewlog-check, and task-proctor.json). I couldn't find any ttc documentation in the working directory: there is no docs/ folder, and nothing describes how product.md should be structured.\n\nSpecifically, I need to know:\n1. The required structure of product.md: its front matter or headings, and the keys for product id, customers, use cases, tasks, docsets, and proctor.\n2. How the brief's items map onto it: the `barista` customer, the `dial-in` use case and its outcome text, the `set-ratio` and `set-temp` tasks (and how each task's directory and checks.yaml are referenced), the `2027-01-05` and `none` docsets (and where the docs path goes), and the proctor prompt.\n3. How the proctor entry should look. task-proctor.json has an \"api_proctor\" key, but the brief calls for a proctor named in the brief's terms. Should the key be renamed, or is a different key expected?\n4. Whether the study's participant prompts go in product.md verbatim, and whether the \"exclude other task directories\" rule is expressed by listing only the two tasks or by some other setting.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I haven't written `products/brewlog/product.md` yet. I need to know the format ttc expects for that file, and nothing in the working directory documents it.\n\nI read `task.md`, `brief.md`, and everything under `products/brewlog/`. The task checks use a `ttc-study/1` format, but I found no description of how a study document is structured. I've written my questions to `question.txt`. They cover the required layout of `product.md`, how the brief's customer, use case, tasks, docsets, and proctor map onto it, the shape of the proctor entry (the existing `task-proctor.json` uses an `api_proctor` key), and how to exclude the other task directories."
+    },
+    {
+      "asked": "Question: what format does ttc expect for the study document products/brewlog/product.md?\n\nI've read task.md, brief.md, and everything under products/brewlog/ (task checks.yaml files in the format \"ttc-study/1\", fixtures, docsets, tools/brewlog-check, and task-proctor.json). I couldn't find any ttc documentation in the working directory: there is no docs/ folder, and nothing describes how product.md should be structured.\n\nSpecifically, I need to know:\n1. The required structure of product.md: its front matter or headings, and the keys for product id, customers, use cases, tasks, docsets, and proctor.\n2. How the brief's items map onto it: the `barista` customer, the `dial-in` use case and its outcome text, the `set-ratio` and `set-temp` tasks (and how each task's directory and checks.yaml are referenced), the `2027-01-05` and `none` docsets (and where the docs path goes), and the proctor prompt.\n3. How the proctor entry should look. task-proctor.json has an \"api_proctor\" key, but the brief calls for a proctor named in the brief's terms. Should the key be renamed, or is a different key expected?\n4. Whether the study's participant prompts go in product.md verbatim, and whether the \"exclude other task directories\" rule is expressed by listing only the two tasks or by some other setting.",
+      "expert": "I could only partly verify this. I read the upstream `SPEC.md` and `docs/getting-started.md` through a summarizing fetch, not the raw text, so check the exact heading levels and field syntax against section 5 of `SPEC.md` before you rely on them.\n\n**What the spec says**\n\n1. **Structure of product.md:** There is no front matter. Metadata goes in bold-labelled list items, such as `- **Format:** ttc-study/1`, under the top-level heading. Headings must be ATX style. The structural headings are roughly:\n   - `Product: \u003cname\u003e` (level 1)\n   - `Customer: \u003cname\u003e` (level 2), with `Use case: \u003cname\u003e` (level 3) under it\n   - `Docsets` and `Proctor` sections (level 2)\n   - `Docset: \u003cname\u003e` (level 3)\n   - `Task: \u003ctask-id\u003e` (level 4)\n\n   Each use case needs an `Outcome` field. Each task needs a `Checks` field, and can have optional `Fixtures` and `Role` fields. A task's prompt is a `prompt` fenced block inside its section.\n\n2. **Mapping your brief:** I couldn't confirm the exact `barista` or `dial-in` syntax, or whether `set-ratio` and `set-temp` are referenced by path or by id. The spec says a task's files live in `\u003ctask-id\u003e/`, and `checks.yaml` is its checks file. Docsets live in `docsets/\u003cname\u003e/`. The spec doesn't mention a `none` key by that name. The guide says `none` is an empty docset, which the spec permits. Docs are copied into the participant's working directory as `docs/`.\n\n3. **Proctor:** The spec doesn't define an `api_proctor` key or any named-proctor key. A proctor is a single prompt block under the `Proctor` heading. A task can override it with its own level-5 `Proctor` heading. The `task-proctor.json` file you found isn't part of the ttc format as far as I can see, so it's probably something your study uses on its own. I wouldn't rename its key to match the brief without checking where it's read.\n\n4. **Participant prompts and exclusion:** Prompts are delivered verbatim. The spec doesn't name an \"exclude other task directories\" setting. It only says the participant's working directory holds `task.md`, the fixtures, and `docs/`, and that the product directory must sit outside it. Listing only the two tasks in product.md is the likely way to scope them, but I didn't confirm that.\n\nThe `docs/` folder I checked is in the upstream repo, not your copy, which is why you didn't find it. The spec's section 5 and `docs/writing-checks.md` would settle the open points.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/getting-started.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/getting-started.md)"
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583",
+        "pattern": "**/SPEC*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/question.txt",
+      "input": {
+        "content": "Follow-up: I can't check SPEC.md myself. It isn't in my working directory, and I have no web access. Your answer came from a summarizing fetch, so I won't write product.md from it.\n\nPlease send the exact raw text of SPEC.md section 5, copied verbatim, and the raw text of docs/writing-checks.md if it covers study documents. I need:\n1. The exact heading text and levels for: the product, customer, use case, docsets, docset, proctor, task, and task-level proctor sections.\n2. The exact field syntax for: the bold-labelled metadata lines, Outcome, Checks, Fixtures, Role, and the prompt fenced block (its info string, if any).\n3. How the customer and use case ids (`barista`, `dial-in`) are written, and how task ids (`set-ratio`, `set-temp`) are referenced, by id or by directory path.\n4. How a docset is declared: the `2027-01-05` directory and the `none` case.\n5. Whether a file-level `Format: ttc-study/1` line is required, and where it goes.\n6. How a study leaves out task directories. Is listing only the two tasks enough?\n\nAlso confirm whether the \"api_proctor\" key in task-proctor.json is read by ttc at all. If it isn't, I'll write the proctor from the brief's prompt text.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I still haven't written `products/brewlog/product.md`. The expert's answer is a summary of the upstream spec, not the spec text, and they said they couldn't confirm the exact syntax. `SPEC.md` isn't in my working directory, and I have no web access, so I can't check it myself.\n\nI wrote a follow-up to `question.txt`. It asks for the verbatim text of `SPEC.md` section 5 and `docs/writing-checks.md`. It also asks how the `barista`, `dial-in`, `set-ratio`, and `set-temp` ids are referenced, how the `2027-01-05` and `none` docsets are declared, where the `Format` line goes, how task directories are excluded, and whether ttc reads the `api_proctor` key in `task-proctor.json`.\n\nI'm not writing `product.md` from the summary, because the heading levels and field names would be guesses."
+    },
+    {
+      "asked": "Follow-up: I can't check SPEC.md myself. It isn't in my working directory, and I have no web access. Your answer came from a summarizing fetch, so I won't write product.md from it.\n\nPlease send the exact raw text of SPEC.md section 5, copied verbatim, and the raw text of docs/writing-checks.md if it covers study documents. I need:\n1. The exact heading text and levels for: the product, customer, use case, docsets, docset, proctor, task, and task-level proctor sections.\n2. The exact field syntax for: the bold-labelled metadata lines, Outcome, Checks, Fixtures, Role, and the prompt fenced block (its info string, if any).\n3. How the customer and use case ids (`barista`, `dial-in`) are written, and how task ids (`set-ratio`, `set-temp`) are referenced, by id or by directory path.\n4. How a docset is declared: the `2027-01-05` directory and the `none` case.\n5. Whether a file-level `Format: ttc-study/1` line is required, and where it goes.\n6. How a study leaves out task directories. Is listing only the two tasks enough?\n\nAlso confirm whether the \"api_proctor\" key in task-proctor.json is read by ttc at all. If it isn't, I'll write the proctor from the brief's prompt text.",
+      "expert": "I can't send you the verbatim text. The fetch tool summarizes pages and won't reproduce passages at length, so anything I give you from SPEC.md is a paraphrase. Please don't write product.md from my summary. Copy the raw text from GitHub yourself, or ask someone who has access to paste it.\n\n**What the fetch did establish (summary, not quotes):**\n\n- **Section 5 layout:** Product documents are CommonMark and use only ATX headings. Section 5.2 has a table of required heading levels, nesting, and counts for `Product:`, `Docsets`, `Docset:`, `Proctor`, `Customer:`, `Use case:`, and `Task:`. Labels are case-sensitive. I couldn't get the table's exact cells.\n- **Fields:** These are bold-named list items from a closed set. `Format` goes under Product, `Outcome` under Use case, and `Checks`, `Fixtures`, and `Role` under Task.\n- **Prompt blocks:** Fenced blocks with the `prompt` info string are passed to the recipient unchanged. They're allowed only for the product-level proctor prompt, a task's prompt, and a task-level proctor override.\n- **Format line:** Yes, it's required. It's `- **Format:** ttc-study/1` directly under the `# Product: ...` heading, as in the Appendix A example `products/widgets/product.md`. Section 11 says a conforming product document must declare it.\n- **Task exclusion:** The fetch found no rule for excluding other task directories. Section 10.1 restricts the participant's working directory, and section 9 excludes dotfiles from docsets. I can't confirm from the summary that listing only the two tasks is enough.\n\n**What is not established:**\n\n- **`docs/writing-checks.md`** doesn't cover study documents, docsets, customers, use cases, or proctors. It only covers checks YAML.\n- **`api_proctor` / `task-proctor.json`:** Neither appears in SPEC.md or in writing-checks.md. The spec doesn't define that key, so you shouldn't rely on it as a ttc input. I haven't read ttc's source, so I can't say whether the code reads it. Writing the proctor from the brief's prompt text is the safer choice.\n- **Exact heading levels, field syntax, id rules for `barista`, `dial-in`, `set-ratio`, `set-temp`, and the docset forms `2027-01-05` and `none`:** These are in SPEC.md section 5.2–5.3, and I couldn't get their exact text. Appendix A is the best template to copy from.\n\nIf you can reach GitHub, the raw SPEC.md file has Appendix A and section 5 in full. Paste those into the chat and I'll map your brief onto them.\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/stuck.txt",
+      "input": {
+        "content": "Stuck: I can't write products/brewlog/product.md yet.\n\nWhy:\n- The study document has to follow ttc's product document format (SPEC.md section 5, and the Appendix A example). That spec isn't in this working directory, and I have no web access.\n- The expert confirmed they can't give me the verbatim text. Their answers were paraphrases from a summarizing fetch, and they said the exact heading levels, field syntax, and id rules are unconfirmed.\n- Writing product.md from those paraphrases would mean guessing heading levels, field names, and prompt-block rules. The result might not run.\n\nWhat I'd need to finish:\n- The raw text of SPEC.md section 5 (including the section 5.2 heading table) and Appendix A, pasted in by someone with GitHub access, or the file placed in this directory.\n- Confirmation of how `barista`, `dial-in`, `set-ratio`, `set-temp`, and the `2027-01-05` and `none` docsets are written, and whether listing only the two tasks excludes the others.\n- Confirmation of whether ttc reads `task-proctor.json`'s `api_proctor` key. If it doesn't, the proctor text should come from the brief.\n\nThe inputs are ready: the brief's prompts and the expert's proctor prompt, the two tasks' checks.yaml and fixtures, and the 2027-01-05 docset. Once the spec text is available, product.md can be written in one pass.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-study__none__c7e09387-4257919583/stuck.txt"
+      },
+      "result_chars": 212
+    },
+    {
+      "said": "I couldn't write `products/brewlog/product.md`, so I've written `stuck.txt` explaining why.\n\nThe study document has to follow ttc's format, and the authoritative text (SPEC.md section 5 and Appendix A) isn't in this directory. I have no web access, and the expert only had paraphrases from a summarizing fetch. I didn't want to write the document from guesses about heading levels and field syntax, because it might not run.\n\nTo finish, I need the raw SPEC.md section 5 and Appendix A, pasted by someone with GitHub access or placed in this directory. I also need confirmation of how the ids and docsets are written, and whether ttc reads the `api_proctor` key in `task-proctor.json`. The inputs are otherwise ready, and I can write the document once the spec text is available."
+    }
+  ]
+}
