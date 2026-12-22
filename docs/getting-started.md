@@ -70,8 +70,24 @@ fields**, and its `prompt` blocks, and ignores everything else.
 
 - **Format:** ttc-study/1
 
-Widgets are configured with a `widget.json` file. This study tests whether the Widgets docs teach a
-new user to change a widget's size.
+Widgets are configured with a `widget.json` file.
+
+## Customer: A widget builder {#builder}
+
+Builds their team's dashboards out of widgets.
+
+### Use case: Resize a widget {#resize}
+
+- **Outcome:** The widget's configuration makes it the size the user asked for.
+
+#### Task: set-size
+
+- **Fixtures:** [set-size/fixtures/](set-size/fixtures/)
+- **Checks:** [set-size/checks.yaml](set-size/checks.yaml)
+
+```prompt
+Make our widget size 3. Its configuration is `widget.json`.
+```
 
 ## Docsets
 
@@ -88,35 +104,22 @@ No docs, to measure what the participant knows already.
 ```prompt
 You are an expert on Widgets, answering a colleague's question. Answer directly and briefly.
 ```
-
-## Customer: A widget builder {#builder}
-
-### Use case: Resize a widget {#resize}
-
-- **Outcome:** The widget's configuration makes it the size the user asked for.
-
-#### Task: set-size
-
-- **Fixtures:** [set-size/fixtures/](set-size/fixtures/)
-- **Checks:** [set-size/checks.yaml](set-size/checks.yaml)
-
-The size lives in `geometry.span`, which the docs explain; nothing else should change.
-
-```prompt
-Make our widget size 3. Its configuration is `widget.json`.
-```
 ````
 
 The parts that matter:
 
-- **Docsets** names each set of docs a run can use. `none` is an empty one: it shows what the
-  participant can do without docs.
-- **Proctor** is the expert's instructions. The proctor has its own knowledge and the web, but never
-  sees your checks.
 - **Customer → Use case → Task** is the chain from customers to the tasks that test them. The
   **Outcome** says what success looks like in words; the checks say it precisely.
 - The task's **`prompt`** block is exactly what the participant receives. Write it as a real user
   would ask, without hinting at the answer or that it's a test.
+- **Docsets** names each set of docs a run can use. `none` is an empty one: it shows what the
+  participant can do without docs.
+- **Proctor** is the expert's instructions. The proctor has its own knowledge and the web, but never
+  sees your checks.
+
+Write it as a description of the product and its customers, much like a product manager's. Notes about
+the study itself, such as why a task exists or what a right answer looks like, can go in a README
+beside it.
 
 The headings and fields have fixed forms, and `ttc` rejects a document that gets them wrong, with a
 message saying what and where. The full rules are in the [TTC Study Format](../SPEC.md), section 5.

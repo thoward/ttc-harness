@@ -152,6 +152,29 @@ for t in ["no-proctor-run", "other-models", "human-session", "add-to-batch"]:
 brewlog("try-checks", extra={"try.sh": "#!/bin/sh\n# The ttc commands go here.\n"})
 reset("get-started/fixtures")
 write("get-started/fixtures/setup.sh", "#!/bin/sh\n# The setup commands go here.\n")
+
+# first-run: the starter study, as `ttc init --product widgets` makes it on 5 January 2027.
+reset("first-run/fixtures")
+STARTER = "../../cmd/ttc/starter"
+for root, _, files in os.walk(STARTER):
+    for f in files:
+        src = os.path.join(root, f)
+        rel = os.path.relpath(src, STARTER).replace("DATE", "2027-01-05")
+        write(os.path.join("first-run/fixtures/products/widgets", rel), open(src).read().replace("{{DATE}}", "2027-01-05"))
+write("first-run/fixtures/first-run.sh", "#!/bin/sh\n# The ttc commands go here.\n")
+
+# fit: questions a team wants answered about its docs, some of which a ttc study can answer.
+reset("fit/fixtures")
+FIT = {
+    "sso_setup": "Can a new admin set up single sign-on using only our docs?",
+    "page_speed": "Do our docs pages load fast enough on a slow connection?",
+    "rewrite_better": "Does our rewritten install guide get people to a working install with fewer questions than the old one?",
+    "tone": "Do readers enjoy the writing style of our docs?",
+    "support_hires": "Can our new support hires (people, not AI) configure the product's alerts from our docs?",
+}
+write("fit/fixtures/questions.md", "# What we want to know about our docs\n\n" +
+      "".join(f"- `{k}`: {q}\n" for k, q in FIT.items()))
+write("fit/fixtures/answers.json", json.dumps({k: None for k in FIT}, indent=2) + "\n")
 print("built")
 
 # ---------- readers ----------

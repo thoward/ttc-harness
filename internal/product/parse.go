@@ -3,17 +3,18 @@ package product
 // Parser for product documents, per SPEC.md ("Product documents"). In short:
 //
 //	# Product: <name>                - **Format:** ttc-study/1
-//	## Docsets
-//	### Docset: <name>               prose: what it is and how it was made
-//	## Proctor                       one ```prompt block
 //	## Customer: <name> {#id}
 //	### Use case: <name> {#id}       - **Outcome:** <the outcome>
 //	#### Task: <id>                  - **Checks:**  [- **Role:**  - **Fixtures:**]
 //	                                 one ```prompt block: exactly what the participant gets as task.md
 //	##### Proctor                    one ```prompt block overriding the product's, for this task
+//	## Docsets
+//	### Docset: <name>               prose: what it is and how it was made
+//	## Proctor                       one ```prompt block
 //
-// Structural headings have fixed levels. Any other heading, paragraph, list item or code block is
-// prose, except that a list item starting with **Something:** is a field, and fields are a closed set.
+// The product's sections may come in any order. Structural headings have fixed levels. Any other
+// heading, paragraph, list item or code block is prose, except that a list item starting with
+// **Something:** is a field, and fields are a closed set.
 
 import (
 	"bufio"

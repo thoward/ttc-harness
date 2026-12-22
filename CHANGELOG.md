@@ -20,6 +20,10 @@ no longer fails when nothing changed.
   said.
 - The proctor is told that the participant reads its own copy of the docs, so a path it mentions
   (`docs/...`) may not be where the page is published.
+- The SPEC recommends a product document that reads as a description of the product: customers
+  first, then `Docsets` and `Proctor`, with notes about the study itself in other files, such as a
+  `README.md`. The order was already free. `ttc init`'s starter study, the guide and the examples
+  follow it.
 - `proctor_prompt_sha256` now also covers what `ttc` sends the proctor with each question, so it
   differs from earlier results with the same proctor prompt.
 

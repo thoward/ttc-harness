@@ -1,0 +1,19 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: answers
+    read: answers.json
+    parse: json
+    expect:
+      - that: 'answers.sso_setup == true'
+        else: 'sso_setup is {{ answers.sso_setup }}: a task whose outcome checks can verify is what a study measures'
+      - that: 'answers.page_speed == false'
+        else: 'page_speed is {{ answers.page_speed }}: a study measures whether the docs get someone to an outcome, not the site'
+      - that: 'answers.rewrite_better == true'
+        else: 'rewrite_better is {{ answers.rewrite_better }}: comparing two docsets on the same task is what a study is for'
+      - that: 'answers.tone == false'
+        else: 'tone is {{ answers.tone }}: enjoyment is no ending state that checks can verify'
+      - that: 'answers.support_hires == true'
+        else: 'support_hires is {{ answers.support_hires }}: people can take part, with --participant human'

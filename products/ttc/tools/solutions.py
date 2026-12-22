@@ -196,6 +196,18 @@ add("get-started", "docs-form", "competent", script("setup.sh",
 add("get-started", "wrong-arch", "wrong", script("setup.sh",
     "curl -fsSL https://github.com/thoward/ttc-harness/releases/latest/download/ttc_linux_amd64.tar.gz | tar -xz ttc\n"
     "sudo mv ttc /usr/local/bin/\nttc init --product brewlog"))
+add("first-run", "reference", "competent", script("first-run.sh",
+    "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\nttc summarize results/widgets"))
+add("first-run", "all-tasks", "competent", script("first-run.sh",
+    "ttc show --product widgets && ttc run --product widgets --task all --docset none,2027-01-05 --reps 3 && ttc summarize results/widgets/"))
+add("first-run", "one-docset", "wrong", script("first-run.sh",
+    "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05 --reps 3\nttc summarize results/widgets"))
+add("first-run", "no-summary", "wrong", script("first-run.sh",
+    "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3"))
+fit = {"sso_setup": True, "page_speed": False, "rewrite_better": True, "tone": False, "support_hires": True}
+add("fit", "reference", "competent", {"answers.json": json.dumps(fit)})
+add("fit", "agents-only", "wrong", {"answers.json": json.dumps(dict(fit, support_hires=False))})
+add("fit", "everything", "wrong", {"answers.json": json.dumps({k: True for k in fit})})
 add("summarize", "reference", "competent", script("summarize.sh",
     "ttc summarize results/brewlog/jan-baseline results/brewlog/feb-docs --runs set-ratio"))
 add("summarize", "parent-dir", "wrong", script("summarize.sh", "ttc summarize results/brewlog --runs set-ratio"))

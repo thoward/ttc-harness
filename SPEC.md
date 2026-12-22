@@ -56,23 +56,22 @@ directory.
 
 ## 3. Terminology
 
-**Product**: the thing whose documentation is being tested.
-**Customer**: a kind of person the product serves.
-**Use case**: something a customer needs to do with the product.
-**Outcome**: the observable result of a use case done correctly.
-**Task**: a concrete exercise, given to a participant, whose ending state shows whether the outcome happened.
-**Participant**: the person or agent doing the task.
-**Proctor**: the expert the participant may ask for help. Each question is one ILF.
-**Starting state**: what the participant begins with: the task, its fixtures and a docset.
-**Ending state**: what a run leaves behind: the participant's working directory, and its final
-message. The participant may have added, changed or removed anything in it.
-**Check**: one entry in a task's checks file: an optional action that examines the ending state
-(or the results of earlier checks) and names its result, and optional expectations about it.
-Checks compare the ending state, the actual, with what it should be, the expected.
-**Fixtures**: the files a task's starting state is set up from.
-**Plugin**: an external program that provides an action.
-**Docset**: a directory of documentation, the only documentation a participant is given in a run.
-**Run**: one participant doing one task with one docset.
+| Term | Meaning |
+|---|---|
+| **Product** | the thing whose documentation is being tested |
+| **Customer** | a kind of person the product serves |
+| **Use case** | something a customer needs to do with the product |
+| **Outcome** | the observable result of a use case done correctly |
+| **Task** | a concrete exercise, given to a participant, whose ending state shows whether the outcome happened |
+| **Participant** | the person or agent doing the task |
+| **Proctor** | the expert the participant may ask for help; each question is one ILF |
+| **Docset** | a directory of documentation, the only documentation a participant is given in a run |
+| **Fixtures** | the files a task's starting state is set up from |
+| **Starting state** | what the participant begins with: the task, its fixtures and a docset |
+| **Ending state** | what a run leaves behind: the participant's working directory, and its final message; the participant may have added, changed or removed anything in it |
+| **Run** | one participant doing one task with one docset |
+| **Check** | one entry in a task's checks file: an optional action that examines the ending state (or the results of earlier checks) and names its result, and optional expectations about it; checks compare the ending state, the actual, with what it should be, the expected |
+| **Plugin** | an external program that provides an action |
 
 ## 4. Layout
 
@@ -121,6 +120,10 @@ structural heading intervenes. Prose headings may intervene.
 | `Use case: <name>` | 3 | Customer | one or more per customer |
 | `Task: <task-id>` | 4 | Use case | one or more per use case |
 | `Proctor` | 5 | Task | at most one per task |
+
+Sections directly inside the product MAY come in any order. Putting the customers first, and
+`Docsets` and `Proctor` after them, is RECOMMENDED, so that the document reads first as a
+description of the product.
 
 The labels (`Product:`, `Docset:`, `Customer:`, `Use case:`, `Task:`) and the bare titles
 (`Docsets`, `Proctor`) are case-sensitive and reserved: a heading using one in any
@@ -185,9 +188,10 @@ the docset, or that a study is taking place. The participant must meet exactly w
 ### 5.5 Prose
 
 Any other heading, paragraph, list item, table, block quote, link or code block is prose. Prose
-has no effect on a run, and processors MUST NOT interpret it. Prose is where a study makes its
-argument: why each task exists, what a right answer looks like and what a participant needs to know
-to reach it.
+has no effect on a run, and processors MUST NOT interpret it. Prose SHOULD describe the product, its
+customers and their use cases, as a product document would, so that the document is useful apart
+from the study. Notes about the study itself (why each task exists, what a right answer looks like,
+how a docset was chosen) belong in other files in the product directory, such as a `README.md`.
 
 The product document is never shown to the participant or the proctor, so it MAY describe the answers.
 
@@ -513,18 +517,6 @@ processor MUST reject a study whose format it doesn't implement.
 
 - **Format:** ttc-study/1
 
-## Docsets
-
-### Docset: 2027-01-05
-
-The Widgets docs site, mirrored on 5 January 2027.
-
-## Proctor
-
-```prompt
-You're an expert on Widgets. Answer the colleague's question directly.
-```
-
 ## Customer: A widget builder {#builder}
 
 ### Use case: Configure a widget {#configure}
@@ -538,6 +530,18 @@ You're an expert on Widgets. Answer the colleague's question directly.
 
 ```prompt
 Make the widget size 3. Its configuration is `widget.json`.
+```
+
+## Docsets
+
+### Docset: 2027-01-05
+
+The Widgets docs site, mirrored on 5 January 2027.
+
+## Proctor
+
+```prompt
+You're an expert on Widgets. Answer the colleague's question directly.
 ```
 ````
 
