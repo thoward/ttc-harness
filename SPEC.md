@@ -47,6 +47,9 @@ unless the requirement says otherwise.
 
 **Identifier**: a string matching `^[a-z0-9][a-z0-9-]*$`.
 
+**Docset name**: an identifier that may also contain `.`, matching `^[a-z0-9][a-z0-9.-]*$`, so a
+docset can be named for a version (`v0.2.0`).
+
 **Path**: a relative path using `/` as the separator, resolved against the product directory
 unless this document says otherwise. A path MUST NOT be absolute and MUST NOT leave the product
 directory.
@@ -123,7 +126,7 @@ The labels (`Product:`, `Docset:`, `Customer:`, `Use case:`, `Task:`) and the ba
 (`Docsets`, `Proctor`) are case-sensitive and reserved: a heading using one in any
 other position MUST be rejected.
 
-- A docset's `<name>` MUST be an identifier, unique within the product. Naming a docset for the
+- A docset's `<name>` MUST be a docset name, unique within the product. Naming a docset for the
   date its contents were fetched (`YYYY-MM-DD`, with a suffix for variants) is RECOMMENDED.
 - A task's `<task-id>` MUST be an identifier, unique within the product.
 - A customer's or use case's `<name>` MAY end with an explicit identifier, `{#<identifier>}`.
@@ -414,7 +417,10 @@ A run MAY have no proctor, to measure the docs alone. The runner's instructions 
 participant there's no one to ask. A question it asks anyway still counts toward ILF, isn't
 answered, and the runner says so; the result records that the run had no proctor.
 
-The proctor receives the proctor prompt (5.4) as its system prompt and the question as its message.
+The proctor receives the proctor prompt (5.4) as its system prompt. Its message MUST include the
+question, and the run's earlier questions with the proctor's answers to them: an expert remembers
+what it said. The runner SHOULD also tell the proctor that the participant reads its own copy of the
+docs, so that paths it mentions may not be where the pages are published.
 It MAY use its own knowledge and the web. It MUST NOT have access to the product directory or the
 participant's working directory, so it can't see the checks.
 

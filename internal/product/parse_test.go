@@ -100,23 +100,33 @@ func TestLoadAndGrade(t *testing.T) {
 func TestRejects(t *testing.T) {
 	head := "# Product: X\n- **Format:** ttc-study/1\n## Docsets\n### Docset: d\n## Proctor\n```prompt\np\n```\n"
 	for name, src := range map[string]string{
-		"no format":                "# Product: X\n## Docsets\n### Docset: d\n## Proctor\n```prompt\np\n```\n",
-		"task at the wrong level":  head + "## Customer: C\n### Use case: U\n### Task: t\n",
-		"task outside a use case":  head + "## Customer: C\n#### Task: t\n",
-		"unknown field":            head + "## Customer: C\n### Use case: U\n- **Outcome:** o\n- **Priority:** high\n",
-		"field after subheading":   head + "## Customer: C\n### Use case: U\n#### Notes\n- **Outcome:** o\n",
-		"two task prompts":         head + "## Customer: C\n### Use case: U\n#### Task: t\n```prompt\na\n```\n```prompt\nb\n```\n",
-		"prompt in a use case":     head + "## Customer: C\n### Use case: U\n```prompt\na\n```\n",
-		"empty task proctor":       head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Proctor\n",
-		"two checks files":         head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Checks:** `a.yaml`, `b.yaml`\n",
-		"answer field (removed)":   head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Answer:** `a.json`\n",
-		"unclosed block":           head + "```prompt\nhi\n",
-		"no docsets":               "# Product: X\n- **Format:** ttc-study/1\n## Proctor\n```prompt\np\n```\n",
-		"reserved title misplaced": head + "## Customer: C\n### Proctor\n",
+		"no format":                  "# Product: X\n## Docsets\n### Docset: d\n## Proctor\n```prompt\np\n```\n",
+		"task at the wrong level":    head + "## Customer: C\n### Use case: U\n### Task: t\n",
+		"task outside a use case":    head + "## Customer: C\n#### Task: t\n",
+		"unknown field":              head + "## Customer: C\n### Use case: U\n- **Outcome:** o\n- **Priority:** high\n",
+		"field after subheading":     head + "## Customer: C\n### Use case: U\n#### Notes\n- **Outcome:** o\n",
+		"two task prompts":           head + "## Customer: C\n### Use case: U\n#### Task: t\n```prompt\na\n```\n```prompt\nb\n```\n",
+		"prompt in a use case":       head + "## Customer: C\n### Use case: U\n```prompt\na\n```\n",
+		"empty task proctor":         head + "## Customer: C\n### Use case: U\n#### Task: t\n##### Proctor\n",
+		"two checks files":           head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Checks:** `a.yaml`, `b.yaml`\n",
+		"answer field (removed)":     head + "## Customer: C\n### Use case: U\n#### Task: t\n- **Answer:** `a.json`\n",
+		"unclosed block":             head + "```prompt\nhi\n",
+		"no docsets":                 "# Product: X\n- **Format:** ttc-study/1\n## Proctor\n```prompt\np\n```\n",
+		"reserved title misplaced":   head + "## Customer: C\n### Proctor\n",
+		"docset starting with a dot": strings.Replace(head, "Docset: d", "Docset: .d", 1),
+		"docset with a slash":        strings.Replace(head, "Docset: d", "Docset: v1/2", 1),
 	} {
 		if _, err := parse(src); err == nil {
 			t.Errorf("%s: want an error", name)
 		}
+	}
+}
+
+func TestDocsetNamedForAVersion(t *testing.T) {
+	src := "# Product: X\n- **Format:** ttc-study/1\n## Docsets\n### Docset: v0.2.0\n## Proctor\n```prompt\np\n```\n"
+	p, err := parse(src)
+	if err != nil || len(p.Docsets) != 1 || p.Docsets[0].Name != "v0.2.0" {
+		t.Fatalf("%v %#v", err, p)
 	}
 }
 

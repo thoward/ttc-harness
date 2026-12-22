@@ -87,3 +87,16 @@ func TestNoProctorPrompts(t *testing.T) {
 		t.Error("the human prompt changed")
 	}
 }
+
+func TestProctorMessage(t *testing.T) {
+	first := proctorMessage(nil, "how do I resize?")
+	if !strings.Contains(first, "their own copy of the documentation") || !strings.Contains(first, "<question>\nhow do I resize?\n</question>") || strings.Contains(first, "asked you before") {
+		t.Fatalf("first:\n%s", first)
+	}
+	later := proctorMessage([]QA{{Question: "q1", Answer: "use --size"}}, "it says no such flag")
+	for _, want := range []string{"asked you before", "<question n=\"1\">\nq1\n</question>", "<your-answer n=\"1\">\nuse --size\n</your-answer>", "Their new question:\n\n<question>\nit says no such flag\n</question>"} {
+		if !strings.Contains(later, want) {
+			t.Fatalf("missing %q in:\n%s", want, later)
+		}
+	}
+}

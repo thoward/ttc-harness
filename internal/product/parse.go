@@ -199,8 +199,8 @@ func (ps *parser) heading(level int, text string) {
 		}
 		ps.p.Name = value
 	case "docset":
-		if !idPattern.MatchString(value) {
-			ps.fail("docset name %q: use lowercase letters, digits and dashes", value)
+		if !docsetPattern.MatchString(value) {
+			ps.fail("docset name %q: use lowercase letters, digits, dashes and dots, starting with a letter or digit", value)
 		}
 		ps.p.Docsets = append(ps.p.Docsets, Docset{Name: value})
 	case "customer":

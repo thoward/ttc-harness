@@ -224,6 +224,7 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		}
 		r.ProctorBackend = proctor.Name()
 	}
+	var asked []QA // this run's answered questions, so the proctor sees its earlier answers
 	ask := func(question string) (string, error) {
 		if cfg.NoProctor {
 			return "", errNoProctor
@@ -233,10 +234,11 @@ func Run(ctx context.Context, cfg Config, p *product.Product, t *product.Task, d
 		if cfg.Human != nil && cfg.Human.HumanProctor {
 			return cfg.Human.expert(ctx, question)
 		}
-		answer, err := askProctor(ctx, cfg, proctorPrompt, question)
+		answer, err := askProctor(ctx, cfg, proctorPrompt, proctorMessage(asked, question))
 		if err != nil {
 			return "", fmt.Errorf("proctor: %w", err)
 		}
+		asked = append(asked, QA{Question: question, Answer: answer.Text})
 		r.ProctorTokens += answer.Usage.Tokens()
 		r.CostUSD.Proctor += answer.Usage.CostUSD
 		return answer.Text, nil
@@ -380,6 +382,26 @@ func finish(cfg Config, p *product.Product, t *product.Task, r *Result, sandbox 
 		logf("TTC=%.0fs  ILF=%d  steps=%d  tokens=%d  docs_chars_read=%d", r.TTCSeconds, r.ILF, r.Effort.Steps, r.Effort.Tokens, r.Effort.DocsCharsRead)
 	}
 	return r, nil
+}
+
+// proctorMessage is what the proctor receives for a question: a note on where the participant's
+// docs are, the run's earlier questions with its answers to them, and the question. Each answer is
+// a separate call, so without the earlier ones an expert would forget what it said.
+func proctorMessage(earlier []QA, question string) string {
+	var b strings.Builder
+	b.WriteString("A colleague is asking for your help. They're reading their own copy of the documentation, " +
+		"in a docs/ folder, so a file path they mention is a path in that copy: it may not be where the page is published.\n\n")
+	if len(earlier) > 0 {
+		b.WriteString("They've asked you before in this conversation. Their earlier questions and your answers:\n\n")
+		for i, qa := range earlier {
+			fmt.Fprintf(&b, "<question n=\"%d\">\n%s\n</question>\n<your-answer n=\"%d\">\n%s\n</your-answer>\n\n", i+1, qa.Question, i+1, qa.Answer)
+		}
+		b.WriteString("Their new question:\n\n")
+	} else {
+		b.WriteString("Their question:\n\n")
+	}
+	fmt.Fprintf(&b, "<question>\n%s\n</question>\n", question)
+	return b.String()
 }
 
 func askProctor(ctx context.Context, cfg Config, system, question string) (*agent.Response, error) {

@@ -120,7 +120,8 @@ spending anything.
 `task.md` (the task's prompt), the task's fixtures, and the docset in `docs/`. It starts the
 participant there, able to read, search and write files in that directory and nothing else. If the
 participant writes a question to `question.txt`, `ttc` asks the proctor and passes the answer back.
-At most 5 questions are answered in a run; any more still count toward ILF. When the participant
+The proctor sees the run's earlier questions and its answers to them, so it can build on what it
+said, and is told that paths the participant mentions are in its own copy of the docs. At most 5 questions are answered in a run; any more still count toward ILF. When the participant
 stops, the task's checks run against what it left, and the result is written to
 `<out>/<batch>/<run-id>.json`. The working directory is then deleted.
 

@@ -7,6 +7,20 @@ or the result format; each entry says when it does.
 
 ## [Unreleased]
 
+The study format now allows dots in docset names. Studies that were valid stay valid.
+
+### Changed
+
+- The proctor now sees the run's earlier questions and its answers to them. Before, each question
+  was a fresh call, so a proctor that was pushed back on could forget, and contradict, what it had
+  said.
+- The proctor is told that the participant reads its own copy of the docs, so a path it mentions
+  (`docs/...`) may not be where the page is published.
+
+### Added
+
+- Docset names may contain dots, so a docset can be named for a version: `v0.2.0`.
+
 ### Fixed
 
 - Checks: the same data now compares equal wherever it comes from. A file parsed as JSON, a

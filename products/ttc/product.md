@@ -18,20 +18,24 @@ with `ttc check`, against hidden ending states (in `checks/answers/`), and must 
 
 ## Docsets
 
-Each docset is ttc's user documentation (README.md, SPEC.md, CHANGELOG.md and `docs/`) at a git tag, made by
-`tools/docset.sh <tag> <name>`, for example `tools/docset.sh v0.2.0 v0-2-0` (docset names can't contain dots). Not
-committed, since git already holds them.
+Each docset is ttc's user documentation (README.md, SPEC.md, CHANGELOG.md and the pages in `docs/`) at a git tag,
+made by `tools/docset.sh <tag>`. The pages are flattened into one folder, with their links rewritten, so that the
+repo's `docs/commands.md` is `docs/commands.md` in the participant's copy too. Not committed, since git already holds
+them.
 
-### Docset: v0-2-0
+Results from before 22 December 2026 used docsets named `v0-2-0` and `v0-1-0`: the same pages, not flattened, so the
+participant saw `docs/docs/commands.md`.
+
+### Docset: v0.2.0
 
 The docs as released in ttc 0.2.0, on 21 December 2026: the current docs.
 
-### Docset: v0-1-0
+### Docset: v0.1.0
 
 The docs as released in ttc 0.1.0, on 20 December 2026. A real gap from ttc's history: runs without a proctor
 (`--proctor none`) shipped in 0.2.0, and these docs don't mention them. The `no-proctor-run` task needs that feature;
 `read-results` partly does (`proctor_backend: none`). The other tasks need nothing that changed, so they're controls
-between this docset and v0-2-0.
+between this docset and v0.2.0.
 
 ### Docset: none
 

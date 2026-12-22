@@ -60,6 +60,9 @@ type Task struct {
 
 var idPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
+// docsetPattern is an identifier that may also contain dots, so a docset can be named for a version.
+var docsetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+
 // Load reads and validates <root>/products/<id>/: its product.md and every check file it links to.
 func Load(root, id string) (*Product, error) {
 	path := filepath.Join(root, "products", id, "product.md")
