@@ -90,6 +90,11 @@ func TestEvaluate(t *testing.T) {
 	if v, _ := s.Evaluate(Context{Dir: start, Start: start}); v.Outcome != NoAnswer {
 		t.Fatalf("unchanged: %#v", v)
 	}
+	// Without required, no changes is an empty list, not a failure.
+	untouched := suite(t, root, "  - id: changes\n    diff: start\n    expect:\n      - that: 'len(changes) == 0'\n        else: changed\n")
+	if v, _ := untouched.Evaluate(Context{Dir: start, Start: start}); v.Outcome != Competent {
+		t.Fatalf("unchanged, not required: %#v", v)
+	}
 	os.Remove(filepath.Join(end, "added.yaml"))
 	write(t, filepath.Join(end, "other.txt"), "x")
 	reads := suite(t, root, "  - {id: config, read: added.yaml}\n")

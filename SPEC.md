@@ -275,8 +275,9 @@ To evaluate a task's checks against an ending state, a processor MUST do the fol
    up), with the file's content as the reason. Stop.
 2. Otherwise, for each check in order:
    1. Perform its action and bind the result to its id. If the action finds nothing (a `read`
-      file that doesn't exist, an empty `message`, a `diff` with no changes), the outcome is
-      `no-answer` if the check is `required`, and `wrong` otherwise. If a `read`, `message` or
+      file that doesn't exist, an empty `message`), the outcome is `no-answer` if the check is
+      `required`, and `wrong` otherwise. A `diff` with no changes finds nothing only if it's
+      `required`; otherwise its result is an empty list. If a `read`, `message` or
       `exec` result doesn't parse, or a `let`, `stdin` or `http` request expression fails, the
       outcome is `wrong`. Stop.
    2. Evaluate each expectation's `that` in order. Unless the result is the boolean `true`, the

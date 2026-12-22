@@ -69,6 +69,17 @@ its `change` (`added`, `modified` or `deleted`). With `required: true`, a partic
 nothing has made no attempt, which is different from making a wrong one. Most tasks that ask for a
 change should start with this check.
 
+Without `required`, no changes is just an empty list. For a task whose answer is what the
+participant says, that checks it left everything alone:
+
+```yaml
+- id: changes
+  diff: start
+  expect:
+    - that: 'len(changes) == 0'
+      else: 'changed {{ map(changes, .path) }}; the task was only to answer'
+```
+
 To require that only certain files change:
 
 ```yaml

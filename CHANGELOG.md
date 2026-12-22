@@ -7,10 +7,14 @@ or the result format; each entry says when it does.
 
 ## [Unreleased]
 
-The study format now allows dots in docset names. Studies that were valid stay valid.
+The study format changes: docset names may contain dots, and a `diff` check that isn't `required`
+no longer fails when nothing changed.
 
 ### Changed
 
+- A `diff` check that isn't `required` now gives an empty list when nothing changed, instead of
+  failing the run, so a task whose answer is a reply can check that the participant left
+  everything alone. A `required` one is unchanged: no changes is no attempt.
 - The proctor now sees the run's earlier questions and its answers to them. Before, each question
   was a fresh call, so a proctor that was pushed back on could forget, and contradict, what it had
   said.
@@ -22,6 +26,7 @@ The study format now allows dots in docset names. Studies that were valid stay v
 ### Added
 
 - Docset names may contain dots, so a docset can be named for a version: `v0.2.0`.
+
 
 ### Fixed
 

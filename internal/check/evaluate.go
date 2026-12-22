@@ -141,7 +141,8 @@ func (c *Check) act(ctx Context, env map[string]any) (val any, outcome, msg stri
 		if err != nil {
 			return nil, "", "", err
 		}
-		if len(changes) == 0 {
+		if len(changes) == 0 && c.Required {
+			// No changes is a result like any other, unless the check says a change is the attempt.
 			return nothing("the participant changed nothing")
 		}
 		list := make([]any, len(changes))
