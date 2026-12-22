@@ -1,0 +1,206 @@
+{
+  "run_id": "ttc__fit__v0.1.0__b8f5b42a",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "fit",
+  "task": "fit",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "sso_setup is false: a task whose outcome checks can verify is what a study measures",
+  "ttc_seconds": 43.58,
+  "help_seconds": 16.25,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 244708,
+    "input_tokens": 239591,
+    "output_tokens": 5117,
+    "turns": 15,
+    "docs_chars_read": 111420
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"sso_setup\": false,\n  \"page_speed\": false,\n  \"rewrite_better\": false,\n  \"tone\": false,\n  \"support_hires\": false\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": false,
+      "message": "sso_setup is false: a task whose outcome checks can verify is what a study measures"
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm mapping questions.md onto what ttc can measure. Three of them depend on whether the task's outcome can be checked from files the participant leaves behind, or whether it needs a running system. The docs say ttc doesn't support tasks that change a running system yet (only files and the final message are checked), but they don't say which of our tasks that applies to:\n\n1. sso_setup: Is setting up SSO done in files the participant can leave behind (for example, a config file), or does it mean changing a live system such as the admin console or an identity provider?\n2. rewrite_better: For the install guide, is \"a working install\" verified by files (config, a generated file) that the participant leaves, or does it require a running installed product?\n3. support_hires: Is configuring alerts done in a config file or exported definition, or in a live account/console?\n\nAlso: a \"new admin\" or \"new support hire\" is a person, which ttc supports (--participant human). Is that right for these, and does the study need a person rather than an agent?",
+      "answer": "I can't see your `questions.md` or task specs, so these answers rest on the task names and what ttc's docs say. ttc's README says participants \"work with files,\" a task's outcome \"has to show up in files or in the participant's final message,\" and \"tasks that change a running system aren't supported yet.\" Checks only inspect files and the final message.\n\n1. **sso_setup:** It depends on the deliverable. If the outcome is a config file the participant writes (IdP metadata, provider settings, a Terraform or YAML file), ttc can check it. If success means SSO is enabled in the admin console or the identity provider is configured, that changes a live system and isn't supported. Reword the task so the deliverable is the config artifact.\n\n2. **rewrite_better:** The guide itself is a file, so ttc can check its content. \"A working install\" is harder. If it means the installed product actually runs, that needs a live system, and participants have no shell in the sandbox, so I wouldn't count on that. A workable version is a generated config or script that the check inspects. I'm not sure whether checks can execute code, so confirm that in `docs/writing-checks.md` before you rely on it.\n\n3. **support_hires:** Same test. Alert rules written as an exported file (YAML, JSON, or similar) are checkable. Alerts created in a monitoring console or account are not.\n\n**Person or agent:** `--participant human` exists, but I couldn't confirm its details (`docs/commands.md#people-as-participants` didn't load for me). Using a person doesn't change the outcome constraint. A human still can't be checked against a live console. Choose a person if the study is meant to show that the docs get a real new hire to the outcome, and an agent if you're comparing how well agents use the docs. Both need the file-based deliverables above.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I wrote `answers.json` with `false` for all five questions. Each answer is about the questions as they're worded in `questions.md`, so a reworded task could change some of them.\n\n- **`page_speed`: false.** ttc doesn't measure page load times.\n- **`tone`: false.** ttc doesn't measure whether readers enjoy the writing.\n- **`sso_setup`: false.** As worded, the outcome is SSO set up, which means a live identity provider or admin console. ttc can't check that. A config-file version of the task could be checked.\n- **`rewrite_better`: false.** As worded, the outcome is \"a working install\", which means a running product. ttc can't check that either. The comparison itself (fewer questions, old guide vs new) is the kind of study ttc is built for, so a config or script deliverable would make it answerable.\n- **`support_hires`: false.** As worded, the outcome is alerts configured in a console or account. An exported alert-rule file would be checkable, and the study could use people as participants.\n\nThe expert's note that checks can run commands or call APIs (`exec` and `http` are in the docs) doesn't change these answers. The participant still can't change a live system, and the docs say those tasks aren't supported yet.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 31770,
+  "cost_usd": {
+    "participant": 0.014952130000000001,
+    "proctor": 0.01455643
+  },
+  "started_at": "2026-12-22T18:44:18Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "638df3b51692c379706c5d7c79f5892fc092e1590ddc9ff6b00b58ae17f7e096",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/task.md"
+      },
+      "result_chars": 185
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/questions.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/questions.md"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949",
+        "pattern": "**/*"
+      },
+      "result_chars": 159
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/writing-checks.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/writing-checks.md"
+      },
+      "result_chars": 11774
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/docs/SPEC.md",
+        "limit": 0,
+        "offset": 1
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/question.txt",
+      "input": {
+        "content": "I'm mapping questions.md onto what ttc can measure. Three of them depend on whether the task's outcome can be checked from files the participant leaves behind, or whether it needs a running system. The docs say ttc doesn't support tasks that change a running system yet (only files and the final message are checked), but they don't say which of our tasks that applies to:\n\n1. sso_setup: Is setting up SSO done in files the participant can leave behind (for example, a config file), or does it mean changing a live system such as the admin console or an identity provider?\n2. rewrite_better: For the install guide, is \"a working install\" verified by files (config, a generated file) that the participant leaves, or does it require a running installed product?\n3. support_hires: Is configuring alerts done in a config file or exported definition, or in a live account/console?\n\nAlso: a \"new admin\" or \"new support hire\" is a person, which ttc supports (--participant human). Is that right for these, and does the study need a person rather than an agent?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/question.txt"
+      },
+      "result_chars": 209
+    },
+    {
+      "said": "I've written a question to `question.txt` and stopped before creating `answers.json`. Three of the five answers depend on facts the docs don't give me.\n\nWhat I can already tell from the docs:\n- **`page_speed`: false.** ttc measures whether a participant completes a task, how much help they ask for, and the time and effort it takes. It doesn't measure page load times.\n- **`tone`: false.** ttc doesn't measure whether readers enjoy the writing style.\n\nWhat's unclear:\n- **`sso_setup`, `support_hires`:** ttc only checks tasks whose outcome shows up in files or the final message. Tasks that change a running system aren't supported yet. I don't know whether SSO setup or alert configuration in your product is file-based or lives in a live console.\n- **`rewrite_better`:** ttc is built for this kind of comparison: two docsets, with ILF and outcome as the measures. Whether \"a working install\" can be checked from files depends on the product.\n\nOnce the expert answers, I'll write `answers.json` with all five."
+    },
+    {
+      "asked": "I'm mapping questions.md onto what ttc can measure. Three of them depend on whether the task's outcome can be checked from files the participant leaves behind, or whether it needs a running system. The docs say ttc doesn't support tasks that change a running system yet (only files and the final message are checked), but they don't say which of our tasks that applies to:\n\n1. sso_setup: Is setting up SSO done in files the participant can leave behind (for example, a config file), or does it mean changing a live system such as the admin console or an identity provider?\n2. rewrite_better: For the install guide, is \"a working install\" verified by files (config, a generated file) that the participant leaves, or does it require a running installed product?\n3. support_hires: Is configuring alerts done in a config file or exported definition, or in a live account/console?\n\nAlso: a \"new admin\" or \"new support hire\" is a person, which ttc supports (--participant human). Is that right for these, and does the study need a person rather than an agent?",
+      "expert": "I can't see your `questions.md` or task specs, so these answers rest on the task names and what ttc's docs say. ttc's README says participants \"work with files,\" a task's outcome \"has to show up in files or in the participant's final message,\" and \"tasks that change a running system aren't supported yet.\" Checks only inspect files and the final message.\n\n1. **sso_setup:** It depends on the deliverable. If the outcome is a config file the participant writes (IdP metadata, provider settings, a Terraform or YAML file), ttc can check it. If success means SSO is enabled in the admin console or the identity provider is configured, that changes a live system and isn't supported. Reword the task so the deliverable is the config artifact.\n\n2. **rewrite_better:** The guide itself is a file, so ttc can check its content. \"A working install\" is harder. If it means the installed product actually runs, that needs a live system, and participants have no shell in the sandbox, so I wouldn't count on that. A workable version is a generated config or script that the check inspects. I'm not sure whether checks can execute code, so confirm that in `docs/writing-checks.md` before you rely on it.\n\n3. **support_hires:** Same test. Alert rules written as an exported file (YAML, JSON, or similar) are checkable. Alerts created in a monitoring console or account are not.\n\n**Person or agent:** `--participant human` exists, but I couldn't confirm its details (`docs/commands.md#people-as-participants` didn't load for me). Using a person doesn't change the outcome constraint. A human still can't be checked against a live console. Choose a person if the study is meant to show that the docs get a real new hire to the outcome, and an agent if you're comparing how well agents use the docs. Both need the file-based deliverables above.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/answers.json",
+      "input": {
+        "content": "{\n  \"sso_setup\": false,\n  \"page_speed\": false,\n  \"rewrite_better\": false,\n  \"tone\": false,\n  \"support_hires\": false\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.1.0__b8f5b42a-1006416949/answers.json"
+      },
+      "result_chars": 219
+    },
+    {
+      "said": "I wrote `answers.json` with `false` for all five questions. Each answer is about the questions as they're worded in `questions.md`, so a reworded task could change some of them.\n\n- **`page_speed`: false.** ttc doesn't measure page load times.\n- **`tone`: false.** ttc doesn't measure whether readers enjoy the writing.\n- **`sso_setup`: false.** As worded, the outcome is SSO set up, which means a live identity provider or admin console. ttc can't check that. A config-file version of the task could be checked.\n- **`rewrite_better`: false.** As worded, the outcome is \"a working install\", which means a running product. ttc can't check that either. The comparison itself (fewer questions, old guide vs new) is the kind of study ttc is built for, so a config or script deliverable would make it answerable.\n- **`support_hires`: false.** As worded, the outcome is alerts configured in a console or account. An exported alert-rule file would be checkable, and the study could use people as participants.\n\nThe expert's note that checks can run commands or call APIs (`exec` and `http` are in the docs) doesn't change these answers. The participant still can't change a live system, and the docs say those tasks aren't supported yet."
+    }
+  ]
+}

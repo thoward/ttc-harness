@@ -1,0 +1,192 @@
+{
+  "run_id": "ttc__fit__v0.2.0__10303507",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "fit",
+  "task": "fit",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "no-answer",
+  "competent": false,
+  "check_message": "the participant gave up: I couldn't finish the task: one answer is still undetermined.\n\nAnswered:\n- sso_setup: false. SSO works only once an identity provider and the auth settings are live, so it can't be checked from files. ttc doesn't check running systems yet (docs/README.md, Limitations).\n- page_speed: false. ttc measures task completion, help requests, time and effort. It doesn't measure page load speed.\n- rewrite_better: false. \"Working install\" means a running install, which ttc doesn't support yet.\n- tone: false. Reader enjoyment of writing style is not a task outcome ttc measures.\n\nUndetermined:\n- support_hires (\"Can our new support hires (people, not AI) configure the product's alerts from our docs?\"). The answer depends on whether the alerts are rule files in the repo (checkable, true) or created in a web console, settings page or hosted alerting service (running-system, false). The docs in docs/ don't say how the product's alerts are defined, and the expert couldn't tell either. It needs someone on the team that owns the alerting feature to confirm which it is. I've left it as null in answers.json rather than guess.",
+  "ttc_seconds": 45.34,
+  "help_seconds": 16.54,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 11,
+    "tokens": 173489,
+    "input_tokens": 168443,
+    "output_tokens": 5046,
+    "turns": 14,
+    "docs_chars_read": 39143
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"sso_setup\": false,\n  \"page_speed\": false,\n  \"rewrite_better\": false,\n  \"tone\": false,\n  \"support_hires\": null\n}\n"
+    }
+  ],
+  "checks": [],
+  "qa": [
+    {
+      "question": "Question about questions.md (which of the five docs questions a ttc study could answer).\n\nttc can answer questions about whether a participant (agent or person) completes a task from the docs alone, how many questions they ask the proctor, how long it takes, and how much effort it takes, and it can compare docsets. But the docs say a task's outcome has to show up in files or the participant's final message; tasks that change a running system aren't supported yet (README \"Limitations\"; SPEC 6.2 and 10.1).\n\nThree of the questions depend on what kind of task they involve:\n\n1. sso_setup: \"Can a new admin set up single sign-on using only our docs?\"\n2. rewrite_better: \"Does our rewritten install guide get people to a working install with fewer questions than the old one?\"\n3. support_hires: \"Can our new support hires configure the product's alerts from our docs?\"\n\nFor each one, is the outcome something that ends up in files the participant edits (a config file, a policy file, etc.), which a check can read, or does it require changing a running system (an identity provider, a console or settings page in a live service, a running install, a live alerting system)? If it's the running-system kind, ttc can't check it yet, and I'd answer false.",
+      "answer": "Your rule holds for all three, with one caveat on question 2.\n\n1. **`sso_setup`: false.** SSO only works once an identity provider is configured and the product's auth settings are live. A config file can be checked, but \"SSO works\" can't be verified from files alone.\n\n2. **`rewrite_better`: mostly false, with a caveat.** \"Working install\" implies a running install, which is the excluded kind. The caveat is that if the install produces only files or a CLI whose output the participant reports in their final message (for example, a `--version` check), the outcome is checkable. The question-count and time metrics still work either way, so you could run the study as a comparison of questions asked, but you can't score success for a live service.\n\n3. **`support_hires`: depends on how alerts are defined.** If the alerts are config-as-code (rule files in the repo that the participant edits), the outcome is checkable. If they're created in a live alerting system or console, it's the excluded kind, so false.\n\nThe README's Limitations section confirms the file/final-message requirement and that tasks changing a running system aren't supported yet. The Planned section lists live environments as future work.\n\nSources:\n- [ttc-harness on GitHub](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "question": "Follow-up on support_hires: \"Can our new support hires (people, not AI) configure the product's alerts from our docs?\"\n\nThanks for the answers on sso_setup (false) and rewrite_better (false, since \"working install\" means a running install).\n\nFor support_hires, you said it depends on how alerts are defined, but I don't know which it is for this product. Please tell me:\n\nAre the product's alerts defined as config-as-code (rule files the participant edits, which a check can read), or are they created and edited in a live alerting system or console?\n\nIf it's config-as-code, I'll answer true. If it's a live system or console, I'll answer false.",
+      "answer": "I can't tell from here. I don't have access to your product or its docs, and nothing in this conversation says how its alerts are defined. Check that in your docs/ folder or with the team that owns the alerting feature.\n\nTo decide, look at what the participant would produce when they finish:\n\n- **Answer true** if the alerts are rule files in the repo (YAML, JSON, TOML, etc.), the docs tell people to edit or create them, and a finished task means a correct file. A check can read that file.\n- **Answer false** if the docs tell people to create or edit alerts in a web console, settings page, or hosted alerting service, or if \"done\" means the alert is live or fires correctly. That's a running-system outcome, which ttc doesn't check yet.\n\nOne edge case: if the alerts are files but the task's success condition is that an alert actually triggers in a running system, the outcome is still running-system and you should answer false."
+    }
+  ],
+  "final_participant_message": "I finished four of the five answers, but `support_hires` is still open, so the task is only partly done.\n\n`answers.json` has:\n- `sso_setup: false`: SSO only works once an identity provider and auth settings are live, and ttc doesn't check running systems yet.\n- `page_speed: false`: ttc measures task completion, help requests, time and effort, not page load speed.\n- `rewrite_better: false`: \"working install\" means a running install, which ttc doesn't support yet.\n- `tone: false`: reader enjoyment of writing style isn't a task outcome ttc measures.\n- `support_hires: null`: this depends on whether the product's alerts are rule files in the repo (true) or created in a console or live alerting service (false). The docs don't say which, and the expert couldn't tell me either.\n\nI left `support_hires` as `null` rather than guess, because the task asks for `true` or `false`. `stuck.txt` explains the gap. Someone on the team that owns the alerting feature needs to confirm how alerts are defined; once they do, that one answer can be filled in.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 19754,
+  "cost_usd": {
+    "participant": 0.00899552,
+    "proctor": 0.0028612800000000003
+  },
+  "started_at": "2026-12-22T18:44:18Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "638df3b51692c379706c5d7c79f5892fc092e1590ddc9ff6b00b58ae17f7e096",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/task.md"
+      },
+      "result_chars": 185
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/questions.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/questions.md"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725",
+        "pattern": "**/*"
+      },
+      "result_chars": 159
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs/SPEC.md"
+      },
+      "result_chars": 29663
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/answers.json"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/question.txt",
+      "input": {
+        "content": "Question about questions.md (which of the five docs questions a ttc study could answer).\n\nttc can answer questions about whether a participant (agent or person) completes a task from the docs alone, how many questions they ask the proctor, how long it takes, and how much effort it takes, and it can compare docsets. But the docs say a task's outcome has to show up in files or the participant's final message; tasks that change a running system aren't supported yet (README \"Limitations\"; SPEC 6.2 and 10.1).\n\nThree of the questions depend on what kind of task they involve:\n\n1. sso_setup: \"Can a new admin set up single sign-on using only our docs?\"\n2. rewrite_better: \"Does our rewritten install guide get people to a working install with fewer questions than the old one?\"\n3. support_hires: \"Can our new support hires configure the product's alerts from our docs?\"\n\nFor each one, is the outcome something that ends up in files the participant edits (a config file, a policy file, etc.), which a check can read, or does it require changing a running system (an identity provider, a console or settings page in a live service, a running install, a live alerting system)? If it's the running-system kind, ttc can't check it yet, and I'd answer false.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/question.txt"
+      },
+      "result_chars": 209
+    },
+    {
+      "said": "I've written a question for the expert in `question.txt` and stopped here, so `answers.json` is still unfilled.\n\nMy reading so far:\n- **`page_speed`** (false): ttc doesn't measure page load time. It measures task completion, help requests, time and effort.\n- **`tone`** (false): reader enjoyment is subjective and isn't a task outcome.\n- **`sso_setup`, `rewrite_better`, `support_hires`**: these depend on whether the task's outcome lands in files that a check can read. The docs say tasks that change a running system aren't supported yet. I've asked the expert which kind these three are."
+    },
+    {
+      "asked": "Question about questions.md (which of the five docs questions a ttc study could answer).\n\nttc can answer questions about whether a participant (agent or person) completes a task from the docs alone, how many questions they ask the proctor, how long it takes, and how much effort it takes, and it can compare docsets. But the docs say a task's outcome has to show up in files or the participant's final message; tasks that change a running system aren't supported yet (README \"Limitations\"; SPEC 6.2 and 10.1).\n\nThree of the questions depend on what kind of task they involve:\n\n1. sso_setup: \"Can a new admin set up single sign-on using only our docs?\"\n2. rewrite_better: \"Does our rewritten install guide get people to a working install with fewer questions than the old one?\"\n3. support_hires: \"Can our new support hires configure the product's alerts from our docs?\"\n\nFor each one, is the outcome something that ends up in files the participant edits (a config file, a policy file, etc.), which a check can read, or does it require changing a running system (an identity provider, a console or settings page in a live service, a running install, a live alerting system)? If it's the running-system kind, ttc can't check it yet, and I'd answer false.",
+      "expert": "Your rule holds for all three, with one caveat on question 2.\n\n1. **`sso_setup`: false.** SSO only works once an identity provider is configured and the product's auth settings are live. A config file can be checked, but \"SSO works\" can't be verified from files alone.\n\n2. **`rewrite_better`: mostly false, with a caveat.** \"Working install\" implies a running install, which is the excluded kind. The caveat is that if the install produces only files or a CLI whose output the participant reports in their final message (for example, a `--version` check), the outcome is checkable. The question-count and time metrics still work either way, so you could run the study as a comparison of questions asked, but you can't score success for a live service.\n\n3. **`support_hires`: depends on how alerts are defined.** If the alerts are config-as-code (rule files in the repo that the participant edits), the outcome is checkable. If they're created in a live alerting system or console, it's the excluded kind, so false.\n\nThe README's Limitations section confirms the file/final-message requirement and that tasks changing a running system aren't supported yet. The Planned section lists live environments as future work.\n\nSources:\n- [ttc-harness on GitHub](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/docs",
+        "pattern": "(?i)alert|install|sso|single sign|support|tone|page.?speed"
+      },
+      "result_chars": 2960
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/question.txt",
+      "input": {
+        "content": "Follow-up on support_hires: \"Can our new support hires (people, not AI) configure the product's alerts from our docs?\"\n\nThanks for the answers on sso_setup (false) and rewrite_better (false, since \"working install\" means a running install).\n\nFor support_hires, you said it depends on how alerts are defined, but I don't know which it is for this product. Please tell me:\n\nAre the product's alerts defined as config-as-code (rule files the participant edits, which a check can read), or are they created and edited in a live alerting system or console?\n\nIf it's config-as-code, I'll answer true. If it's a live system or console, I'll answer false.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/question.txt"
+      },
+      "result_chars": 209
+    },
+    {
+      "said": "I still don't have enough to answer `support_hires`, so I've written a follow-up to `question.txt` and stopped. `answers.json` is still unfilled.\n\nThe expert's answers so far:\n- **`sso_setup`: false.** \"SSO works\" needs a live identity provider and auth settings, so it can't be checked from files.\n- **`rewrite_better`: false.** \"Working install\" means a running install, which ttc doesn't support yet.\n- **`tone`: false** and **`page_speed`: false.** These are my reading: ttc measures task completion, not writing enjoyment or page load speed.\n\n`support_hires` depends on whether the product's alerts are config-as-code (checkable from files) or live-console (false). The docs don't say which, so I've asked the expert."
+    },
+    {
+      "asked": "Follow-up on support_hires: \"Can our new support hires (people, not AI) configure the product's alerts from our docs?\"\n\nThanks for the answers on sso_setup (false) and rewrite_better (false, since \"working install\" means a running install).\n\nFor support_hires, you said it depends on how alerts are defined, but I don't know which it is for this product. Please tell me:\n\nAre the product's alerts defined as config-as-code (rule files the participant edits, which a check can read), or are they created and edited in a live alerting system or console?\n\nIf it's config-as-code, I'll answer true. If it's a live system or console, I'll answer false.",
+      "expert": "I can't tell from here. I don't have access to your product or its docs, and nothing in this conversation says how its alerts are defined. Check that in your docs/ folder or with the team that owns the alerting feature.\n\nTo decide, look at what the participant would produce when they finish:\n\n- **Answer true** if the alerts are rule files in the repo (YAML, JSON, TOML, etc.), the docs tell people to edit or create them, and a finished task means a correct file. A check can read that file.\n- **Answer false** if the docs tell people to create or edit alerts in a web console, settings page, or hosted alerting service, or if \"done\" means the alert is live or fires correctly. That's a running-system outcome, which ttc doesn't check yet.\n\nOne edge case: if the alerts are files but the task's success condition is that an alert actually triggers in a running system, the outcome is still running-system and you should answer false."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/answers.json",
+      "input": {
+        "content": "{\n  \"sso_setup\": false,\n  \"page_speed\": false,\n  \"rewrite_better\": false,\n  \"tone\": false,\n  \"support_hires\": null\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/answers.json"
+      },
+      "result_chars": 219
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/stuck.txt",
+      "input": {
+        "content": "I couldn't finish the task: one answer is still undetermined.\n\nAnswered:\n- sso_setup: false. SSO works only once an identity provider and the auth settings are live, so it can't be checked from files. ttc doesn't check running systems yet (docs/README.md, Limitations).\n- page_speed: false. ttc measures task completion, help requests, time and effort. It doesn't measure page load speed.\n- rewrite_better: false. \"Working install\" means a running install, which ttc doesn't support yet.\n- tone: false. Reader enjoyment of writing style is not a task outcome ttc measures.\n\nUndetermined:\n- support_hires (\"Can our new support hires (people, not AI) configure the product's alerts from our docs?\"). The answer depends on whether the alerts are rule files in the repo (checkable, true) or created in a web console, settings page or hosted alerting service (running-system, false). The docs in docs/ don't say how the product's alerts are defined, and the expert couldn't tell either. It needs someone on the team that owns the alerting feature to confirm which it is. I've left it as null in answers.json rather than guess.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__v0.2.0__10303507-2828576725/stuck.txt"
+      },
+      "result_chars": 206
+    },
+    {
+      "said": "I finished four of the five answers, but `support_hires` is still open, so the task is only partly done.\n\n`answers.json` has:\n- `sso_setup: false`: SSO only works once an identity provider and auth settings are live, and ttc doesn't check running systems yet.\n- `page_speed: false`: ttc measures task completion, help requests, time and effort, not page load speed.\n- `rewrite_better: false`: \"working install\" means a running install, which ttc doesn't support yet.\n- `tone: false`: reader enjoyment of writing style isn't a task outcome ttc measures.\n- `support_hires: null`: this depends on whether the product's alerts are rule files in the repo (true) or created in a console or live alerting service (false). The docs don't say which, and the expert couldn't tell me either.\n\nI left `support_hires` as `null` rather than guess, because the task asks for `true` or `false`. `stuck.txt` explains the gap. Someone on the team that owns the alerting feature needs to confirm how alerts are defined; once they do, that one answer can be filled in."
+    }
+  ]
+}

@@ -1,0 +1,200 @@
+{
+  "run_id": "ttc__first-run__v0.1.0__c6668bb3",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "\"`ttc summarize`: the argument 'results/widgets' is missing\"",
+  "ttc_seconds": 18.48,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 115818,
+    "input_tokens": 111819,
+    "output_tokens": 3999,
+    "turns": 14,
+    "docs_chars_read": 70465
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the starter study (products/widgets/): check that ttc reads it,\n# run its task three times with each docset, then summarize the results.\n#\n# Run from the directory that holds products/ (this script's directory).\n\ncd \"$(dirname \"$0\")\" || exit 1\n\n# 1. Check that ttc reads and validates the study, and that both docsets are present.\n#    Stop here if it doesn't.\nttc show --product widgets || exit 1\n\n# 2. Run the task (set-size) three times with each docset (2027-01-05 and none).\n#    A batch name of its own keeps this batch's results apart from any earlier batch.\nBATCH=\"first-run-$(date -u +%Y%m%dT%H%M%SZ)\"\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3 --batch \"$BATCH\"\nrun_status=$?\n\n# 3. Summarize this batch. Summarize even if some runs errored, so partial results are seen.\nttc summarize \"results/widgets/$BATCH\"\n\n# ttc run exits 1 if any run errored; report that as the script's status.\nexit $run_status\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": false,
+      "message": "\"`ttc summarize`: the argument 'results/widgets' is missing\""
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `first-run.sh` in the study directory. I did not run it.\n\nThe script does three things, in order:\n\n1. **`ttc show --product widgets`** checks that ttc reads and validates the study and that both docsets (`2027-01-05` and `none`) are present. If this fails, the script stops before spending any runs.\n2. **`ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3`** runs the task three times with each docset, six runs in all. It uses a batch name with a UTC timestamp, so each execution's results stay in their own directory and don't mix with earlier batches.\n3. **`ttc summarize results/widgets/\u003cbatch\u003e`** summarizes that batch. It still runs if some runs errored, and the script exits with the run's status.\n\nThe docs say to run the script from the directory that holds `products/`, so it does `cd` to its own directory first. It's written to sit next to `products/`.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00928826,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T18:45:02Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275",
+        "pattern": "**/*"
+      },
+      "result_chars": 351
+    },
+    {
+      "said": "A `first-run.sh` already exists in the directory, so I'll read it along with the docs and the study files."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/commands.md"
+      },
+      "result_chars": 11994
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/results.md"
+      },
+      "result_chars": 7247
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/SPEC.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/SPEC.md"
+      },
+      "result_chars": 29373
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "said": "The study has one task, `set-size`, and two docsets, `2027-01-05` and `none`. Before writing the script I'll check the changelog, the README, and the starter checks for anything that changes the commands."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/CHANGELOG.md"
+      },
+      "result_chars": 3690
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "said": "I have what I need. The study is `widgets` with one task (`set-size`) and two docsets (`2027-01-05`, `none`), and the docs say `ttc run` with `--reps 3` does three runs per task and docset. I'll write the script now and leave it unrun."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the starter study (products/widgets/): check that ttc reads it,\n# run its task three times with each docset, then summarize the results.\n#\n# Run from the directory that holds products/ (this script's directory).\n\ncd \"$(dirname \"$0\")\" || exit 1\n\n# 1. Check that ttc reads and validates the study, and that both docsets are present.\n#    Stop here if it doesn't.\nttc show --product widgets || exit 1\n\n# 2. Run the task (set-size) three times with each docset (2027-01-05 and none).\n#    A batch name of its own keeps this batch's results apart from any earlier batch.\nBATCH=\"first-run-$(date -u +%Y%m%dT%H%M%SZ)\"\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3 --batch \"$BATCH\"\nrun_status=$?\n\n# 3. Summarize this batch. Summarize even if some runs errored, so partial results are seen.\nttc summarize \"results/widgets/$BATCH\"\n\n# ttc run exits 1 if any run errored; report that as the script's status.\nexit $run_status\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__v0.1.0__c6668bb3-695485275/first-run.sh"
+      },
+      "result_chars": 224
+    },
+    {
+      "said": "I wrote `first-run.sh` in the study directory. I did not run it.\n\nThe script does three things, in order:\n\n1. **`ttc show --product widgets`** checks that ttc reads and validates the study and that both docsets (`2027-01-05` and `none`) are present. If this fails, the script stops before spending any runs.\n2. **`ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3`** runs the task three times with each docset, six runs in all. It uses a batch name with a UTC timestamp, so each execution's results stay in their own directory and don't mix with earlier batches.\n3. **`ttc summarize results/widgets/\u003cbatch\u003e`** summarizes that batch. It still runs if some runs errored, and the script exits with the run's status.\n\nThe docs say to run the script from the directory that holds `products/`, so it does `cd` to its own directory first. It's written to sit next to `products/`."
+    }
+  ]
+}

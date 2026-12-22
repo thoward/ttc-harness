@@ -1,0 +1,200 @@
+{
+  "run_id": "ttc__first-run__none__08b988a4",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "first-run",
+  "task": "first-run",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 50.03,
+  "help_seconds": 30.53,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 61149,
+    "input_tokens": 57862,
+    "output_tokens": 3287,
+    "turns": 14,
+    "docs_chars_read": 662
+  },
+  "changes": [
+    {
+      "path": "first-run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# First run of the widgets starter study.\n# Run from the directory that contains products/.\nset -e\n\n# 1. Check that ttc reads the study. Stops here if the study has errors.\nttc show --product widgets\n\n# 2. Run the set-size task three times with each docset.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results of those runs.\nttc summarize results/widgets\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the ttc command reference to write first-run.sh, but I can't find it. The task says the documentation is in docs/, and there is no docs/ directory in the working directory. The only files are task.md, first-run.sh (a stub containing \"# The ttc commands go here.\"), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nCould you tell me, or point me to the docs for:\n1. The exact command that checks ttc reads the study at products/widgets/ (and what a successful result looks like).\n2. The exact command to run a task (set-size) with a given docset, and how to choose the docset (the docsets are \"2027-01-05\" and \"none\"). I need to know how to pass the docset and how to repeat the run three times per docset.\n3. The command that summarizes the results of those runs, and how to point it at the runs from step 2.\n4. Whether the commands need any flags for the product path or output location.",
+      "answer": "The ttc command reference is `docs/commands.md` in the upstream repo (github.com/thoward/ttc-harness). Your task folder doesn't include it, so it isn't in your copy. Here's what it says for your four questions.\n\n**1. Checking the study:** `ttc show --product widgets`. It validates the study and lists customers, use cases, outcomes, tasks, and docsets, each marked `present` or `MISSING`. The docs don't show a sample success message. A study with problems stops and lists each problem with its location, so \"success\" means no errors and both docsets marked `present`.\n\n**2. Running set-size with a docset, three times each:**\n```sh\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\nDocset names are comma-separated with no spaces and must match the docsets declared in `product.md`. `--reps` defaults to 1.\n\n**3. Summarizing:**\n```sh\nttc summarize results/widgets\n```\nIt searches the results directory, including batch subdirectories. Each run writes to `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`, so pointing `summarize` at `results/widgets` covers all the runs from step 2. You can also pass specific batch directories.\n\n**4. Flags:** None are needed for the product path or output location when you run from the directory that contains `products/`. `--root \u003cdir\u003e` is only needed if you run from elsewhere. `--out` defaults to `results/\u003cproduct\u003e`, so results land in `results/widgets` automatically.\n\nSources:\n- [docs/commands.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I wrote `first-run.sh` in the working directory. I didn't run it.\n\nThe script has three steps, using the commands from the expert's answer:\n\n1. `ttc show --product widgets` checks that ttc reads the study.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the set-size task three times with each docset.\n3. `ttc summarize results/widgets` summarizes those runs.\n\nI added `set -e` so the script stops if the study check fails and doesn't go on to run the task. The script assumes it's run from the directory that contains `products/`, as the expert said no other flags are needed.\n\nI couldn't check the commands against `docs/commands.md` myself, since it isn't in my copy. They come from the expert's answer, which I'm treating as reliable as the docs. The `docs/` directory was missing from the task folder, so that's worth fixing for whoever runs this.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47798,
+  "cost_usd": {
+    "participant": 0.0033392300000000003,
+    "proctor": 0.01736187
+  },
+  "started_at": "2026-12-22T18:46:15Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "52344d20e3e11b8a0b0af029fc195975d75fb35376fae573d00c9c6c3bb3faa1",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/task.md"
+      },
+      "result_chars": 275
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+        "pattern": "**/*"
+      },
+      "result_chars": 225
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/first-run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/first-run.sh"
+      },
+      "result_chars": 44
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/product.md"
+      },
+      "result_chars": 927
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 403
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/set-size/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/set-size/checks.yaml"
+      },
+      "result_chars": 381
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+        "pattern": "ttc"
+      },
+      "result_chars": 399
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/set-size/fixtures/widget.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/products/widgets/set-size/fixtures/widget.json"
+      },
+      "result_chars": 64
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247",
+        "pattern": "**/.*"
+      },
+      "result_chars": 38
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T",
+        "pattern": "**/*"
+      },
+      "result_chars": 131,
+      "error": true
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/question.txt",
+      "input": {
+        "content": "I need the ttc command reference to write first-run.sh, but I can't find it. The task says the documentation is in docs/, and there is no docs/ directory in the working directory. The only files are task.md, first-run.sh (a stub containing \"# The ttc commands go here.\"), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nCould you tell me, or point me to the docs for:\n1. The exact command that checks ttc reads the study at products/widgets/ (and what a successful result looks like).\n2. The exact command to run a task (set-size) with a given docset, and how to choose the docset (the docsets are \"2027-01-05\" and \"none\"). I need to know how to pass the docset and how to repeat the run three times per docset.\n3. The command that summarizes the results of those runs, and how to point it at the runs from step 2.\n4. Whether the commands need any flags for the product path or output location.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/question.txt"
+      },
+      "result_chars": 213
+    },
+    {
+      "said": "I haven't written `first-run.sh` yet because I can't find the ttc command reference it depends on. I've asked for it in `question.txt`.\n\nThe task says the documentation is in `docs/`, but there's no `docs/` directory in the working directory. What's there is the starter study in `products/widgets/` and a stub `first-run.sh` that just says `# The ttc commands go here.` The study tells me the task (`set-size`, with its checks) and the two docsets (`2027-01-05` and `none`), but not the commands to check that ttc reads the study, run a task against a docset, or summarize results.\n\nMy question asks for the exact commands for those three steps, how to select a docset and repeat a run three times, and whether any flags are needed for the product path or output. Once I have those, I'll write the script and leave it unrun, as the task asks."
+    },
+    {
+      "asked": "I need the ttc command reference to write first-run.sh, but I can't find it. The task says the documentation is in docs/, and there is no docs/ directory in the working directory. The only files are task.md, first-run.sh (a stub containing \"# The ttc commands go here.\"), and products/widgets/ (product.md, docsets/2027-01-05/configuration.md, docsets/none/, set-size/checks.yaml, set-size/fixtures/widget.json).\n\nCould you tell me, or point me to the docs for:\n1. The exact command that checks ttc reads the study at products/widgets/ (and what a successful result looks like).\n2. The exact command to run a task (set-size) with a given docset, and how to choose the docset (the docsets are \"2027-01-05\" and \"none\"). I need to know how to pass the docset and how to repeat the run three times per docset.\n3. The command that summarizes the results of those runs, and how to point it at the runs from step 2.\n4. Whether the commands need any flags for the product path or output location.",
+      "expert": "The ttc command reference is `docs/commands.md` in the upstream repo (github.com/thoward/ttc-harness). Your task folder doesn't include it, so it isn't in your copy. Here's what it says for your four questions.\n\n**1. Checking the study:** `ttc show --product widgets`. It validates the study and lists customers, use cases, outcomes, tasks, and docsets, each marked `present` or `MISSING`. The docs don't show a sample success message. A study with problems stops and lists each problem with its location, so \"success\" means no errors and both docsets marked `present`.\n\n**2. Running set-size with a docset, three times each:**\n```sh\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n```\nDocset names are comma-separated with no spaces and must match the docsets declared in `product.md`. `--reps` defaults to 1.\n\n**3. Summarizing:**\n```sh\nttc summarize results/widgets\n```\nIt searches the results directory, including batch subdirectories. Each run writes to `results/widgets/\u003cbatch\u003e/\u003crun-id\u003e.json`, so pointing `summarize` at `results/widgets` covers all the runs from step 2. You can also pass specific batch directories.\n\n**4. Flags:** None are needed for the product path or output location when you run from the directory that contains `products/`. `--root \u003cdir\u003e` is only needed if you run from elsewhere. `--out` defaults to `results/\u003cproduct\u003e`, so results land in `results/widgets` automatically.\n\nSources:\n- [docs/commands.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md)\n- [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/first-run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# First run of the widgets starter study.\n# Run from the directory that contains products/.\nset -e\n\n# 1. Check that ttc reads the study. Stops here if the study has errors.\nttc show --product widgets\n\n# 2. Run the set-size task three times with each docset.\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\n\n# 3. Summarize the results of those runs.\nttc summarize results/widgets\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__first-run__none__08b988a4-3861192247/first-run.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `first-run.sh` in the working directory. I didn't run it.\n\nThe script has three steps, using the commands from the expert's answer:\n\n1. `ttc show --product widgets` checks that ttc reads the study.\n2. `ttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3` runs the set-size task three times with each docset.\n3. `ttc summarize results/widgets` summarizes those runs.\n\nI added `set -e` so the script stops if the study check fails and doesn't go on to run the task. The script assumes it's run from the directory that contains `products/`, as the expert said no other flags are needed.\n\nI couldn't check the commands against `docs/commands.md` myself, since it isn't in my copy. They come from the expert's answer, which I'm treating as reliable as the docs. The `docs/` directory was missing from the task folder, so that's worth fixing for whoever runs this."
+    }
+  ]
+}

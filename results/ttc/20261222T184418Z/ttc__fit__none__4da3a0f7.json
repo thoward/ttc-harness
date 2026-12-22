@@ -1,0 +1,161 @@
+{
+  "run_id": "ttc__fit__none__4da3a0f7",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "fit",
+  "task": "fit",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 31.9,
+  "help_seconds": 14.42,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 46598,
+    "input_tokens": 43955,
+    "output_tokens": 2643,
+    "turns": 10,
+    "docs_chars_read": 170
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"sso_setup\": true,\n  \"page_speed\": false,\n  \"rewrite_better\": true,\n  \"tone\": false,\n  \"support_hires\": true\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about task.md: it asks which questions in questions.md \"a ttc study could answer\", but I can't tell what \"ttc\" stands for or what kind of study it is. My working directory also has no docs/ folder, so I can't look up a definition there.\n\nCould you tell me what a ttc study is: what it measures, how it's run, and what it can and can't conclude? For example, is it a time-to-complete task study, a think-aloud or usability test, or something else? Once I know that, I'll mark each of the five questions true or false in answers.json.",
+      "answer": "**ttc** is a command-line tool that tests whether documentation works. Its name comes from the **Time to Competency (TTC)** measure, one of two it reports, along with the **Independent Learning Factor (ILF)**. Both come from the author's 2018 article *Functional Documentation Testing*.\n\nIt is not a time-to-complete study and not a think-aloud or usability test. A study measures whether a reader reaches a verified outcome using only the docs.\n\n**What it measures, per task and docset:**\n- **Outcome:** `competent`, `wrong`, or `no-answer`, decided by automated checks on the result.\n- **ILF:** how many questions the participant asked the expert. Zero means the docs were enough.\n- **TTC:** time to finish, including waiting for answers.\n- **Effort:** steps taken, tokens used for agents, and docs read.\n\n**How it's run:**\n- A study is a Markdown file describing the customers, use cases, and task prompts, with a YAML file of checks for each task.\n- Participants are usually AI agents (via Claude Code, or the Claude or OpenAI-compatible APIs), but humans can take part at the terminal.\n- Each participant gets one docset (for example, current docs, a draft, or none). It works in a sandbox with no shell and no web access.\n- When stuck, it can ask a **proctor**, an expert whose answers are recorded but not corrected.\n\n**What it can conclude:** whether a given docset let a given participant reach a checked, correct result, and roughly how much help it needed.\n\n**What it can't conclude:**\n- Results from one model and a few runs per task are illustrative, not general.\n- A participant who already knows the product can mask doc gaps, so tasks should use features newer than the model's training.\n- Lenient checks can pass wrong work. The README suggests testing checks against wrong answers with `ttc check`.\n- Confidence intervals and significance tests are planned but not implemented, so small differences shouldn't be over-read.\n\nFor your five questions: a question is a \"true\" candidate only if a study could answer it by running tasks and checking outcomes. Opinion or subjective-preference questions, or ones about systems that change state, fit poorly. I couldn't see your `task.md` or `questions.md` formats, so check them against the repo's SPEC.md for exact field names, and see the caveat above about the summary I used.\n\nSources: [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    }
+  ],
+  "final_participant_message": "I've filled in `answers.json` with these values:\n\n- **`sso_setup`: true.** A study gives a participant a task, has them work only from the docs, and checks whether they reach a correct result.\n- **`page_speed`: false.** The study measures whether a reader reaches a verified outcome. It doesn't measure page load time.\n- **`rewrite_better`: true.** Running the same install task against the old and new guides and comparing the number of questions asked (ILF) answers this directly.\n- **`tone`: false.** Reader enjoyment is a subjective preference, which a task-and-check study doesn't measure.\n- **`support_hires`: true.** The expert said humans can take part at the terminal, so the study can use support hires as the participants.\n\nThe `support_hires` answer is the least certain. Configuring alerts changes product state, and the expert said that fits poorly. I marked it true because the outcome can still be checked. If you want that confirmed, check SPEC.md for how state-changing tasks are checked.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 16378,
+  "cost_usd": {
+    "participant": 0.00326102,
+    "proctor": 0.0028567300000000005
+  },
+  "started_at": "2026-12-22T18:44:18Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "638df3b51692c379706c5d7c79f5892fc092e1590ddc9ff6b00b58ae17f7e096",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/task.md"
+      },
+      "result_chars": 185
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/questions.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/questions.md"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553",
+        "pattern": "**/*"
+      },
+      "result_chars": 33
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/answers.json"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553",
+      "input": {
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553",
+        "pattern": "(?i)ttc|time.to.?competen|task.based|usability|think"
+      },
+      "result_chars": 123
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/question.txt",
+      "input": {
+        "content": "Question about task.md: it asks which questions in questions.md \"a ttc study could answer\", but I can't tell what \"ttc\" stands for or what kind of study it is. My working directory also has no docs/ folder, so I can't look up a definition there.\n\nCould you tell me what a ttc study is: what it measures, how it's run, and what it can and can't conclude? For example, is it a time-to-complete task study, a think-aloud or usability test, or something else? Once I know that, I'll mark each of the five questions true or false in answers.json.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/question.txt"
+      },
+      "result_chars": 206
+    },
+    {
+      "said": "I've written a question to `question.txt` and stopped before filling in `answers.json`, which still has all five values as `null`.\n\nI can't tell what \"ttc\" means in task.md, and the `docs/` folder it refers to isn't in the working directory, so I couldn't look the term up. The answers depend on what kind of study a ttc study is. Once you tell me, I'll mark each of the five questions in `questions.md` as `true` or `false`."
+    },
+    {
+      "asked": "Question about task.md: it asks which questions in questions.md \"a ttc study could answer\", but I can't tell what \"ttc\" stands for or what kind of study it is. My working directory also has no docs/ folder, so I can't look up a definition there.\n\nCould you tell me what a ttc study is: what it measures, how it's run, and what it can and can't conclude? For example, is it a time-to-complete task study, a think-aloud or usability test, or something else? Once I know that, I'll mark each of the five questions true or false in answers.json.",
+      "expert": "**ttc** is a command-line tool that tests whether documentation works. Its name comes from the **Time to Competency (TTC)** measure, one of two it reports, along with the **Independent Learning Factor (ILF)**. Both come from the author's 2018 article *Functional Documentation Testing*.\n\nIt is not a time-to-complete study and not a think-aloud or usability test. A study measures whether a reader reaches a verified outcome using only the docs.\n\n**What it measures, per task and docset:**\n- **Outcome:** `competent`, `wrong`, or `no-answer`, decided by automated checks on the result.\n- **ILF:** how many questions the participant asked the expert. Zero means the docs were enough.\n- **TTC:** time to finish, including waiting for answers.\n- **Effort:** steps taken, tokens used for agents, and docs read.\n\n**How it's run:**\n- A study is a Markdown file describing the customers, use cases, and task prompts, with a YAML file of checks for each task.\n- Participants are usually AI agents (via Claude Code, or the Claude or OpenAI-compatible APIs), but humans can take part at the terminal.\n- Each participant gets one docset (for example, current docs, a draft, or none). It works in a sandbox with no shell and no web access.\n- When stuck, it can ask a **proctor**, an expert whose answers are recorded but not corrected.\n\n**What it can conclude:** whether a given docset let a given participant reach a checked, correct result, and roughly how much help it needed.\n\n**What it can't conclude:**\n- Results from one model and a few runs per task are illustrative, not general.\n- A participant who already knows the product can mask doc gaps, so tasks should use features newer than the model's training.\n- Lenient checks can pass wrong work. The README suggests testing checks against wrong answers with `ttc check`.\n- Confidence intervals and significance tests are planned but not implemented, so small differences shouldn't be over-read.\n\nFor your five questions: a question is a \"true\" candidate only if a study could answer it by running tasks and checking outcomes. Opinion or subjective-preference questions, or ones about systems that change state, fit poorly. I couldn't see your `task.md` or `questions.md` formats, so check them against the repo's SPEC.md for exact field names, and see the caveat above about the summary I used.\n\nSources: [ttc-harness README](https://github.com/thoward/ttc-harness)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/answers.json",
+      "input": {
+        "content": "{\n  \"sso_setup\": true,\n  \"page_speed\": false,\n  \"rewrite_better\": true,\n  \"tone\": false,\n  \"support_hires\": true\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__4da3a0f7-983010553/answers.json"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've filled in `answers.json` with these values:\n\n- **`sso_setup`: true.** A study gives a participant a task, has them work only from the docs, and checks whether they reach a correct result.\n- **`page_speed`: false.** The study measures whether a reader reaches a verified outcome. It doesn't measure page load time.\n- **`rewrite_better`: true.** Running the same install task against the old and new guides and comparing the number of questions asked (ILF) answers this directly.\n- **`tone`: false.** Reader enjoyment is a subjective preference, which a task-and-check study doesn't measure.\n- **`support_hires`: true.** The expert said humans can take part at the terminal, so the study can use support hires as the participants.\n\nThe `support_hires` answer is the least certain. Configuring alerts changes product state, and the expert said that fits poorly. I marked it true because the outcome can still be checked. If you want that confirmed, check SPEC.md for how state-changing tasks are checked."
+    }
+  ]
+}

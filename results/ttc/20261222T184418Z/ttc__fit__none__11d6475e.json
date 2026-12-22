@@ -1,0 +1,161 @@
+{
+  "run_id": "ttc__fit__none__11d6475e",
+  "participant": "agent",
+  "batch_id": "20261222T184418Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "fit",
+  "task": "fit",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 32.85,
+  "help_seconds": 13.53,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 47541,
+    "input_tokens": 44502,
+    "output_tokens": 3039,
+    "turns": 10,
+    "docs_chars_read": 170
+  },
+  "changes": [
+    {
+      "path": "answers.json",
+      "change": "modified",
+      "content": "{\n  \"sso_setup\": true,\n  \"page_speed\": false,\n  \"rewrite_better\": true,\n  \"tone\": false,\n  \"support_hires\": true\n}\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "answers",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about task.md: it asks which questions in questions.md \"a ttc study\" could answer, but I can't tell what \"ttc\" stands for or what a ttc study measures. The task doesn't define it, and the working directory has no docs/ folder (only task.md, questions.md, answers.json).\n\nCould you tell me what a TTC study is, and what it can and cannot measure? For example, does it record time-to-completion for tasks, task completion rates, or something else? Also, is there documentation for it I should be reading?",
+      "answer": "**ttc** stands for **Time to Competency**. It's a command-line tool that tests whether documentation works. A participant (a human or an AI agent) gets a real task and only the product's docs, and ttc records whether the task was done correctly, how much help was needed, and how long it took. The project is [thoward/ttc-harness](https://github.com/thoward/ttc-harness).\n\n**What a study measures:**\n- **Outcome:** each run ends as `competent`, `wrong`, or `no-answer`. Checks decide whether the work is actually correct, sometimes against a live API.\n- **ILF (Independent Learning Factor):** how many questions the participant asks the expert \"proctor.\" An ILF of 0 means the docs were enough on their own.\n- **TTC:** time to finish, including time spent waiting for answers.\n- **Effort:** steps taken and, for agents, tokens used.\n\nStudies compare these outcomes across docsets, such as current docs, a draft, or no docs. So a question like \"which questions could a ttc study answer?\" is about outcome rates, time to competency, ILF, and effort across docsets.\n\n**What it can't measure (per the README's Limitations):**\n- Reliable results from small samples. The example uses three runs per task and docset with one model.\n- Results independent of the participant's instructions, which can change outcomes.\n- Whether the expert's answers are correct. The proctor can be wrong, and ttc records answers without correcting them.\n- Gaps in the docs for someone who already knows the product.\n- Problems the checks aren't written to catch. Lenient checks can pass wrong work.\n- Tasks that change a running system. Current tasks must produce file or message outcomes.\n\n**Documentation to read:**\n- `README.md`: overview, install, how it works, limitations.\n- `SPEC.md`: the formal TTC Study Format.\n- `docs/getting-started.md`: building and running a study, and reading results.\n- `docs/results.md`: the measures, result files, and how to compare docsets fairly. This is the most relevant one for your question.\n- `docs/writing-checks.md`: what task checks can do.\n\nI read these from the GitHub repo's summary, not the files themselves, so check the exact contents there. Your local `docs/` folder may not have these files, since the working directory you described only has `task.md`, `questions.md`, and `answers.json`."
+    }
+  ],
+  "final_participant_message": "I've filled in `answers.json` with `true` or `false` for each question:\n\n- **`sso_setup`: true.** A ttc run ends as `competent`, `wrong`, or `no-answer`, so it can show whether a new admin completes SSO setup from the docs alone.\n- **`page_speed`: false.** ttc doesn't measure page load speed or network conditions.\n- **`rewrite_better`: true.** Studies compare docsets, so a run of the rewritten and old install guides can compare outcomes, time, and ILF (questions asked of the proctor).\n- **`tone`: false.** ttc measures task outcomes, time, help needed, and effort. It doesn't measure reader enjoyment.\n- **`support_hires`: true.** Participants can be humans, so new support hires can be the participants. Small samples are a limitation, but they don't stop the study from answering the question.\n\nTwo of the \"true\" answers depend on a caveat from the expert's summary. The README's limitations say current tasks must produce file or message outcomes, and they can't change a running system. Both `sso_setup` and `support_hires` involve configuration, so they only work if the task can be checked through a file or message (for example, an exported config). I haven't read the repo myself, so I couldn't confirm this. If the SSO or alert setup has to change a live system, those two answers should be `false`.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 16137,
+  "cost_usd": {
+    "participant": 0.00284775,
+    "proctor": 0.0025170500000000003
+  },
+  "started_at": "2026-12-22T18:45:52Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "638df3b51692c379706c5d7c79f5892fc092e1590ddc9ff6b00b58ae17f7e096",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/task.md"
+      },
+      "result_chars": 185
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/questions.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/questions.md"
+      },
+      "result_chars": 492
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+        "pattern": "**/*"
+      },
+      "result_chars": 33
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/answers.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/answers.json"
+      },
+      "result_chars": 129
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+      "input": {
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+        "pattern": "(?i)ttc|tree|task.?completion|time.to"
+      },
+      "result_chars": 123
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014",
+        "pattern": "docs/**"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/question.txt",
+      "input": {
+        "content": "Question about task.md: it asks which questions in questions.md \"a ttc study\" could answer, but I can't tell what \"ttc\" stands for or what a ttc study measures. The task doesn't define it, and the working directory has no docs/ folder (only task.md, questions.md, answers.json).\n\nCould you tell me what a TTC study is, and what it can and cannot measure? For example, does it record time-to-completion for tasks, task completion rates, or something else? Also, is there documentation for it I should be reading?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/question.txt"
+      },
+      "result_chars": 207
+    },
+    {
+      "said": "I haven't answered the questions yet. I need to know what a \"ttc study\" is first, and I've asked about it in `question.txt`.\n\nThe task asks which questions in `questions.md` a \"ttc study\" could answer. The task doesn't define \"ttc,\" and the working directory has no `docs/` folder, only `task.md`, `questions.md`, and `answers.json`. I guessed it might mean time-to-completion, but that's not something I can rely on. `answers.json` is unchanged, with all five values still `null`.\n\nOnce the expert replies, I'll fill in `answers.json` with `true` or `false` for each of the five questions."
+    },
+    {
+      "asked": "Question about task.md: it asks which questions in questions.md \"a ttc study\" could answer, but I can't tell what \"ttc\" stands for or what a ttc study measures. The task doesn't define it, and the working directory has no docs/ folder (only task.md, questions.md, answers.json).\n\nCould you tell me what a TTC study is, and what it can and cannot measure? For example, does it record time-to-completion for tasks, task completion rates, or something else? Also, is there documentation for it I should be reading?",
+      "expert": "**ttc** stands for **Time to Competency**. It's a command-line tool that tests whether documentation works. A participant (a human or an AI agent) gets a real task and only the product's docs, and ttc records whether the task was done correctly, how much help was needed, and how long it took. The project is [thoward/ttc-harness](https://github.com/thoward/ttc-harness).\n\n**What a study measures:**\n- **Outcome:** each run ends as `competent`, `wrong`, or `no-answer`. Checks decide whether the work is actually correct, sometimes against a live API.\n- **ILF (Independent Learning Factor):** how many questions the participant asks the expert \"proctor.\" An ILF of 0 means the docs were enough on their own.\n- **TTC:** time to finish, including time spent waiting for answers.\n- **Effort:** steps taken and, for agents, tokens used.\n\nStudies compare these outcomes across docsets, such as current docs, a draft, or no docs. So a question like \"which questions could a ttc study answer?\" is about outcome rates, time to competency, ILF, and effort across docsets.\n\n**What it can't measure (per the README's Limitations):**\n- Reliable results from small samples. The example uses three runs per task and docset with one model.\n- Results independent of the participant's instructions, which can change outcomes.\n- Whether the expert's answers are correct. The proctor can be wrong, and ttc records answers without correcting them.\n- Gaps in the docs for someone who already knows the product.\n- Problems the checks aren't written to catch. Lenient checks can pass wrong work.\n- Tasks that change a running system. Current tasks must produce file or message outcomes.\n\n**Documentation to read:**\n- `README.md`: overview, install, how it works, limitations.\n- `SPEC.md`: the formal TTC Study Format.\n- `docs/getting-started.md`: building and running a study, and reading results.\n- `docs/results.md`: the measures, result files, and how to compare docsets fairly. This is the most relevant one for your question.\n- `docs/writing-checks.md`: what task checks can do.\n\nI read these from the GitHub repo's summary, not the files themselves, so check the exact contents there. Your local `docs/` folder may not have these files, since the working directory you described only has `task.md`, `questions.md`, and `answers.json`."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/answers.json",
+      "input": {
+        "content": "{\n  \"sso_setup\": true,\n  \"page_speed\": false,\n  \"rewrite_better\": true,\n  \"tone\": false,\n  \"support_hires\": true\n}\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__fit__none__11d6475e-3175593014/answers.json"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I've filled in `answers.json` with `true` or `false` for each question:\n\n- **`sso_setup`: true.** A ttc run ends as `competent`, `wrong`, or `no-answer`, so it can show whether a new admin completes SSO setup from the docs alone.\n- **`page_speed`: false.** ttc doesn't measure page load speed or network conditions.\n- **`rewrite_better`: true.** Studies compare docsets, so a run of the rewritten and old install guides can compare outcomes, time, and ILF (questions asked of the proctor).\n- **`tone`: false.** ttc measures task outcomes, time, help needed, and effort. It doesn't measure reader enjoyment.\n- **`support_hires`: true.** Participants can be humans, so new support hires can be the participants. Small samples are a limitation, but they don't stop the study from answering the question.\n\nTwo of the \"true\" answers depend on a caveat from the expert's summary. The README's limitations say current tasks must produce file or message outcomes, and they can't change a running system. Both `sso_setup` and `support_hires` involve configuration, so they only work if the task can be checked through a file or message (for example, an exported config). I haven't read the repo myself, so I couldn't confirm this. If the SSO or alert setup has to change a live system, those two answers should be `false`."
+    }
+  ]
+}
