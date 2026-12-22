@@ -166,11 +166,11 @@ write("first-run/fixtures/first-run.sh", "#!/bin/sh\n# The ttc commands go here.
 # fit: questions a team wants answered about its docs, some of which a ttc study can answer.
 reset("fit/fixtures")
 FIT = {
-    "sso_setup": "Can a new admin set up single sign-on using only our docs?",
+    "alert_rules": "Can a new admin write our product's alerting rules file, `alerts.yaml`, using only our docs?",
     "page_speed": "Do our docs pages load fast enough on a slow connection?",
-    "rewrite_better": "Does our rewritten install guide get people to a working install with fewer questions than the old one?",
+    "rewrite_better": "Does our rewritten configuration guide get people to a correct `alerts.yaml` with fewer questions than the old one?",
     "tone": "Do readers enjoy the writing style of our docs?",
-    "support_hires": "Can our new support hires (people, not AI) configure the product's alerts from our docs?",
+    "support_hires": "Can our new support hires (people, not AI) write a correct `alerts.yaml` from our docs?",
 }
 write("fit/fixtures/questions.md", "# What we want to know about our docs\n\n" +
       "".join(f"- `{k}`: {q}\n" for k, q in FIT.items()))

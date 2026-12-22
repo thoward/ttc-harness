@@ -202,9 +202,13 @@ add("first-run", "all-tasks", "competent", script("first-run.sh",
     "ttc show --product widgets && ttc run --product widgets --task all --docset none,2027-01-05 --reps 3 && ttc summarize results/widgets/"))
 add("first-run", "one-docset", "wrong", script("first-run.sh",
     "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05 --reps 3\nttc summarize results/widgets"))
+add("first-run", "named-batch", "competent", script("first-run.sh",
+    'if ! ttc show --product widgets; then exit 1; fi\nb=first-$(date +%s)\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3 --batch "$b"\nttc summarize "results/widgets/$b"'))
+add("first-run", "wrong-results", "wrong", script("first-run.sh",
+    "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3\nttc summarize results"))
 add("first-run", "no-summary", "wrong", script("first-run.sh",
     "ttc show --product widgets\nttc run --product widgets --task set-size --docset 2027-01-05,none --reps 3"))
-fit = {"sso_setup": True, "page_speed": False, "rewrite_better": True, "tone": False, "support_hires": True}
+fit = {"alert_rules": True, "page_speed": False, "rewrite_better": True, "tone": False, "support_hires": True}
 add("fit", "reference", "competent", {"answers.json": json.dumps(fit)})
 add("fit", "agents-only", "wrong", {"answers.json": json.dumps(dict(fit, support_hires=False))})
 add("fit", "everything", "wrong", {"answers.json": json.dumps({k: True for k in fit})})

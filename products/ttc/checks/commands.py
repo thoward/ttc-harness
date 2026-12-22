@@ -6,6 +6,7 @@
 The spec, relative to this file's directory:
   {"file": "run.sh",                      the script, in the participant's working directory
    "commands": [{"sub": "run", "flags": {...}, "args": [...]}, ...],   each must be in the script
+                                          ("under": "dir" instead of args: every argument is dir or in it)
    "only": true,                          no other ttc commands but show, version and help (default true)
    "forbid": ["Dana"],                    text that mustn't appear in the script, outside its comments
    "require": ["regex", ...]}             regexes the script must match
@@ -64,6 +65,13 @@ def matches(want, got):
         return got in want["one_of"]
     return got == want or (want.startswith("/") and got.rstrip("/") == want)
 
+def split(line):
+    """Shell words, with ; && || | ( ) as words of their own even when attached."""
+    lex = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
+    lex.whitespace_split = True
+    lex.commenters = "#"
+    return list(lex)
+
 def expand(text):
     """Expand the variables the script sets: $NAME, ${NAME} and ${NAME:-default}."""
     env = {}
@@ -112,11 +120,11 @@ def main():
     cmds = []
     for line in text.replace("\\\n", " ").splitlines():
         try:
-            words = shlex.split(line, comments=True)
+            words = split(line)
         except ValueError:
             continue
         for j, w in enumerate(words):  # a ttc command anywhere on the line: after sudo, &&, cd ... ;
-            if os.path.basename(w) in ("ttc", "ttc.exe") and (j == 0 or words[j - 1] in ("&&", ";", "||", "sudo", "then", "do")):
+            if os.path.basename(w) in ("ttc", "ttc.exe") and (j == 0 or words[j - 1] in ("&&", ";", "||", "sudo", "then", "do", "else", "!", "if", "elif", "while", "until", "exec", "time")):
                 end = next((k for k in range(j + 1, len(words)) if words[k] in ("&&", ";", "||", "|")), len(words))
                 cmds.append(parse(words[j + 1:end]))
     for sub, flags, args, probs in cmds:
@@ -129,7 +137,12 @@ def main():
                 continue
             miss = [f"--{k} is {flags.get(k)!r}" if k in flags else f"--{k} is missing"
                     for k, v in want.get("flags", {}).items() if not matches(v, flags.get(k))]
+            under = want.get("under")  # each argument is this directory, or inside it
             miss += [f"the argument {a!r} is missing" for a in want.get("args", []) if a.rstrip("/") not in args]
+            if under:
+                miss += [f"the argument {a!r} isn't in {under}" for a in args if a != under and not a.startswith(under + "/")]
+                if not args:
+                    miss.append(f"there's no argument in {under}")
             if best is None or len(miss) < len(best[1]):
                 best = (n, miss)
         if best is None:
