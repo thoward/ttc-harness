@@ -1,0 +1,145 @@
+{
+  "run_id": "ttc__get-started__v0.2.0__9fd8f1bd",
+  "participant": "agent",
+  "batch_id": "20261222T110128Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "get-started",
+  "task": "get-started",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 16.98,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 56336,
+    "input_tokens": 52549,
+    "output_tokens": 3787,
+    "turns": 9,
+    "docs_chars_read": 35031
+  },
+  "changes": [
+    {
+      "path": "setup.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Install the latest ttc on a Linux 64-bit ARM build server, check it, and\n# create the starter study for Brewlog (study id: brewlog).\n#\n# Run from the directory that should hold products/ (the study is created in\n# the current directory, as `ttc init` does).\nset -eu\n\n# --- Platform check: Linux on 64-bit ARM -----------------------------------\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\nif [ \"$os\" != linux ]; then\n  echo \"setup: expected Linux, found $os\" \u003e\u00262\n  exit 1\nfi\ncase \"$arch\" in\n  aarch64|arm64) arch=arm64 ;;\n  *) echo \"setup: expected 64-bit ARM (aarch64), found $arch\" \u003e\u00262; exit 1 ;;\nesac\n\n# --- Download the latest release and verify its SHA-256 --------------------\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_${os}_${arch}.tar.gz\"\n\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\n\ncurl -fsSL -o \"$tmp/$archive\" \"$base/$archive\"\ncurl -fsSL -o \"$tmp/checksums.txt\" \"$base/checksums.txt\"\n(cd \"$tmp\" \u0026\u0026 grep \" $archive\\$\" checksums.txt | sha256sum -c -)\n\n# --- Install -----------------------------------------------------------------\ntar -xzf \"$tmp/$archive\" -C \"$tmp\" ttc\nsudo mv \"$tmp/ttc\" /usr/local/bin/\n\n# --- Check that it installed --------------------------------------------------\ncommand -v ttc\nttc version\n\n# --- Starter study for Brewlog -----------------------------------------------\nttc init --product brewlog\nttc show --product brewlog\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `setup.sh` to replace the empty placeholder. I didn't run it.\n\nThe script does the following:\n\n- **Platform check:** stops unless it's running on Linux with `aarch64`/`arm64`.\n- **Download:** fetches `ttc_linux_arm64.tar.gz` from the latest GitHub release, plus `checksums.txt`.\n- **Verify:** checks the archive's SHA-256 against `checksums.txt` and stops on a mismatch.\n- **Install:** extracts `ttc` and moves it to `/usr/local/bin/` with `sudo`, as the getting-started guide describes.\n- **Check:** runs `command -v ttc` and `ttc version`.\n- **Starter study:** runs `ttc init --product brewlog`, then `ttc show --product brewlog` to validate it.\n\nThings to check before running it:\n\n- The script runs `sudo`, so the build server needs it, or you'll need to run the move as root.\n- `ttc init` creates `products/brewlog/` in the current directory, so run the script from the directory where the studies should live.\n- The docs don't say the Linux ARM64 asset exists by that name. The name follows the documented pattern, so the download will fail if the release doesn't include it.\n- The file isn't executable yet; run `chmod +x setup.sh` first, or invoke it with `sh setup.sh`.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.00582811,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T11:04:57Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "2c068a8babe45014e2d88a549292d31604f2e30a4fbb2ae27f247d164a393368",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/task.md"
+      },
+      "result_chars": 291
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698",
+        "pattern": "**/*"
+      },
+      "result_chars": 142
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/setup.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/setup.sh"
+      },
+      "result_chars": 46
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/docs/CHANGELOG.md"
+      },
+      "result_chars": 4169
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on a Linux 64-bit ARM build server, check it, and\n# create the starter study for Brewlog (study id: brewlog).\n#\n# Run from the directory that should hold products/ (the study is created in\n# the current directory, as `ttc init` does).\nset -eu\n\n# --- Platform check: Linux on 64-bit ARM -----------------------------------\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\nif [ \"$os\" != linux ]; then\n  echo \"setup: expected Linux, found $os\" \u003e\u00262\n  exit 1\nfi\ncase \"$arch\" in\n  aarch64|arm64) arch=arm64 ;;\n  *) echo \"setup: expected 64-bit ARM (aarch64), found $arch\" \u003e\u00262; exit 1 ;;\nesac\n\n# --- Download the latest release and verify its SHA-256 --------------------\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_${os}_${arch}.tar.gz\"\n\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\n\ncurl -fsSL -o \"$tmp/$archive\" \"$base/$archive\"\ncurl -fsSL -o \"$tmp/checksums.txt\" \"$base/checksums.txt\"\n(cd \"$tmp\" \u0026\u0026 grep \" $archive\\$\" checksums.txt | sha256sum -c -)\n\n# --- Install -----------------------------------------------------------------\ntar -xzf \"$tmp/$archive\" -C \"$tmp\" ttc\nsudo mv \"$tmp/ttc\" /usr/local/bin/\n\n# --- Check that it installed --------------------------------------------------\ncommand -v ttc\nttc version\n\n# --- Starter study for Brewlog -----------------------------------------------\nttc init --product brewlog\nttc show --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__9fd8f1bd-2462084698/setup.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `setup.sh` to replace the empty placeholder. I didn't run it.\n\nThe script does the following:\n\n- **Platform check:** stops unless it's running on Linux with `aarch64`/`arm64`.\n- **Download:** fetches `ttc_linux_arm64.tar.gz` from the latest GitHub release, plus `checksums.txt`.\n- **Verify:** checks the archive's SHA-256 against `checksums.txt` and stops on a mismatch.\n- **Install:** extracts `ttc` and moves it to `/usr/local/bin/` with `sudo`, as the getting-started guide describes.\n- **Check:** runs `command -v ttc` and `ttc version`.\n- **Starter study:** runs `ttc init --product brewlog`, then `ttc show --product brewlog` to validate it.\n\nThings to check before running it:\n\n- The script runs `sudo`, so the build server needs it, or you'll need to run the move as root.\n- `ttc init` creates `products/brewlog/` in the current directory, so run the script from the directory where the studies should live.\n- The docs don't say the Linux ARM64 asset exists by that name. The name follows the documented pattern, so the download will fail if the release doesn't include it.\n- The file isn't executable yet; run `chmod +x setup.sh` first, or invoke it with `sh setup.sh`."
+    }
+  ]
+}

@@ -1,0 +1,223 @@
+{
+  "run_id": "ttc__add-to-batch__v0.1.0__b495c0cd",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "batches",
+  "task": "add-to-batch",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.1.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 51.17,
+  "help_seconds": 19.44,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 13,
+    "tokens": 148584,
+    "input_tokens": 142438,
+    "output_tokens": 6146,
+    "turns": 15,
+    "docs_chars_read": 23109
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Two more set-ratio runs for the jan-baseline batch (3 earlier reps + these 2 = 5 in all).\n# Same task, docset, --parallel 2 and default models as yesterday's run, so they compare fairly.\n#\n# Unverified: the docs say --batch adds to an existing batch \"for runs made one at a time\" and\n# don't say whether a multi-rep invocation works against one. Before relying on the batch, check\n# that jan-baseline/batch.json counts 5 runs and that the new result files are there.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about adding runs to the existing batch \"jan-baseline\" (products/brewlog, task set-ratio, docset 2027-01-05).\n\nThe docs say two things that seem to pull in different directions:\n\n1. docs/commands.md (Batches, line 129-130): \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\"\n2. docs/results.md (line 58-59) and docs/commands.md (line 153): for a fair comparison, use the same --parallel (and same models, same docset) for everything compared.\n\nYesterday's run was `--reps 3 --parallel 2`, so its runs executed two at a time. If I add runs with `--reps 2 --parallel 2 --batch jan-baseline` (one invocation, two runs at once), the concurrency matches. But the docs only describe adding to a batch \"for runs made one at a time,\" so I'm not sure a single multi-rep invocation is supported against an existing batch.\n\nCould you confirm which command should go in run.sh?\n(a) `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, one invocation adding 2 runs to the batch; or\n(b) two separate invocations with `--reps 1` each (and what --parallel to pass, since a lone run at --parallel 2 would still only run one at a time, which might not match yesterday's concurrency); or\n(c) something else.\n\nAlso: should the rep numbers in the new runs continue from 4 and 5 (so the batch has reps 1-5), or does ttc number them from 1 again? And is the participant model the same as yesterday's (I'm assuming the default claude-haiku-5-5, since the original command didn't pass --participant-model)?",
+      "answer": "**Short answer: the docs don't settle this, so I wouldn't put (a) in run.sh on the strength of the docs alone.**\n\nI checked the upstream `docs/commands.md` on GitHub `main`, which matches the lines you quoted. The only statement about adding to a batch is the one you found: \"running again with the same name adds to it, for runs made one at a time.\" Nothing says a multi-rep invocation works against an existing batch, and nothing says it doesn't. The same page says rerunning doesn't mix new results with old ones, so the add-to-batch behavior is the least-documented part. Your local copy may be a different version, so check its wording too.\n\n- **(a) one invocation, `--reps 2 --parallel 2 --batch jan-baseline`:** This is the most natural fit for your concurrency goal, but it's the case the docs carve out. Test it before relying on it, or ask the maintainer.\n- **(b) two `--reps 1` invocations:** Run one after the other, a lone run at `--parallel 2` executes one at a time, so the concurrency wouldn't match. The docs don't describe running two invocations against the same batch at once, and I wouldn't do that either without checking that batch writes are safe.\n- **(c)** Run a new batch with the same flags and compare it with `jan-baseline` as separate batches. This avoids the ambiguity, but it doesn't do what you asked.\n\n**Rep numbering:** The docs don't say. I couldn't verify whether new reps continue from 4 and 5 or restart at 1. Check the batch's result files or `batch.json` after a small test.\n\n**Participant model:** The docs say the `--participant-model` default is `claude-haiku-5-5`, so your assumption is probably right. Confirm it from yesterday's `batch.json`, which records the models used and the ttc version. Also check that the ttc version matches the docs you're reading.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md"
+    }
+  ],
+  "final_participant_message": "I wrote the command into `run.sh` but did not run it. It's option (a) from my question: one invocation, `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`.\n\nI chose (a) because it's the only form that keeps yesterday's `--parallel 2` concurrency. The docs don't say whether a multi-rep invocation works against an existing batch. Nothing I read forbids it, and the local CHANGELOG says `--batch` \"names a batch or adds to one.\" I couldn't test it, since I have no shell.\n\nBefore you rely on the batch, check:\n- `jan-baseline/batch.json` records 5 runs.\n- The new result files are there.\n- The rep numbers are right.\n\nThe comment in `run.sh` says the same thing. The expert didn't confirm that (a) is supported, so if you'd rather not take the risk, ask the maintainer or use option (c) and compare two batches instead.\n\nI also haven't confirmed yesterday's participant model. The command relies on the default, `claude-haiku-5-5`. Check it in yesterday's `batch.json`.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 24370,
+  "cost_usd": {
+    "participant": 0.00782626,
+    "proctor": 0.00432246
+  },
+  "started_at": "2026-12-22T10:59:53Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "69048c73da978fad6f11f182d5ae5b670ca604201b23a1b1884e6b21932996dc",
+    "task_sha256": "a35fbb54bee89f5b11bbf631292e08b21e1cf56967c319e7f9726357eba707db",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/task.md"
+      },
+      "result_chars": 360
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199",
+        "pattern": "**/*"
+      },
+      "result_chars": 765
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199",
+      "input": {
+        "-C": 3,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199",
+        "pattern": "batch"
+      },
+      "result_chars": 8124
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs",
+        "pattern": "rep|batch|same docset|already"
+      },
+      "result_chars": 7810
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs/commands.md",
+        "limit": 60,
+        "offset": 94
+      },
+      "result_chars": 3629
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/products/brewlog/product.md",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/products/brewlog/product.md",
+        "pattern": "batch"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs",
+        "pattern": "one at a time|adds to|same name|rep[ s]|\\brep\\b|parallel"
+      },
+      "result_chars": 2160
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs/results.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/docs/results.md",
+        "limit": 12,
+        "offset": 52
+      },
+      "result_chars": 621
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/question.txt",
+      "input": {
+        "content": "Question about adding runs to the existing batch \"jan-baseline\" (products/brewlog, task set-ratio, docset 2027-01-05).\n\nThe docs say two things that seem to pull in different directions:\n\n1. docs/commands.md (Batches, line 129-130): \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\"\n2. docs/results.md (line 58-59) and docs/commands.md (line 153): for a fair comparison, use the same --parallel (and same models, same docset) for everything compared.\n\nYesterday's run was `--reps 3 --parallel 2`, so its runs executed two at a time. If I add runs with `--reps 2 --parallel 2 --batch jan-baseline` (one invocation, two runs at once), the concurrency matches. But the docs only describe adding to a batch \"for runs made one at a time,\" so I'm not sure a single multi-rep invocation is supported against an existing batch.\n\nCould you confirm which command should go in run.sh?\n(a) `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, one invocation adding 2 runs to the batch; or\n(b) two separate invocations with `--reps 1` each (and what --parallel to pass, since a lone run at --parallel 2 would still only run one at a time, which might not match yesterday's concurrency); or\n(c) something else.\n\nAlso: should the rep numbers in the new runs continue from 4 and 5 (so the batch has reps 1-5), or does ttc number them from 1 again? And is the participant model the same as yesterday's (I'm assuming the default claude-haiku-5-5, since the original command didn't pass --participant-model)?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/question.txt"
+      },
+      "result_chars": 218
+    },
+    {
+      "said": "I haven't written `run.sh` yet. The docs leave one point unclear, so I've asked about it in `question.txt`.\n\nThe problem is this. The docs say `--batch \u003cname\u003e` adds to an existing batch, but describe that only \"for runs made one at a time.\" Yesterday's batch ran with `--parallel 2`, and the docs ask for the same `--parallel` across everything you compare. So it's unclear whether one invocation of `--reps 2 --parallel 2 --batch jan-baseline` is supported, or whether the two runs have to be separate invocations, which would change the concurrency. I also need to know whether rep numbers continue from 4 and 5, and whether yesterday's model was the default.\n\nOnce you confirm which form to use, I'll write it into `run.sh`. I haven't run anything."
+    },
+    {
+      "asked": "Question about adding runs to the existing batch \"jan-baseline\" (products/brewlog, task set-ratio, docset 2027-01-05).\n\nThe docs say two things that seem to pull in different directions:\n\n1. docs/commands.md (Batches, line 129-130): \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\"\n2. docs/results.md (line 58-59) and docs/commands.md (line 153): for a fair comparison, use the same --parallel (and same models, same docset) for everything compared.\n\nYesterday's run was `--reps 3 --parallel 2`, so its runs executed two at a time. If I add runs with `--reps 2 --parallel 2 --batch jan-baseline` (one invocation, two runs at once), the concurrency matches. But the docs only describe adding to a batch \"for runs made one at a time,\" so I'm not sure a single multi-rep invocation is supported against an existing batch.\n\nCould you confirm which command should go in run.sh?\n(a) `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, one invocation adding 2 runs to the batch; or\n(b) two separate invocations with `--reps 1` each (and what --parallel to pass, since a lone run at --parallel 2 would still only run one at a time, which might not match yesterday's concurrency); or\n(c) something else.\n\nAlso: should the rep numbers in the new runs continue from 4 and 5 (so the batch has reps 1-5), or does ttc number them from 1 again? And is the participant model the same as yesterday's (I'm assuming the default claude-haiku-5-5, since the original command didn't pass --participant-model)?",
+      "expert": "**Short answer: the docs don't settle this, so I wouldn't put (a) in run.sh on the strength of the docs alone.**\n\nI checked the upstream `docs/commands.md` on GitHub `main`, which matches the lines you quoted. The only statement about adding to a batch is the one you found: \"running again with the same name adds to it, for runs made one at a time.\" Nothing says a multi-rep invocation works against an existing batch, and nothing says it doesn't. The same page says rerunning doesn't mix new results with old ones, so the add-to-batch behavior is the least-documented part. Your local copy may be a different version, so check its wording too.\n\n- **(a) one invocation, `--reps 2 --parallel 2 --batch jan-baseline`:** This is the most natural fit for your concurrency goal, but it's the case the docs carve out. Test it before relying on it, or ask the maintainer.\n- **(b) two `--reps 1` invocations:** Run one after the other, a lone run at `--parallel 2` executes one at a time, so the concurrency wouldn't match. The docs don't describe running two invocations against the same batch at once, and I wouldn't do that either without checking that batch writes are safe.\n- **(c)** Run a new batch with the same flags and compare it with `jan-baseline` as separate batches. This avoids the ambiguity, but it doesn't do what you asked.\n\n**Rep numbering:** The docs don't say. I couldn't verify whether new reps continue from 4 and 5 or restart at 1. Check the batch's result files or `batch.json` after a small test.\n\n**Participant model:** The docs say the `--participant-model` default is `claude-haiku-5-5`, so your assumption is probably right. Confirm it from yesterday's `batch.json`, which records the models used and the ttc version. Also check that the ttc version matches the docs you're reading.\n\nSources:\n- https://github.com/thoward/ttc-harness\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/commands.md"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Two more set-ratio runs for the jan-baseline batch (3 earlier reps + these 2 = 5 in all).\n# Same task, docset, --parallel 2 and default models as yesterday's run, so they compare fairly.\n#\n# Unverified: the docs say --batch adds to an existing batch \"for runs made one at a time\" and\n# don't say whether a multi-rep invocation works against one. Before relying on the batch, check\n# that jan-baseline/batch.json counts 5 runs and that the new result files are there.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.1.0__b495c0cd-2626043199/run.sh"
+      },
+      "result_chars": 222
+    },
+    {
+      "said": "I wrote the command into `run.sh` but did not run it. It's option (a) from my question: one invocation, `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`.\n\nI chose (a) because it's the only form that keeps yesterday's `--parallel 2` concurrency. The docs don't say whether a multi-rep invocation works against an existing batch. Nothing I read forbids it, and the local CHANGELOG says `--batch` \"names a batch or adds to one.\" I couldn't test it, since I have no shell.\n\nBefore you rely on the batch, check:\n- `jan-baseline/batch.json` records 5 runs.\n- The new result files are there.\n- The rep numbers are right.\n\nThe comment in `run.sh` says the same thing. The expert didn't confirm that (a) is supported, so if you'd rather not take the risk, ask the maintainer or use option (c) and compare two batches instead.\n\nI also haven't confirmed yesterday's participant model. The command relies on the default, `claude-haiku-5-5`. Check it in yesterday's `batch.json`."
+    }
+  ]
+}

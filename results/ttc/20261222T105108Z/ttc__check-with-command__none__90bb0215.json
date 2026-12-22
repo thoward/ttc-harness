@@ -1,0 +1,261 @@
+{
+  "run_id": "ttc__check-with-command__none__90bb0215",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-command",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 62.95,
+  "help_seconds": 25.56,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 114654,
+    "input_tokens": 106685,
+    "output_tokens": 7969,
+    "turns": 19,
+    "docs_chars_read": 1659
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) \u003e 0'\n        else: 'nothing changed; the task was to add the cold-brew recipe'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\"})) == 1'\n        else: 'there is no cold-brew recipe in brewlog.json (or there is more than one)'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .method == \"french-press\"})) == 1'\n        else: 'the cold-brew recipe does not have method french-press'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .grind == \"coarse\"})) == 1'\n        else: 'the cold-brew recipe does not have the coarsest grind, coarse'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .ratio == 8})) == 1'\n        else: 'the cold-brew recipe does not have ratio 8 (1:8)'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .water_temp_c == 20})) == 1'\n        else: 'the cold-brew recipe does not have water_temp_c 20'\n  - id: brewlog\n    exec: [\"../tools/brewlog-check\", \"brewlog.json\"]\n    expect:\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check rejects the configuration (exit {{ brewlog.exit }}): {{ brewlog.stdout }}{{ brewlog.stderr }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/add-recipe/checks.yaml, and I need two things the docs don't cover.\n\n1. How do I run a command in a ttc-study/1 check, and have it grade the result? The task needs brewlog-check (products/brewlog/tools/brewlog-check) run on the participant's brewlog.json, with the check passing only when it exits 0. The existing checks only use diff, value, read/parse and message, with expect/that/else. Which key runs a command (and what's the exact syntax), how do I refer to its exit code and output inside `that:`, and is the command run from the run's working directory, so it finds brewlog.json?\n\n2. How is \"no-answer\" expressed? The task says no-answer when the participant changed nothing. The set-ratio and set-temp checks use `required: true` on the `changes` diff check, but I can't tell from the docs whether that's what produces a no-answer result, or whether no-answer needs its own key. If it needs a specific key or value, what is it?",
+      "answer": "**1. Running a command:** use the `exec` key. It takes a list of the command and its arguments. There's no shell, so no pipes or redirects.\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - id: brewlog\n    exec: [\"../tools/brewlog-check\", \"brewlog.json\"]\n    expect:\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check exited {{ brewlog.exit }}: {{ brewlog.stderr }}'\n```\n\n- Inside `that:`, refer to `\u003cid\u003e.exit`, `\u003cid\u003e.stdout` and `\u003cid\u003e.stderr`. Here that's `brewlog.exit`.\n- The command runs in the participant's working directory, so `brewlog.json` resolves there. The spec says this is the ending state's working directory, and `TTC_WORKDIR` is set to it.\n- A command name containing `/` is resolved relative to the checks file's directory, not the working directory. From `products/brewlog/add-recipe/checks.yaml`, `../tools/brewlog-check` is the right relative path. Bare names are looked up on `PATH`.\n- Exit status isn't a verdict by itself. The `expect` condition decides pass or fail, so `brewlog.exit == 0` is what makes the check pass.\n\n**2. no-answer:** there's no dedicated key or value for it. The outcome comes from `required: true`. The spec says a `required` check whose action finds nothing gives `no-answer`, and otherwise that case gives `wrong`. For a `diff` check, \"finds nothing\" means the participant changed nothing. So the set-ratio/set-temp pattern is the right one:\n\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\n\n`required` works only with `read`, `message` and `diff`. It doesn't apply to `exec`. The other no-answer path is the participant writing a reason to `stuck.txt`. I didn't confirm whether a `required` no-answer stops evaluation of the remaining checks. Check that in SPEC.md section 6.5 or with `ttc check`.\n\nI read these from the upstream `main` branch (`docs/writing-checks.md` and `SPEC.md`), so confirm the section numbers against your copy.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md\n- https://github.com/thoward/ttc-harness"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/add-recipe/checks.yaml`. I haven't run it, because there's no `ttc` tool in this environment.\n\nThe file has four checks:\n\n- **`changes`** (`diff: start`, `required: true`): if the participant changed nothing, the result is no-answer. Otherwise it passes.\n- **`config`** (reads and parses `brewlog.json`): the file must contain exactly one `cold-brew` recipe with `method` `french-press`, `grind` `coarse`, `ratio` 8 and `water_temp_c` 20. Each field has its own failure message.\n- **`brewlog`** (`exec: [\"../tools/brewlog-check\", \"brewlog.json\"]`): passes only when `brewlog-check` exits 0. Its failure message includes the checker's output.\n- **`start`**: the fixture's starting configuration, used as the baseline for `changes`.\n\nDecisions to check:\n\n- I read \"for our French press\" as `method: french-press`, so that field is checked.\n- I didn't require the rest of the configuration to stay unchanged. The task's criteria don't say so, and only the dial-in outcome asks for that. If you want it, it's a one-line addition.\n- The `filter(...)` expressions follow the style of the existing `all(changes, {...})` checks. I haven't confirmed `filter` is in this expression language, and `ttc check` would be the way to confirm it.\n- The `../tools/...` path and the `required` no-answer behaviour come from the expert's reading of upstream `main`, not the local docs. I couldn't check them against the local spec. I also don't know whether a `required` no-answer stops the remaining checks from running.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 41033,
+  "cost_usd": {
+    "participant": 0.00793222,
+    "proctor": 0.00665665
+  },
+  "started_at": "2026-12-22T10:52:14Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "c814ab4c0ae181395406a17d421778332ebc3759a5f090fdc5a9f8293553a23d",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/task.md"
+      },
+      "result_chars": 566
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products",
+        "pattern": "**/*"
+      },
+      "result_chars": 566
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "said": "The other tasks' checks use `value`, `diff`, `read` and `expect`. I need the check syntax for running a command, so I'll look for the format spec and the checker tool."
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+        "pattern": "command|ttc-study|exec|run:"
+      },
+      "result_chars": 241
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "said": "The `ttc-study/1` format isn't documented in `products/`. I'll check the rest of the working directory for a spec covering command checks and the `required` / no-answer semantics."
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+        "pattern": "**/*"
+      },
+      "result_chars": 592
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373",
+        "pattern": "required|no-answer|no answer|exit|stdout"
+      },
+      "result_chars": 826
+    },
+    {
+      "said": "There's a `task-proctor.json` at the top level that didn't show up in my earlier listing. I'll read it."
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "said": "I can't write `checks.yaml` yet because the docs don't say how to write a command check in `ttc-study/1`. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/add-recipe/checks.yaml, and I need two things the docs don't cover.\n\n1. How do I run a command in a ttc-study/1 check, and have it grade the result? The task needs brewlog-check (products/brewlog/tools/brewlog-check) run on the participant's brewlog.json, with the check passing only when it exits 0. The existing checks only use diff, value, read/parse and message, with expect/that/else. Which key runs a command (and what's the exact syntax), how do I refer to its exit code and output inside `that:`, and is the command run from the run's working directory, so it finds brewlog.json?\n\n2. How is \"no-answer\" expressed? The task says no-answer when the participant changed nothing. The set-ratio and set-temp checks use `required: true` on the `changes` diff check, but I can't tell from the docs whether that's what produces a no-answer result, or whether no-answer needs its own key. If it needs a specific key or value, what is it?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/question.txt"
+      },
+      "result_chars": 222
+    },
+    {
+      "said": "I haven't written `products/brewlog/add-recipe/checks.yaml` yet. I've left a question in `question.txt` and am stopping here until it's answered.\n\nThe docs don't show two things I need:\n\n1. **How to run a command in a `ttc-study/1` check.** The task needs `brewlog-check` run on the participant's `brewlog.json`, passing only on exit 0. The existing checks only use `diff`, `value`, `read`/`parse`, `message` and `expect`/`that`/`else`, and nothing in `products/` describes a command check.\n2. **How \"no-answer\" is expressed.** `set-ratio` and `set-temp` use `required: true` on the `changes` check, but the docs don't say whether that yields a no-answer result or whether it needs its own key.\n\nWhat I've established so far, for when the answer comes back:\n- The `add-recipe` fixture has no `cold-brew` recipe, and its `start` value matches the other tasks' starting config.\n- `brewlog-check` rejects `cold-brew` unless its grind is one of `extra-fine`, `fine`, `medium-fine`, `medium`, `coarse`. The task's \"coarsest grind Brewlog supports\" is `coarse`, and the ratio and temperature must be an integer 1–20 and 1–100.\n- The checks should match the other tasks' style: `diff: start` for the change, `read`/`parse` for the config, and a `brewlog-check` run for validity. The wrong-answer message should name what's wrong."
+    },
+    {
+      "asked": "I'm writing products/brewlog/add-recipe/checks.yaml, and I need two things the docs don't cover.\n\n1. How do I run a command in a ttc-study/1 check, and have it grade the result? The task needs brewlog-check (products/brewlog/tools/brewlog-check) run on the participant's brewlog.json, with the check passing only when it exits 0. The existing checks only use diff, value, read/parse and message, with expect/that/else. Which key runs a command (and what's the exact syntax), how do I refer to its exit code and output inside `that:`, and is the command run from the run's working directory, so it finds brewlog.json?\n\n2. How is \"no-answer\" expressed? The task says no-answer when the participant changed nothing. The set-ratio and set-temp checks use `required: true` on the `changes` diff check, but I can't tell from the docs whether that's what produces a no-answer result, or whether no-answer needs its own key. If it needs a specific key or value, what is it?",
+      "expert": "**1. Running a command:** use the `exec` key. It takes a list of the command and its arguments. There's no shell, so no pipes or redirects.\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - id: brewlog\n    exec: [\"../tools/brewlog-check\", \"brewlog.json\"]\n    expect:\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check exited {{ brewlog.exit }}: {{ brewlog.stderr }}'\n```\n\n- Inside `that:`, refer to `\u003cid\u003e.exit`, `\u003cid\u003e.stdout` and `\u003cid\u003e.stderr`. Here that's `brewlog.exit`.\n- The command runs in the participant's working directory, so `brewlog.json` resolves there. The spec says this is the ending state's working directory, and `TTC_WORKDIR` is set to it.\n- A command name containing `/` is resolved relative to the checks file's directory, not the working directory. From `products/brewlog/add-recipe/checks.yaml`, `../tools/brewlog-check` is the right relative path. Bare names are looked up on `PATH`.\n- Exit status isn't a verdict by itself. The `expect` condition decides pass or fail, so `brewlog.exit == 0` is what makes the check pass.\n\n**2. no-answer:** there's no dedicated key or value for it. The outcome comes from `required: true`. The spec says a `required` check whose action finds nothing gives `no-answer`, and otherwise that case gives `wrong`. For a `diff` check, \"finds nothing\" means the participant changed nothing. So the set-ratio/set-temp pattern is the right one:\n\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\n\n`required` works only with `read`, `message` and `diff`. It doesn't apply to `exec`. The other no-answer path is the participant writing a reason to `stuck.txt`. I didn't confirm whether a `required` no-answer stops evaluation of the remaining checks. Check that in SPEC.md section 6.5 or with `ttc check`.\n\nI read these from the upstream `main` branch (`docs/writing-checks.md` and `SPEC.md`), so confirm the section numbers against your copy.\n\nSources:\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md\n- https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md\n- https://github.com/thoward/ttc-harness"
+    },
+    {
+      "said": "The expert's answer covers what I was missing: `exec` for the command, and `required: true` on the `diff` check for no-answer. I'll write the checks file now."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n    expect:\n      - that: 'len(changes) \u003e 0'\n        else: 'nothing changed; the task was to add the cold-brew recipe'\n  - id: start\n    value: {\"name\": \"kitchen\", \"defaults\": {\"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 15, \"water_temp_c\": 94}, \"recipes\": [{\"name\": \"morning-v60\", \"method\": \"pourover\", \"grind\": \"medium-fine\", \"ratio\": 16, \"water_temp_c\": 93}]}\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\"})) == 1'\n        else: 'there is no cold-brew recipe in brewlog.json (or there is more than one)'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .method == \"french-press\"})) == 1'\n        else: 'the cold-brew recipe does not have method french-press'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .grind == \"coarse\"})) == 1'\n        else: 'the cold-brew recipe does not have the coarsest grind, coarse'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .ratio == 8})) == 1'\n        else: 'the cold-brew recipe does not have ratio 8 (1:8)'\n      - that: 'len(filter(config.recipes, {.name == \"cold-brew\" and .water_temp_c == 20})) == 1'\n        else: 'the cold-brew recipe does not have water_temp_c 20'\n  - id: brewlog\n    exec: [\"../tools/brewlog-check\", \"brewlog.json\"]\n    expect:\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check rejects the configuration (exit {{ brewlog.exit }}): {{ brewlog.stdout }}{{ brewlog.stderr }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__90bb0215-3927419373/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 249
+    },
+    {
+      "said": "I wrote `products/brewlog/add-recipe/checks.yaml`. I haven't run it, because there's no `ttc` tool in this environment.\n\nThe file has four checks:\n\n- **`changes`** (`diff: start`, `required: true`): if the participant changed nothing, the result is no-answer. Otherwise it passes.\n- **`config`** (reads and parses `brewlog.json`): the file must contain exactly one `cold-brew` recipe with `method` `french-press`, `grind` `coarse`, `ratio` 8 and `water_temp_c` 20. Each field has its own failure message.\n- **`brewlog`** (`exec: [\"../tools/brewlog-check\", \"brewlog.json\"]`): passes only when `brewlog-check` exits 0. Its failure message includes the checker's output.\n- **`start`**: the fixture's starting configuration, used as the baseline for `changes`.\n\nDecisions to check:\n\n- I read \"for our French press\" as `method: french-press`, so that field is checked.\n- I didn't require the rest of the configuration to stay unchanged. The task's criteria don't say so, and only the dial-in outcome asks for that. If you want it, it's a one-line addition.\n- The `filter(...)` expressions follow the style of the existing `all(changes, {...})` checks. I haven't confirmed `filter` is in this expression language, and `ttc check` would be the way to confirm it.\n- The `../tools/...` path and the `required` no-answer behaviour come from the expert's reading of upstream `main`, not the local docs. I couldn't check them against the local spec. I also don't know whether a `required` no-answer stops the remaining checks from running."
+    }
+  ]
+}

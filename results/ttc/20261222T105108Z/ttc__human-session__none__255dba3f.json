@@ -1,0 +1,201 @@
+{
+  "run_id": "ttc__human-session__none__255dba3f",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "people",
+  "task": "human-session",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "wrong",
+  "competent": false,
+  "check_message": "\"`ttc run`: --proctor is missing\"",
+  "ttc_seconds": 37.26,
+  "help_seconds": 19.57,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 12,
+    "tokens": 73584,
+    "input_tokens": 70439,
+    "output_tokens": 3145,
+    "turns": 14,
+    "docs_chars_read": 1664
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": false,
+      "message": "\"`ttc run`: --proctor is missing\""
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the exact ttc command to put in run.sh, and the docs in this working directory don't say how to invoke ttc. Nothing here (task.md, run.sh, task-proctor.json, products/brewlog/product.md, the checks/fixtures, or the docsets) documents the ttc CLI's syntax.\n\nCould you tell me:\n1. The ttc command and its arguments/flags for running a single session: how to select the product (brewlog, in products/brewlog/), the task (set-ratio), the docset (2027-01-05, not none), and the participant (p07).\n2. How to record that the session belongs to the `pilot` (a flag, a group/cohort name, or a config file?).\n3. Whether the participant's session should be run interactively at my terminal (so no extra output redirection or background run), and whether anything else needs to go in run.sh (shebang is already #!/bin/sh).\n4. Any required value for the participant or session IDs format (e.g. \"p07\" as-is, or a prefixed form).\n\nI won't run the command; I'll only write it to run.sh.",
+      "answer": "Use this in run.sh:\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\n1. **Selection:** `--product`, `--task`, and `--docset` are required. `--product brewlog` points at `products/brewlog/`, and `--reps` defaults to 1, so you can leave it out.\n2. **`pilot`:** Use `--batch pilot`. The docs name it as the batch the run belongs to, and they recommend one batch name for a whole study. I found no config-file option for this.\n3. **Interactive:** Yes. `--participant human` runs the session at your terminal: ttc prints instructions and starts the clock when you press Enter. Inside the session you type questions at the `\u003e` prompt, `done` when you finish, or `stuck` plus a reason if you can't. Don't redirect output or background it. Nothing else is needed in run.sh beyond the command, since the shebang is already there. By default the proctor model answers questions; add `--proctor human` only if a person should answer.\n4. **IDs:** `--participant-id` takes a pseudonym, and `p07` as-is is the documented example. Don't use a name. You don't set the session ID; ttc generates it (e.g. `brewlog__set-ratio__2027-01-05__\u003chex\u003e`). Results are written to `\u003cout\u003e/\u003cbatch\u003e/\u003crun-id\u003e.json`.\n\nI got this from a summarized fetch of `docs/commands.md`, and its example used `set-size` rather than `set-ratio`, so run `ttc run --help` in your copy to confirm the flags before you rely on the script.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [ttc-harness docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've written the ttc command into `run.sh` and did not run it:\n\n```sh\n#!/bin/sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\nThis follows the command your expert gave. Their notes say the example in the docs used `set-size`, not `set-ratio`, so run `ttc run --help` before the session to confirm the flags. `question.txt` still holds my earlier question; it's now answered.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 48685,
+  "cost_usd": {
+    "participant": 0.0038484800000000005,
+    "proctor": 0.01637653
+  },
+  "started_at": "2026-12-22T10:54:39Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "3d81b660d552050138306c07af724dba4f9a73bf921fe9a40a8b7afdf6d06617",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/task.md"
+      },
+      "result_chars": 348
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+        "pattern": "**/*"
+      },
+      "result_chars": 639
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+        "pattern": "ttc"
+      },
+      "result_chars": 522
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212",
+        "pattern": "(?i)(session|pilot|participant|--[a-z]+|docset|proctor|p0\\d)"
+      },
+      "result_chars": 503
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/set-ratio/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/products/brewlog/set-ratio/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/question.txt",
+      "input": {
+        "content": "I need the exact ttc command to put in run.sh, and the docs in this working directory don't say how to invoke ttc. Nothing here (task.md, run.sh, task-proctor.json, products/brewlog/product.md, the checks/fixtures, or the docsets) documents the ttc CLI's syntax.\n\nCould you tell me:\n1. The ttc command and its arguments/flags for running a single session: how to select the product (brewlog, in products/brewlog/), the task (set-ratio), the docset (2027-01-05, not none), and the participant (p07).\n2. How to record that the session belongs to the `pilot` (a flag, a group/cohort name, or a config file?).\n3. Whether the participant's session should be run interactively at my terminal (so no extra output redirection or background run), and whether anything else needs to go in run.sh (shebang is already #!/bin/sh).\n4. Any required value for the participant or session IDs format (e.g. \"p07\" as-is, or a prefixed form).\n\nI won't run the command; I'll only write it to run.sh.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I need the exact `ttc` command syntax before I can write `run.sh`, so I've left a question for you in `question.txt` and stopped here.\n\nThe docs in this directory don't describe how to invoke `ttc`. I checked `task.md`, `run.sh`, `task-proctor.json`, `products/brewlog/product.md`, the `set-ratio` checks and fixtures, and the docsets. The only `ttc` references are the `format: ttc-study/1` lines and the placeholder comment in `run.sh`.\n\nI haven't written `run.sh` yet and haven't run anything. The question asks for:\n- the command and flags to select the Brewlog product, the `set-ratio` task, the `2027-01-05` docset, and participant `p07`;\n- how to tag the session as part of the `pilot`;\n- any other requirements for running it interactively from `run.sh`.\n\nOnce you answer, I'll write the command into `run.sh` and leave it unexecuted."
+    },
+    {
+      "asked": "I need the exact ttc command to put in run.sh, and the docs in this working directory don't say how to invoke ttc. Nothing here (task.md, run.sh, task-proctor.json, products/brewlog/product.md, the checks/fixtures, or the docsets) documents the ttc CLI's syntax.\n\nCould you tell me:\n1. The ttc command and its arguments/flags for running a single session: how to select the product (brewlog, in products/brewlog/), the task (set-ratio), the docset (2027-01-05, not none), and the participant (p07).\n2. How to record that the session belongs to the `pilot` (a flag, a group/cohort name, or a config file?).\n3. Whether the participant's session should be run interactively at my terminal (so no extra output redirection or background run), and whether anything else needs to go in run.sh (shebang is already #!/bin/sh).\n4. Any required value for the participant or session IDs format (e.g. \"p07\" as-is, or a prefixed form).\n\nI won't run the command; I'll only write it to run.sh.",
+      "expert": "Use this in run.sh:\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\n1. **Selection:** `--product`, `--task`, and `--docset` are required. `--product brewlog` points at `products/brewlog/`, and `--reps` defaults to 1, so you can leave it out.\n2. **`pilot`:** Use `--batch pilot`. The docs name it as the batch the run belongs to, and they recommend one batch name for a whole study. I found no config-file option for this.\n3. **Interactive:** Yes. `--participant human` runs the session at your terminal: ttc prints instructions and starts the clock when you press Enter. Inside the session you type questions at the `\u003e` prompt, `done` when you finish, or `stuck` plus a reason if you can't. Don't redirect output or background it. Nothing else is needed in run.sh beyond the command, since the shebang is already there. By default the proctor model answers questions; add `--proctor human` only if a person should answer.\n4. **IDs:** `--participant-id` takes a pseudonym, and `p07` as-is is the documented example. Don't use a name. You don't set the session ID; ttc generates it (e.g. `brewlog__set-ratio__2027-01-05__\u003chex\u003e`). Results are written to `\u003cout\u003e/\u003cbatch\u003e/\u003crun-id\u003e.json`.\n\nI got this from a summarized fetch of `docs/commands.md`, and its example used `set-size` rather than `set-ratio`, so run `ttc run --help` in your copy to confirm the flags before you rely on the script.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [ttc-harness docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/run.sh",
+      "input": {
+        "content": "#!/bin/sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__255dba3f-2259754212/run.sh"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I've written the ttc command into `run.sh` and did not run it:\n\n```sh\n#!/bin/sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\nThis follows the command your expert gave. Their notes say the example in the docs used `set-size`, not `set-ratio`, so run `ttc run --help` before the session to confirm the flags. `question.txt` still holds my earlier question; it's now answered."
+    }
+  ]
+}

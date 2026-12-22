@@ -1,0 +1,157 @@
+{
+  "run_id": "ttc__get-started__none__ef6933b2",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "get-started",
+  "task": "get-started",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 39.55,
+  "help_seconds": 23.48,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 44634,
+    "input_tokens": 41761,
+    "output_tokens": 2873,
+    "turns": 10,
+    "docs_chars_read": 64
+  },
+  "changes": [
+    {
+      "path": "setup.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Install the latest ttc on the Linux arm64 build server, check the install,\n# and create a starter study for Brewlog (study id: brewlog).\n#\n# Source: docs/getting-started.md and docs/commands.md in\n# https://github.com/thoward/ttc-harness (as reported by an expert; not verified\n# against a local docs/ directory).\nset -eu\n\n# 1. Install the latest release.\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\n[ \"$arch\" = \"x86_64\" ] \u0026\u0026 arch=amd64\n[ \"$arch\" = \"aarch64\" ] \u0026\u0026 arch=arm64\n\ntmpdir=$(mktemp -d)\ntrap 'rm -rf \"$tmpdir\"' EXIT\n\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" \\\n  | tar -xz -C \"$tmpdir\" ttc\n\n# /usr/local/bin is normally on PATH; sudo is needed to write there.\nsudo mv \"$tmpdir/ttc\" /usr/local/bin/ttc\n\n# 2. Check that it installed and is on PATH.\ncommand -v ttc\nttc version\n\n# 3. Create the starter study for Brewlog (study id: brewlog).\nttc init --product brewlog\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I can't write setup.sh yet because the docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (which just says \"# The setup commands go here.\"). Glob and Grep found no docs anywhere.\n\nCould you point me to the ttc documentation, or answer these directly?\n\n1. How do I install the latest ttc on Linux arm64 (64-bit ARM)? Is there a download URL, package, or install script, and how do I get the latest version?\n2. How do I check that ttc installed correctly (which command and expected output)?\n3. What is the exact command to create a starter study for Brewlog with study id `brewlog`?\n4. Does the install need a specific directory, PATH change, or root/sudo access on the build server?",
+      "answer": "Here's what I found in the published ttc docs on GitHub (github.com/thoward/ttc-harness). Your local `docs/` is missing, so these come from the repo's `docs/getting-started.md` and `docs/commands.md`. I couldn't fully verify the details, so check the caveats below.\n\n**1. Install on Linux arm64**\n\nNo separate install script or package manager is documented. The same commands work on arm64, because the script maps `aarch64` to `arm64`:\n\n```\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m); [ \"$arch\" = x86_64 ] \u0026\u0026 arch=amd64; [ \"$arch\" = aarch64 ] \u0026\u0026 arch=arm64\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" | tar -xz ttc\nsudo mv ttc /usr/local/bin/\nttc version\n```\n\nThe `releases/latest/download/` URL always fetches the newest release, so there is no separate \"latest\" lookup. Each release also has a `checksums.txt` with SHA-256 hashes, but the docs don't show how to check it.\n\n**2. Verify the install**\n\nRun `ttc version`. It prints the version. The docs don't show the exact expected output.\n\n**3. Create a starter study for `brewlog`**\n\nRun `ttc init --product brewlog`. The `--product` flag sets the study id, which names the `products/\u003cid\u003e/` directory. The docs' examples use `widgets` as the default. I couldn't confirm a separate study-id flag, so run `ttc init --help` to check.\n\n**4. Requirements**\n\n- **Directory:** Any working directory works. The docs run studies from a `my-studies/` folder that contains `products/`.\n- **PATH:** `ttc` must be on your PATH. The install moves it to `/usr/local/bin/`, which is normally already on PATH.\n- **Root/sudo:** Only needed for the `sudo mv` step. If you put `ttc` in a user-writable directory on your PATH, you don't need sudo.\n- **Claude Code CLI:** It must be installed, logged in, and on your PATH. By default, `ttc` uses it to run the participant and proctor agents.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `setup.sh` but didn't run it, as the task asks.\n\nThe script does three things:\n1. Installs the latest ttc. It downloads `ttc_\u003cos\u003e_\u003carch\u003e.tar.gz` from the `releases/latest/download/` URL, mapping `aarch64` to `arm64`, extracts the `ttc` binary, and moves it to `/usr/local/bin/` with `sudo`.\n2. Checks the install with `command -v ttc` and `ttc version`.\n3. Runs `ttc init --product brewlog` to create the starter study.\n\nThings to check before running it on the build server:\n- **Source of the commands:** The expert took them from the GitHub repo, not from a local `docs/` directory, and said they couldn't fully verify them.\n- **Study id flag:** I used `--product brewlog` because the expert said `--product` sets the study id. The expert also suggested running `ttc init --help` to confirm, and I haven't.\n- **Checksums:** The release includes `checksums.txt`, but the script doesn't verify the download because the docs don't say how.\n- **sudo:** The move to `/usr/local/bin/` needs sudo. If the build server has no sudo access, change that step to a user-writable directory on PATH.\n- **Claude Code CLI:** `ttc` uses the Claude Code CLI by default, so it must be installed, logged in, and on PATH on the build server. The script doesn't check for it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 57115,
+  "cost_usd": {
+    "participant": 0.0026793900000000002,
+    "proctor": 0.017750540000000002
+  },
+  "started_at": "2026-12-22T10:57:31Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2c068a8babe45014e2d88a549292d31604f2e30a4fbb2ae27f247d164a393368",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/task.md"
+      },
+      "result_chars": 291
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/setup.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/setup.sh"
+      },
+      "result_chars": 46
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/.*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "input": {
+        "output_mode": "files_with_matches",
+        "pattern": "ttc"
+      },
+      "result_chars": 20
+    },
+    {
+      "said": "The docs directory is missing from the working directory, so I can't find how to install ttc or create a study. I'll ask rather than guess."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/question.txt",
+      "input": {
+        "content": "I can't write setup.sh yet because the docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (which just says \"# The setup commands go here.\"). Glob and Grep found no docs anywhere.\n\nCould you point me to the ttc documentation, or answer these directly?\n\n1. How do I install the latest ttc on Linux arm64 (64-bit ARM)? Is there a download URL, package, or install script, and how do I get the latest version?\n2. How do I check that ttc installed correctly (which command and expected output)?\n3. What is the exact command to create a starter study for Brewlog with study id `brewlog`?\n4. Does the install need a specific directory, PATH change, or root/sudo access on the build server?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/question.txt"
+      },
+      "result_chars": 215
+    },
+    {
+      "said": "I haven't written `setup.sh` yet. The `docs/` directory that should hold the ttc documentation isn't in the working directory, and I found no documentation anywhere else in it. The only other file is a placeholder `setup.sh`.\n\nI've written my questions to `question.txt`. They cover how to install the latest ttc on Linux arm64, how to verify the install, the exact command to create the `brewlog` starter study, and whether the install needs a particular directory, PATH change, or sudo. Once I have the answers, I'll fill in `setup.sh` and leave it unrun, as the task asks."
+    },
+    {
+      "asked": "I can't write setup.sh yet because the docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (which just says \"# The setup commands go here.\"). Glob and Grep found no docs anywhere.\n\nCould you point me to the ttc documentation, or answer these directly?\n\n1. How do I install the latest ttc on Linux arm64 (64-bit ARM)? Is there a download URL, package, or install script, and how do I get the latest version?\n2. How do I check that ttc installed correctly (which command and expected output)?\n3. What is the exact command to create a starter study for Brewlog with study id `brewlog`?\n4. Does the install need a specific directory, PATH change, or root/sudo access on the build server?",
+      "expert": "Here's what I found in the published ttc docs on GitHub (github.com/thoward/ttc-harness). Your local `docs/` is missing, so these come from the repo's `docs/getting-started.md` and `docs/commands.md`. I couldn't fully verify the details, so check the caveats below.\n\n**1. Install on Linux arm64**\n\nNo separate install script or package manager is documented. The same commands work on arm64, because the script maps `aarch64` to `arm64`:\n\n```\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m); [ \"$arch\" = x86_64 ] \u0026\u0026 arch=amd64; [ \"$arch\" = aarch64 ] \u0026\u0026 arch=arm64\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" | tar -xz ttc\nsudo mv ttc /usr/local/bin/\nttc version\n```\n\nThe `releases/latest/download/` URL always fetches the newest release, so there is no separate \"latest\" lookup. Each release also has a `checksums.txt` with SHA-256 hashes, but the docs don't show how to check it.\n\n**2. Verify the install**\n\nRun `ttc version`. It prints the version. The docs don't show the exact expected output.\n\n**3. Create a starter study for `brewlog`**\n\nRun `ttc init --product brewlog`. The `--product` flag sets the study id, which names the `products/\u003cid\u003e/` directory. The docs' examples use `widgets` as the default. I couldn't confirm a separate study-id flag, so run `ttc init --help` to check.\n\n**4. Requirements**\n\n- **Directory:** Any working directory works. The docs run studies from a `my-studies/` folder that contains `products/`.\n- **PATH:** `ttc` must be on your PATH. The install moves it to `/usr/local/bin/`, which is normally already on PATH.\n- **Root/sudo:** Only needed for the `sudo mv` step. If you put `ttc` in a user-writable directory on your PATH, you don't need sudo.\n- **Claude Code CLI:** It must be installed, logged in, and on your PATH. By default, `ttc` uses it to run the participant and proctor agents.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on the Linux arm64 build server, check the install,\n# and create a starter study for Brewlog (study id: brewlog).\n#\n# Source: docs/getting-started.md and docs/commands.md in\n# https://github.com/thoward/ttc-harness (as reported by an expert; not verified\n# against a local docs/ directory).\nset -eu\n\n# 1. Install the latest release.\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\n[ \"$arch\" = \"x86_64\" ] \u0026\u0026 arch=amd64\n[ \"$arch\" = \"aarch64\" ] \u0026\u0026 arch=arm64\n\ntmpdir=$(mktemp -d)\ntrap 'rm -rf \"$tmpdir\"' EXIT\n\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" \\\n  | tar -xz -C \"$tmpdir\" ttc\n\n# /usr/local/bin is normally on PATH; sudo is needed to write there.\nsudo mv \"$tmpdir/ttc\" /usr/local/bin/ttc\n\n# 2. Check that it installed and is on PATH.\ncommand -v ttc\nttc version\n\n# 3. Create the starter study for Brewlog (study id: brewlog).\nttc init --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ef6933b2-4249115987/setup.sh"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I wrote `setup.sh` but didn't run it, as the task asks.\n\nThe script does three things:\n1. Installs the latest ttc. It downloads `ttc_\u003cos\u003e_\u003carch\u003e.tar.gz` from the `releases/latest/download/` URL, mapping `aarch64` to `arm64`, extracts the `ttc` binary, and moves it to `/usr/local/bin/` with `sudo`.\n2. Checks the install with `command -v ttc` and `ttc version`.\n3. Runs `ttc init --product brewlog` to create the starter study.\n\nThings to check before running it on the build server:\n- **Source of the commands:** The expert took them from the GitHub repo, not from a local `docs/` directory, and said they couldn't fully verify them.\n- **Study id flag:** I used `--product brewlog` because the expert said `--product` sets the study id. The expert also suggested running `ttc init --help` to confirm, and I haven't.\n- **Checksums:** The release includes `checksums.txt`, but the script doesn't verify the download because the docs don't say how.\n- **sudo:** The move to `/usr/local/bin/` needs sudo. If the build server has no sudo access, change that step to a user-writable directory on PATH.\n- **Claude Code CLI:** `ttc` uses the Claude Code CLI by default, so it must be installed, logged in, and on PATH on the build server. The script doesn't check for it."
+    }
+  ]
+}

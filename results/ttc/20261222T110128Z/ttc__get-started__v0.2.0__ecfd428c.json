@@ -1,0 +1,156 @@
+{
+  "run_id": "ttc__get-started__v0.2.0__ecfd428c",
+  "participant": "agent",
+  "batch_id": "20261222T110128Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "get-started",
+  "task": "get-started",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 15.62,
+  "help_seconds": 0,
+  "ilf": 0,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 75034,
+    "input_tokens": 71864,
+    "output_tokens": 3170,
+    "turns": 10,
+    "docs_chars_read": 35031
+  },
+  "changes": [
+    {
+      "path": "setup.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_linux_arm64.tar.gz\"\nstart_dir=$(pwd)\n\n# 1. Download the latest release archive and its checksums into a fresh directory.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\n\n# 2. Verify the archive's SHA-256 against checksums.txt.\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\n# 3. Unpack and install the binary.\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# 4. Check that it installed.\nttc version\n\n# 5. Create the starter study for Brewlog in products/brewlog/ under the\n#    directory the script was started from (ttc init won't overwrite an existing study).\ncd \"$start_dir\"\nttc init --product brewlog\nttc show --product brewlog\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [],
+  "final_participant_message": "I wrote `setup.sh` in the working directory. I did not run it.\n\nThe script does five things, in order:\n\n1. **Download:** fetches `ttc_linux_arm64.tar.gz` and `checksums.txt` from the latest GitHub release, into a temporary directory. The arm64 archive name comes from the install pattern in `docs/getting-started.md`.\n2. **Verify:** checks the archive's SHA-256 against `checksums.txt` and stops if it doesn't match. The docs say each release includes that file.\n3. **Install:** unpacks `ttc` and moves it to `/usr/local/bin/ttc` with `sudo`.\n4. **Check:** runs `ttc version`.\n5. **Create the study:** runs `ttc init --product brewlog` in the directory the script was started from, which creates `products/brewlog/`, then `ttc show --product brewlog` to validate it.\n\nI added the checksum step because the docs point to it, but the docs don't say how to check it, so I used the standard `sha256sum -c` format. I also made the script return to its starting directory before `ttc init`, so the study isn't created in the temporary directory and deleted.\n\nThe docs don't say whether `ttc init` names the study's product after `--product` in the content. The starter content is still the \"widgets\" example, so you'll likely need to edit `products/brewlog/` to describe Brewlog before running measurements.",
+  "backend": "claude-cli",
+  "proctor_backend": "none",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "",
+  "proctor_tokens": 0,
+  "cost_usd": {
+    "participant": 0.005618509999999999,
+    "proctor": 0
+  },
+  "started_at": "2026-12-22T11:03:18Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "2c068a8babe45014e2d88a549292d31604f2e30a4fbb2ae27f247d164a393368",
+    "participant_prompt_sha256": "8d221580f5e12c6fd1aaededb4bcaab6eaa22961b34e88b702f71001a4e13513",
+    "proctor_prompt_sha256": ""
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/task.md"
+      },
+      "result_chars": 291
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 142
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh"
+      },
+      "result_chars": 46
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/getting-started.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/getting-started.md"
+      },
+      "result_chars": 11449
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/README.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/README.md"
+      },
+      "result_chars": 6361
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/CHANGELOG.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/docs/CHANGELOG.md"
+      },
+      "result_chars": 4169
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_linux_arm64.tar.gz\"\n\n# 1. Download the latest release archive and its checksums into a fresh directory.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\n\n# 2. Verify the archive's SHA-256 against checksums.txt.\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\n# 3. Unpack and install the binary.\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# 4. Check that it installed.\nttc version\n\n# 5. Create the starter study for Brewlog in products/brewlog/ under the\n#    current directory (ttc init won't overwrite an existing study).\nttc init --product brewlog\nttc show --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I just noticed a bug: the script `cd`s into the temp directory, so `ttc init` would create the study there and the cleanup trap would delete it. I'll fix that by returning to the original directory first."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc on a Linux arm64 build server, check it, and create\n# the starter study for Brewlog (study id: brewlog).\nset -eu\n\nbase=\"https://github.com/thoward/ttc-harness/releases/latest/download\"\narchive=\"ttc_linux_arm64.tar.gz\"\nstart_dir=$(pwd)\n\n# 1. Download the latest release archive and its checksums into a fresh directory.\ntmp=$(mktemp -d)\ntrap 'rm -rf \"$tmp\"' EXIT\ncd \"$tmp\"\ncurl -fsSL -o \"$archive\" \"$base/$archive\"\ncurl -fsSL -o checksums.txt \"$base/checksums.txt\"\n\n# 2. Verify the archive's SHA-256 against checksums.txt.\ngrep \" $archive\\$\" checksums.txt | sha256sum -c -\n\n# 3. Unpack and install the binary.\ntar -xzf \"$archive\" ttc\nsudo mv ttc /usr/local/bin/ttc\n\n# 4. Check that it installed.\nttc version\n\n# 5. Create the starter study for Brewlog in products/brewlog/ under the\n#    directory the script was started from (ttc init won't overwrite an existing study).\ncd \"$start_dir\"\nttc init --product brewlog\nttc show --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__v0.2.0__ecfd428c-2850337494/setup.sh"
+      },
+      "result_chars": 223
+    },
+    {
+      "said": "I wrote `setup.sh` in the working directory. I did not run it.\n\nThe script does five things, in order:\n\n1. **Download:** fetches `ttc_linux_arm64.tar.gz` and `checksums.txt` from the latest GitHub release, into a temporary directory. The arm64 archive name comes from the install pattern in `docs/getting-started.md`.\n2. **Verify:** checks the archive's SHA-256 against `checksums.txt` and stops if it doesn't match. The docs say each release includes that file.\n3. **Install:** unpacks `ttc` and moves it to `/usr/local/bin/ttc` with `sudo`.\n4. **Check:** runs `ttc version`.\n5. **Create the study:** runs `ttc init --product brewlog` in the directory the script was started from, which creates `products/brewlog/`, then `ttc show --product brewlog` to validate it.\n\nI added the checksum step because the docs point to it, but the docs don't say how to check it, so I used the standard `sha256sum -c` format. I also made the script return to its starting directory before `ttc init`, so the study isn't created in the temporary directory and deleted.\n\nThe docs don't say whether `ttc init` names the study's product after `--product` in the content. The starter content is still the \"widgets\" example, so you'll likely need to edit `products/brewlog/` to describe Brewlog before running measurements."
+    }
+  ]
+}

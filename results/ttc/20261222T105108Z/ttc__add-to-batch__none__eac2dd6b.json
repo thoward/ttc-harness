@@ -1,0 +1,170 @@
+{
+  "run_id": "ttc__add-to-batch__none__eac2dd6b",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "batches",
+  "task": "add-to-batch",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 38.74,
+  "help_seconds": 22.57,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 59630,
+    "input_tokens": 56718,
+    "output_tokens": 2912,
+    "turns": 11,
+    "docs_chars_read": 1451
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Adds 2 more runs to the jan-baseline batch (3 existing + 2 = 5 in all).\n# Before running, list results/brewlog/jan-baseline/ to note the existing run directories.\n# After running, check there are 5 distinct run directories and yesterday's 3 are unchanged.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to write the `ttc run` command in run.sh for 2 more runs that join the existing batch `jan-baseline`, so the batch ends with 5 runs of set-ratio on docset 2027-01-05.\n\nThe working directory has no documentation for the ttc CLI itself. product.md, the docsets and the task files only describe Brewlog. So I can't tell from the docs how `--batch` and `--reps` interact. Specifically:\n\n1. If I run `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, does ttc add 2 new reps to the existing `jan-baseline` batch (5 in total), or does it number reps from 1 again and collide with yesterday's reps 1-3?\n2. If it collides or needs something else, what flag or value should be used so the new runs are added to the batch, with no duplicate or overwritten results?\n3. Should `--parallel 2` stay the same as yesterday's run? I assume yes, so the runs match.",
+      "answer": "**Short answer:** the docs say reusing `--batch jan-baseline` adds to that batch, so you don't need a new flag. They don't say how rep numbers are assigned on a rerun, though, so check for a collision after the first run.\n\n1. **Adding to the batch:** The `ttc run` reference says `--batch \u003cname\u003e` \"names the batch, or adds to a batch with this name.\" Running again with the same name is documented as adding to it. The reference doesn't say how reps are numbered inside a batch, so I can't confirm whether the new runs start at rep 4 or restart at rep 1. Before running, list `results/brewlog/jan-baseline/` (the default `--out` is `results/\u003cproduct\u003e`). After the run, confirm you have 5 distinct run directories and that yesterday's 3 are unchanged.\n\n2. **If they collide:** I found no documented flag for a starting rep number, resume, or append mode, and the docs don't describe overwrite behavior. Don't guess at a flag. If the numbering does restart at 1, check `ttc --help` in your installed version, or ask the ttc maintainer, before running.\n\n3. **`--parallel 2`:** Yes, keep it. The reference says results record how many runs ran concurrently, so matching yesterday's value keeps the batch comparable. The default is 3, so pass `--parallel 2` explicitly.\n\nSo the command is:\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nI checked the GitHub `docs/commands.md` page, not the copy in your repo, so if your installed version differs, trust its `--help` output.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've written `run.sh` with the command to add 2 more runs to the `jan-baseline` batch, for 5 in total. I did not run it.\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\n`--parallel 2` matches yesterday's run. I also added comments to the script: list `results/brewlog/jan-baseline/` before running, and afterwards check for 5 distinct run directories with yesterday's 3 unchanged.\n\nThe expert's answer came from a GitHub copy of the ttc docs, not from the docs in this directory. The local docs don't cover the CLI. The docs don't say whether rep numbering restarts inside a batch, so the post-run check matters.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 48197,
+  "cost_usd": {
+    "participant": 0.0033190900000000002,
+    "proctor": 0.016415990000000002
+  },
+  "started_at": "2026-12-22T10:56:53Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "a35fbb54bee89f5b11bbf631292e08b21e1cf56967c319e7f9726357eba707db",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/task.md"
+      },
+      "result_chars": 360
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396",
+        "pattern": "**/*"
+      },
+      "result_chars": 639
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396",
+        "pattern": "(?i)batch|reps|ttc|parallel|docset"
+      },
+      "result_chars": 812
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/question.txt",
+      "input": {
+        "content": "I need to write the `ttc run` command in run.sh for 2 more runs that join the existing batch `jan-baseline`, so the batch ends with 5 runs of set-ratio on docset 2027-01-05.\n\nThe working directory has no documentation for the ttc CLI itself. product.md, the docsets and the task files only describe Brewlog. So I can't tell from the docs how `--batch` and `--reps` interact. Specifically:\n\n1. If I run `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, does ttc add 2 new reps to the existing `jan-baseline` batch (5 in total), or does it number reps from 1 again and collide with yesterday's reps 1-3?\n2. If it collides or needs something else, what flag or value should be used so the new runs are added to the batch, with no duplicate or overwritten results?\n3. Should `--parallel 2` stay the same as yesterday's run? I assume yes, so the runs match.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `run.sh` yet. I need one answer about the ttc CLI before I can, so I've asked it in `question.txt`.\n\nThe working directory has no documentation for `ttc` itself. The product docs only describe Brewlog's configuration, docsets and tasks, so I can't tell how `--batch` and `--reps` interact. The question is whether `--reps 2 --batch jan-baseline` adds two new runs to the existing batch, for five in total, or whether rep numbering restarts and collides with yesterday's reps 1–3. I've also assumed `--parallel 2` should stay the same as yesterday's run.\n\nOnce someone answers, I'll put the command in `run.sh` without running it."
+    },
+    {
+      "asked": "I need to write the `ttc run` command in run.sh for 2 more runs that join the existing batch `jan-baseline`, so the batch ends with 5 runs of set-ratio on docset 2027-01-05.\n\nThe working directory has no documentation for the ttc CLI itself. product.md, the docsets and the task files only describe Brewlog. So I can't tell from the docs how `--batch` and `--reps` interact. Specifically:\n\n1. If I run `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline`, does ttc add 2 new reps to the existing `jan-baseline` batch (5 in total), or does it number reps from 1 again and collide with yesterday's reps 1-3?\n2. If it collides or needs something else, what flag or value should be used so the new runs are added to the batch, with no duplicate or overwritten results?\n3. Should `--parallel 2` stay the same as yesterday's run? I assume yes, so the runs match.",
+      "expert": "**Short answer:** the docs say reusing `--batch jan-baseline` adds to that batch, so you don't need a new flag. They don't say how rep numbers are assigned on a rerun, though, so check for a collision after the first run.\n\n1. **Adding to the batch:** The `ttc run` reference says `--batch \u003cname\u003e` \"names the batch, or adds to a batch with this name.\" Running again with the same name is documented as adding to it. The reference doesn't say how reps are numbered inside a batch, so I can't confirm whether the new runs start at rep 4 or restart at rep 1. Before running, list `results/brewlog/jan-baseline/` (the default `--out` is `results/\u003cproduct\u003e`). After the run, confirm you have 5 distinct run directories and that yesterday's 3 are unchanged.\n\n2. **If they collide:** I found no documented flag for a starting rep number, resume, or append mode, and the docs don't describe overwrite behavior. Don't guess at a flag. If the numbering does restart at 1, check `ttc --help` in your installed version, or ask the ttc maintainer, before running.\n\n3. **`--parallel 2`:** Yes, keep it. The reference says results record how many runs ran concurrently, so matching yesterday's value keeps the batch comparable. The default is 3, so pass `--parallel 2` explicitly.\n\nSo the command is:\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nI checked the GitHub `docs/commands.md` page, not the copy in your repo, so if your installed version differs, trust its `--help` output.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Adds 2 more runs to the jan-baseline batch (3 existing + 2 = 5 in all).\n# Before running, list results/brewlog/jan-baseline/ to note the existing run directories.\n# After running, check there are 5 distinct run directories and yesterday's 3 are unchanged.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__eac2dd6b-1578132396/run.sh"
+      },
+      "result_chars": 220
+    },
+    {
+      "said": "I've written `run.sh` with the command to add 2 more runs to the `jan-baseline` batch, for 5 in total. I did not run it.\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\n`--parallel 2` matches yesterday's run. I also added comments to the script: list `results/brewlog/jan-baseline/` before running, and afterwards check for 5 distinct run directories with yesterday's 3 unchanged.\n\nThe expert's answer came from a GitHub copy of the ttc docs, not from the docs in this directory. The local docs don't cover the CLI. The docs don't say whether rep numbering restarts inside a batch, so the post-run check matters."
+    }
+  ]
+}

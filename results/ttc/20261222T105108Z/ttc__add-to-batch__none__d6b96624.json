@@ -1,0 +1,171 @@
+{
+  "run_id": "ttc__add-to-batch__none__d6b96624",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "batches",
+  "task": "add-to-batch",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 40,
+  "help_seconds": 21.57,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 9,
+    "tokens": 61438,
+    "input_tokens": 58059,
+    "output_tokens": 3379,
+    "turns": 11,
+    "docs_chars_read": 1308
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Two more runs of set-ratio, added to batch jan-baseline (3 earlier runs + 2 = 5).\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to write the ttc command for 2 more runs in batch jan-baseline (5 runs total). The docs I have cover the Brewlog product (products/brewlog/), but none of them describe the ttc CLI itself, and there is no docs/ directory in the working folder. Specifically, I need to know:\n\n1. Does `--reps` on a run that uses an existing `--batch` name mean \"runs to add to that batch\" or \"total runs the batch should have\"? In other words, should the command be `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline` (adds 2, giving 5 total), or something else?\n2. Is there anything else ttc needs to match the earlier batch (for example, a flag to attach to an existing batch, or a rule that a batch must keep the same docset/parallel settings)?",
+      "answer": "**Short answer:** Your command is probably right, but I couldn't confirm it from the docs. Run `ttc run --help` or check `batch.json` before you spend money on the runs.\n\n1. **`--reps`:** The docs define it as the number of runs of each task with each docset (default 1). They don't say whether it adds to an existing batch or sets a total. Taken literally, `--reps 2` adds 2 runs, so your command should give 5 total. Note that the docs' batch wording is \"running again with the same name adds to it, for runs made one at a time,\" which doesn't clearly cover `--reps`.\n\n2. **Matching the earlier batch:** There's no separate attach flag. `--batch jan-baseline` names the batch, and the option \"name the batch, or add to a batch with this name\" attaches to it. The docs don't enforce a docset or `--parallel` match. They only say that `ttc` checks that the docsets exist before starting and advise comparing runs made with the same `--parallel`. So you need to pass `--docset 2027-01-05` and `--parallel 2` yourself to keep the batch comparable.\n\nBefore running, check the help output or `batch.json` in the existing batch to confirm the earlier settings and the current run count.\n\nI got this from the published repo's `docs/commands.md` via a summarizing fetch, not the source, so the exact `--reps` semantics are still unverified. Your local docs folder may differ from the published version.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've put the command in `run.sh`. I didn't run it.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nIt keeps the same docset (`2027-01-05`) and `--parallel 2` as yesterday's run, so the batch stays comparable. `--reps 2` should add two runs to `jan-baseline`, giving five in total.\n\nThis is not fully verified:\n- The local docs don't describe the ttc CLI, and there's no `batch.json` in the folder. I had no shell, so I couldn't run `ttc run --help` either.\n- The expert's reading of `--reps` and batch behaviour comes from the published repo's `docs/commands.md`, which I couldn't check directly. The local version may differ.\n\nBefore you run it, check `ttc run --help` or the existing batch's `batch.json` to confirm that `--reps 2` adds to the batch rather than setting its total. If it's a total, change `--reps 2` to `--reps 5`.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 45522,
+  "cost_usd": {
+    "participant": 0.00368684,
+    "proctor": 0.01617546
+  },
+  "started_at": "2026-12-22T11:00:02Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "a35fbb54bee89f5b11bbf631292e08b21e1cf56967c319e7f9726357eba707db",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/task.md"
+      },
+      "result_chars": 360
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069",
+        "pattern": "**/*"
+      },
+      "result_chars": 639
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069",
+      "input": {
+        "-i": true,
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069",
+        "pattern": "ttc|batch|reps|parallel"
+      },
+      "result_chars": 669
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/question.txt",
+      "input": {
+        "content": "I need to write the ttc command for 2 more runs in batch jan-baseline (5 runs total). The docs I have cover the Brewlog product (products/brewlog/), but none of them describe the ttc CLI itself, and there is no docs/ directory in the working folder. Specifically, I need to know:\n\n1. Does `--reps` on a run that uses an existing `--batch` name mean \"runs to add to that batch\" or \"total runs the batch should have\"? In other words, should the command be `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline` (adds 2, giving 5 total), or something else?\n2. Is there anything else ttc needs to match the earlier batch (for example, a flag to attach to an existing batch, or a rule that a batch must keep the same docset/parallel settings)?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written `run.sh` yet. I need to check one thing about the ttc CLI before I do, so I've left a question for you in `question.txt`.\n\nThe Brewlog docs in `products/brewlog/` cover the product, not the ttc command. Nothing I can read describes what `--reps` means when `--batch` names an existing batch. If it means \"add this many runs,\" the command is:\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nIf it means \"the batch's total target,\" it would need `--reps 5` instead. I didn't want to guess, since the wrong value would silently change how many runs you get. `run.sh` still contains only the placeholder comment.\n\nOnce someone confirms the `--reps` meaning, I'll write the command into `run.sh`. I won't run it."
+    },
+    {
+      "asked": "I need to write the ttc command for 2 more runs in batch jan-baseline (5 runs total). The docs I have cover the Brewlog product (products/brewlog/), but none of them describe the ttc CLI itself, and there is no docs/ directory in the working folder. Specifically, I need to know:\n\n1. Does `--reps` on a run that uses an existing `--batch` name mean \"runs to add to that batch\" or \"total runs the batch should have\"? In other words, should the command be `ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline` (adds 2, giving 5 total), or something else?\n2. Is there anything else ttc needs to match the earlier batch (for example, a flag to attach to an existing batch, or a rule that a batch must keep the same docset/parallel settings)?",
+      "expert": "**Short answer:** Your command is probably right, but I couldn't confirm it from the docs. Run `ttc run --help` or check `batch.json` before you spend money on the runs.\n\n1. **`--reps`:** The docs define it as the number of runs of each task with each docset (default 1). They don't say whether it adds to an existing batch or sets a total. Taken literally, `--reps 2` adds 2 runs, so your command should give 5 total. Note that the docs' batch wording is \"running again with the same name adds to it, for runs made one at a time,\" which doesn't clearly cover `--reps`.\n\n2. **Matching the earlier batch:** There's no separate attach flag. `--batch jan-baseline` names the batch, and the option \"name the batch, or add to a batch with this name\" attaches to it. The docs don't enforce a docset or `--parallel` match. They only say that `ttc` checks that the docsets exist before starting and advise comparing runs made with the same `--parallel`. So you need to pass `--docset 2027-01-05` and `--parallel 2` yourself to keep the batch comparable.\n\nBefore running, check the help output or `batch.json` in the existing batch to confirm the earlier settings and the current run count.\n\nI got this from the published repo's `docs/commands.md` via a summarizing fetch, not the source, so the exact `--reps` semantics are still unverified. Your local docs folder may differ from the published version.\n\nSources:\n- [ttc-harness repo](https://github.com/thoward/ttc-harness)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Two more runs of set-ratio, added to batch jan-baseline (3 earlier runs + 2 = 5).\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__none__d6b96624-4270380069/run.sh"
+      },
+      "result_chars": 220
+    },
+    {
+      "said": "I've put the command in `run.sh`. I didn't run it.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nIt keeps the same docset (`2027-01-05`) and `--parallel 2` as yesterday's run, so the batch stays comparable. `--reps 2` should add two runs to `jan-baseline`, giving five in total.\n\nThis is not fully verified:\n- The local docs don't describe the ttc CLI, and there's no `batch.json` in the folder. I had no shell, so I couldn't run `ttc run --help` either.\n- The expert's reading of `--reps` and batch behaviour comes from the published repo's `docs/commands.md`, which I couldn't check directly. The local version may differ.\n\nBefore you run it, check `ttc run --help` or the existing batch's `batch.json` to confirm that `--reps 2` adds to the batch rather than setting its total. If it's a total, change `--reps 2` to `--reps 5`."
+    }
+  ]
+}

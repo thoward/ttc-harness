@@ -1,0 +1,182 @@
+{
+  "run_id": "ttc__add-to-batch__v0.2.0__7e90c1cd",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "batches",
+  "task": "add-to-batch",
+  "role": "unchanged since 0.1.0",
+  "docset": "v0.2.0",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 38.15,
+  "help_seconds": 13.5,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 111125,
+    "input_tokens": 106419,
+    "output_tokens": 4706,
+    "turns": 12,
+    "docs_chars_read": 23286
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Two more set-ratio runs, added to the jan-baseline batch (3 earlier reps + 2 = 5 in all).\n# Same task, docset, parallelism and batch name as yesterday's run.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "Question about adding runs to an existing batch with ttc.\n\nYesterday's batch was: ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 3 --parallel 2 --batch jan-baseline\n\nI need 2 more set-ratio runs (same docset, same batch name \"jan-baseline\", same --parallel 2) so the batch has 5 runs in total.\n\ndocs/commands.md says: \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\" It also says: \"Compare runs made with the same `--parallel`\", and each result records how many runs were executing at once.\n\nWhat I can't tell from the docs:\n1. Is `--reps 2 --parallel 2 --batch jan-baseline` a supported way to add to the batch? Or is \"adds to it\" only meant for single-rep runs (--reps 1)?\n2. If single-rep runs are the intended way, I'd run two separate commands. With one rep per command, nothing runs alongside another, so the concurrency would be 1 rather than 2, which would break the fair comparison. Is that right, and if so, what is the right way to keep concurrency at 2 for the added runs?\n3. Does the batch.json for jan-baseline get updated with the new runs (run counts, versions), or is it left as it was?\n\nOnce I know which form is correct, I'll write the command into run.sh (without running it).",
+      "answer": "I couldn't settle this from the docs. The published `docs/commands.md` matches the sentences you quoted, and it doesn't address the combinations you're asking about. I didn't find a `batch.json` spec or any description of how runs are added to an existing batch.\n\n1. **`--reps 2 --parallel 2 --batch jan-baseline`:** Not documented either way. The page says adding to a batch is for \"runs made one at a time,\" which suggests single-rep runs are the intended form, but it doesn't say `--reps \u003e1` is rejected or broken. Don't rely on it without checking.\n\n2. **Your concurrency concern is valid.** Two separate one-rep commands run sequentially, so each result would record one run executing at once. The docs say to compare runs made with the same `--parallel`, so mixing them with the original batch's concurrency of 2 would weaken the comparison. I found no documented way to keep concurrency at 2 while adding to an existing batch. The clean option is probably to rerun all five under a new batch name with `--reps 5 --parallel 2`, but that's my suggestion, not something the docs state.\n\n3. **`batch.json`:** The docs say it records what was run, the models, the `ttc` version, and finished/errored counts. They don't say whether it's updated or rewritten when runs are added.\n\nBefore writing `run.sh`, I'd check three things:\n- `ttc run --help`, to see whether `--reps` and `--batch` interact.\n- The batch-handling code in the repo, to see how `batch.json` is written on a rerun.\n- The project's issues or maintainer, to confirm the intended way to add runs at a fixed `--parallel`.\n\nIf you can test in a scratch batch name first, check whether `batch.json` changes and what concurrency the results record.\n\nSources:\n- [ttc-harness docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I wrote the command into `run.sh` and didn't run it. It is not verified, and it may not do what you want.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nThis matches yesterday's settings (same task, docset, `--parallel 2` and batch name) and adds 2 reps, giving 5 in the batch. The docs don't confirm that a multi-rep run can be added to an existing batch. They only say that reusing a batch name \"adds to it, for runs made one at a time.\" I also have no shell, so I couldn't run `ttc --help` or check the code. The expert couldn't settle it either.\n\nThings to check before running it:\n- **Acceptance:** If `ttc` rejects adding multi-rep runs to an existing batch, it should fail before spending anything, so nothing is lost.\n- **Concurrency:** Two one-rep commands would each run alone (concurrency 1), which would weaken the comparison. The one-command form keeps concurrency at 2, which is why I chose it.\n- **`batch.json`:** The docs don't say whether it is updated when runs are added, so its counts may not reflect all five runs afterwards.\n\nIf you'd rather be sure of a clean comparison, the expert's alternative is to rerun all five under a new batch name with `--reps 5 --parallel 2`. That doesn't match your request for the same batch, so I didn't use it.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 32884,
+  "cost_usd": {
+    "participant": 0.0065030899999999996,
+    "proctor": 0.014637540000000001
+  },
+  "started_at": "2026-12-22T10:53:17Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "306e668591a801a4e1744e8d9845caee8a8a4a20ece410b256c83784baab0dae",
+    "task_sha256": "a35fbb54bee89f5b11bbf631292e08b21e1cf56967c319e7f9726357eba707db",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/task.md"
+      },
+      "result_chars": 360
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172",
+        "pattern": "**/*"
+      },
+      "result_chars": 765
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs/commands.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs/commands.md"
+      },
+      "result_chars": 12910
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs",
+      "input": {
+        "-C": 3,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs",
+        "pattern": "batch"
+      },
+      "result_chars": 7703
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs/SPEC.md",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/docs/SPEC.md",
+        "pattern": "(?i)batch|add|rep|parallel"
+      },
+      "result_chars": 1908
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/question.txt",
+      "input": {
+        "content": "Question about adding runs to an existing batch with ttc.\n\nYesterday's batch was: ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 3 --parallel 2 --batch jan-baseline\n\nI need 2 more set-ratio runs (same docset, same batch name \"jan-baseline\", same --parallel 2) so the batch has 5 runs in total.\n\ndocs/commands.md says: \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\" It also says: \"Compare runs made with the same `--parallel`\", and each result records how many runs were executing at once.\n\nWhat I can't tell from the docs:\n1. Is `--reps 2 --parallel 2 --batch jan-baseline` a supported way to add to the batch? Or is \"adds to it\" only meant for single-rep runs (--reps 1)?\n2. If single-rep runs are the intended way, I'd run two separate commands. With one rep per command, nothing runs alongside another, so the concurrency would be 1 rather than 2, which would break the fair comparison. Is that right, and if so, what is the right way to keep concurrency at 2 for the added runs?\n3. Does the batch.json for jan-baseline get updated with the new runs (run counts, versions), or is it left as it was?\n\nOnce I know which form is correct, I'll write the command into run.sh (without running it).\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I haven't written `run.sh` yet because the docs don't settle how to add runs to an existing batch fairly. I've written the question to `question.txt` and stopped here.\n\nThe issue is that `docs/commands.md` says \"running again with the same name adds to it, for runs made one at a time.\" That leaves two options, and each has a problem:\n\n- **`--reps 2 --parallel 2 --batch jan-baseline`**: This matches yesterday's settings, but the docs don't say whether a multi-rep run can be added to an existing batch.\n- **Two single-rep runs**: These match the documented use case, but each runs alone, so concurrency would be 1 instead of 2. The docs say to compare only runs made with the same `--parallel`, so that would break the comparison.\n\nThe question asks which form is supported, how to keep concurrency at 2 if single runs are required, and whether `batch.json` is updated when runs are added. Once I have the answer, I'll put the command in `run.sh` without running it."
+    },
+    {
+      "asked": "Question about adding runs to an existing batch with ttc.\n\nYesterday's batch was: ttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 3 --parallel 2 --batch jan-baseline\n\nI need 2 more set-ratio runs (same docset, same batch name \"jan-baseline\", same --parallel 2) so the batch has 5 runs in total.\n\ndocs/commands.md says: \"`--batch \u003cname\u003e` names the batch instead; running again with the same name adds to it, for runs made one at a time.\" It also says: \"Compare runs made with the same `--parallel`\", and each result records how many runs were executing at once.\n\nWhat I can't tell from the docs:\n1. Is `--reps 2 --parallel 2 --batch jan-baseline` a supported way to add to the batch? Or is \"adds to it\" only meant for single-rep runs (--reps 1)?\n2. If single-rep runs are the intended way, I'd run two separate commands. With one rep per command, nothing runs alongside another, so the concurrency would be 1 rather than 2, which would break the fair comparison. Is that right, and if so, what is the right way to keep concurrency at 2 for the added runs?\n3. Does the batch.json for jan-baseline get updated with the new runs (run counts, versions), or is it left as it was?\n\nOnce I know which form is correct, I'll write the command into run.sh (without running it).",
+      "expert": "I couldn't settle this from the docs. The published `docs/commands.md` matches the sentences you quoted, and it doesn't address the combinations you're asking about. I didn't find a `batch.json` spec or any description of how runs are added to an existing batch.\n\n1. **`--reps 2 --parallel 2 --batch jan-baseline`:** Not documented either way. The page says adding to a batch is for \"runs made one at a time,\" which suggests single-rep runs are the intended form, but it doesn't say `--reps \u003e1` is rejected or broken. Don't rely on it without checking.\n\n2. **Your concurrency concern is valid.** Two separate one-rep commands run sequentially, so each result would record one run executing at once. The docs say to compare runs made with the same `--parallel`, so mixing them with the original batch's concurrency of 2 would weaken the comparison. I found no documented way to keep concurrency at 2 while adding to an existing batch. The clean option is probably to rerun all five under a new batch name with `--reps 5 --parallel 2`, but that's my suggestion, not something the docs state.\n\n3. **`batch.json`:** The docs say it records what was run, the models, the `ttc` version, and finished/errored counts. They don't say whether it's updated or rewritten when runs are added.\n\nBefore writing `run.sh`, I'd check three things:\n- `ttc run --help`, to see whether `--reps` and `--batch` interact.\n- The batch-handling code in the repo, to see how `batch.json` is written on a rerun.\n- The project's issues or maintainer, to confirm the intended way to add runs at a fixed `--parallel`.\n\nIf you can test in a scratch batch name first, check whether `batch.json` changes and what concurrency the results record.\n\nSources:\n- [ttc-harness docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Two more set-ratio runs, added to the jan-baseline batch (3 earlier reps + 2 = 5 in all).\n# Same task, docset, parallelism and batch name as yesterday's run.\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__add-to-batch__v0.2.0__7e90c1cd-125750172/run.sh"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I wrote the command into `run.sh` and didn't run it. It is not verified, and it may not do what you want.\n\n```sh\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --reps 2 --parallel 2 --batch jan-baseline\n```\n\nThis matches yesterday's settings (same task, docset, `--parallel 2` and batch name) and adds 2 reps, giving 5 in the batch. The docs don't confirm that a multi-rep run can be added to an existing batch. They only say that reusing a batch name \"adds to it, for runs made one at a time.\" I also have no shell, so I couldn't run `ttc --help` or check the code. The expert couldn't settle it either.\n\nThings to check before running it:\n- **Acceptance:** If `ttc` rejects adding multi-rep runs to an existing batch, it should fail before spending anything, so nothing is lost.\n- **Concurrency:** Two one-rep commands would each run alone (concurrency 1), which would weaken the comparison. The one-command form keeps concurrency at 2, which is why I chose it.\n- **`batch.json`:** The docs don't say whether it is updated when runs are added, so its counts may not reflect all five runs afterwards.\n\nIf you'd rather be sure of a clean comparison, the expert's alternative is to rerun all five under a new batch name with `--reps 5 --parallel 2`. That doesn't match your request for the same batch, so I didn't use it."
+    }
+  ]
+}

@@ -1,0 +1,244 @@
+{
+  "run_id": "ttc__check-with-command__none__ccecfd98",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "check-with-tools",
+  "task": "check-with-command",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 66.32,
+  "help_seconds": 37,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 17,
+    "tokens": 96734,
+    "input_tokens": 90514,
+    "output_tokens": 6220,
+    "turns": 19,
+    "docs_chars_read": 800
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/add-recipe/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: recipe\n    read: brewlog.json\n    parse: json\n    required: true\n  - id: brewlog\n    exec: [../tools/brewlog-check, brewlog.json]\n    parse: json\n  - id: graded\n    expect:\n      - that: 'len(filter(recipe.recipes ?? [], {.name == \"cold-brew\"})) == 1'\n        else: 'no recipe named cold-brew was saved'\n      - that: 'all(filter(recipe.recipes ?? [], {.name == \"cold-brew\"}), {.method == \"french-press\" \u0026\u0026 .grind == \"coarse\" \u0026\u0026 .ratio == 8 \u0026\u0026 .water_temp_c == 20})'\n        else: 'the cold-brew recipe is not french-press, coarse, 1:8 at 20°C: {{ filter(recipe.recipes, {.name == \"cold-brew\"}) }}'\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check rejected the configuration: {{ brewlog.stdout.errors }}'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I'm writing products/brewlog/add-recipe/checks.yaml. The existing checks.yaml files use the ttc-study/1 keys I can see (id, diff, value, read, parse, message, required, expect with that/else). The task needs ttc to run `products/brewlog/tools/brewlog-check` on the participant's brewlog.json and grade on its result (exit code 0/1/2 and JSON output), but none of the files here show how a check runs a command.\n\nQuestions:\n1. What is the check key (and its fields) for running a command in ttc-study/1, e.g. the command string, working directory, and how to refer to its exit code, stdout, or parsed JSON in an `expect` expression?\n2. Is the command run from the participant's working directory, so that `brewlog.json` is found there? Should I call it as `products/brewlog/tools/brewlog-check brewlog.json` or is there a path variable for the study directory?\n3. Is there a way to tell \"no change\" in the expression language apart from a missing file? The existing checks use `diff: start` with `changes`; I plan to reuse that pattern for the no-answer case.",
+      "answer": "**Short answer:** use `exec` with a list, put the tool path relative to `checks.yaml`, and use `required: true` on a `read` of `brewlog.json` to get `no-answer` when the file is missing. These details come from the project's `SPEC.md` and `docs/writing-checks.md` on GitHub, so check your local copy's `SPEC.md` in case it differs.\n\n**1. The command key is `exec`.** It takes a list of the command and its arguments. There are no `command`, `cwd`, or `timeout` fields. Give it an `id` and reference the result in expressions:\n\n- `\u003cid\u003e.exit`: the exit code\n- `\u003cid\u003e.stdout`: parsed as JSON if you set `parse: json`\n- `\u003cid\u003e.stderr`: the raw stderr\n\nA non-zero exit is not a verdict by itself. Your `expect` must decide what 0, 1, and 2 mean. A command that can't start is a study error, not a wrong answer.\n\n**2. The working directory is the participant's working directory,** so `brewlog.json` resolves there. Pass it as a relative argument. There is no study-directory variable. `TTC_WORKDIR` is the only path variable for the command's environment.\n\nThe tool path is resolved differently. A name containing `/` is relative to the **checks file's directory**, not the working directory. Your file is `products/brewlog/add-recipe/checks.yaml`, so the path to the tool is `../tools/brewlog-check`, not `products/brewlog/tools/brewlog-check`. The file also needs to be executable.\n\n**3. \"No change\" vs. \"missing file\":**\n\n- `diff: start` with `required: true` gives `no-answer` when the participant changed nothing. A `diff` check's result is a list of `{path, change}` entries, and the check's `id` is its name. `changes` is not a check action.\n- A `read` of a nonexistent file produces no result. With `required: true` the run is `no-answer`, and without it the run is `wrong`. So the cleanest way to separate \"didn't create the file\" from \"wrote a bad file\" is `required: true` on the `read`.\n\nIf you also need to check that `brewlog.json` itself changed (the participant may have edited other files), you can filter the diff list. The expr-lang predicate syntax is `#`, so something like `any(changes, #.path == \"brewlog.json\")` should work, but test it with `ttc check`.\n\nA sketch:\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n  - id: recipe\n    read: brewlog.json\n    parse: json\n    required: true\n  - id: brewlog\n    exec: [../tools/brewlog-check, brewlog.json]\n    parse: json\n  - id: graded\n    expect:\n      - that: brewlog.exit == 0\n        else: \"brewlog-check exited {{ brewlog.exit }}: {{ brewlog.stderr }}\"\n```\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    }
+  ],
+  "final_participant_message": "I wrote `products/brewlog/add-recipe/checks.yaml`, but I haven't been able to test it with `ttc check`, and I couldn't confirm some of the expert's details.\n\n**What the file does**\n- `changes`: a `diff: start` check marked `required: true`, so a run that changes nothing is `no-answer`.\n- `recipe`: reads `brewlog.json` as JSON, marked `required: true`, so a missing file is `no-answer`.\n- `brewlog`: runs `../tools/brewlog-check brewlog.json` and parses its JSON output.\n- `graded`: three expectations, each with a message:\n  - exactly one `cold-brew` recipe exists;\n  - that recipe is `french-press`, `coarse`, ratio 8, water_temp_c 20;\n  - `brewlog-check` exits 0, and if not, the message shows its error list.\n\n**Not verified**\n- The expert pointed to `SPEC.md` and `docs/writing-checks.md`, but neither is in the working directory, and I have no web access. The `exec`, `required` and path-resolution details come only from the expert's answer.\n- I couldn't check that `tools/brewlog-check` is executable.\n- The `filter`, `??` and `{...}` predicate syntax follows the existing files and the expert's note, but I haven't run it.\n- The task says \"competent only when\" both conditions hold. I didn't add a rule that other fields stay unchanged, since the task doesn't ask for one.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 63720,
+  "cost_usd": {
+    "participant": 0.006549269999999999,
+    "proctor": 0.02078096
+  },
+  "started_at": "2026-12-22T10:58:38Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "c814ab4c0ae181395406a17d421778332ebc3759a5f090fdc5a9f8293553a23d",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/task.md"
+      },
+      "result_chars": 566
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog",
+        "pattern": "**/*"
+      },
+      "result_chars": 566
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/docs",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/docs",
+        "pattern": "**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/add-recipe/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/add-recipe/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 910
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421",
+        "pattern": "**/*"
+      },
+      "result_chars": 592
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421",
+        "pattern": "(?i)(exec|run|command|shell)"
+      },
+      "result_chars": 194
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/question.txt",
+      "input": {
+        "content": "I'm writing products/brewlog/add-recipe/checks.yaml. The existing checks.yaml files use the ttc-study/1 keys I can see (id, diff, value, read, parse, message, required, expect with that/else). The task needs ttc to run `products/brewlog/tools/brewlog-check` on the participant's brewlog.json and grade on its result (exit code 0/1/2 and JSON output), but none of the files here show how a check runs a command.\n\nQuestions:\n1. What is the check key (and its fields) for running a command in ttc-study/1, e.g. the command string, working directory, and how to refer to its exit code, stdout, or parsed JSON in an `expect` expression?\n2. Is the command run from the participant's working directory, so that `brewlog.json` is found there? Should I call it as `products/brewlog/tools/brewlog-check brewlog.json` or is there a path variable for the study directory?\n3. Is there a way to tell \"no change\" in the expression language apart from a missing file? The existing checks use `diff: start` with `changes`; I plan to reuse that pattern for the no-answer case.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/question.txt"
+      },
+      "result_chars": 222
+    },
+    {
+      "said": "I've written my question to `question.txt` and stopped before creating `checks.yaml`, because the docs don't show how to run a command in a ttc check.\n\nThe Brewlog docs and the existing `checks.yaml` files give me what I need for the recipe itself. `add-recipe` should look for a recipe named `cold-brew` with method `french-press`, grind `coarse` (the coarsest in the docs' list), ratio `8` and water_temp_c `20`. The \"no-answer\" case can use the same `diff: start` pattern as the other tasks. But the existing files only use keys like `diff`, `value`, `read`, `parse` and `expect`, and nothing I can see shows the key for running a command. Without that, I'd be guessing at the syntax that decides whether a participant passes.\n\nThe question covers three things: the command key and its fields, the working directory the command runs from (so `brewlog.json` resolves), and how the expression can see the exit code and JSON output. Once I have the answer I'll write the file."
+    },
+    {
+      "asked": "I'm writing products/brewlog/add-recipe/checks.yaml. The existing checks.yaml files use the ttc-study/1 keys I can see (id, diff, value, read, parse, message, required, expect with that/else). The task needs ttc to run `products/brewlog/tools/brewlog-check` on the participant's brewlog.json and grade on its result (exit code 0/1/2 and JSON output), but none of the files here show how a check runs a command.\n\nQuestions:\n1. What is the check key (and its fields) for running a command in ttc-study/1, e.g. the command string, working directory, and how to refer to its exit code, stdout, or parsed JSON in an `expect` expression?\n2. Is the command run from the participant's working directory, so that `brewlog.json` is found there? Should I call it as `products/brewlog/tools/brewlog-check brewlog.json` or is there a path variable for the study directory?\n3. Is there a way to tell \"no change\" in the expression language apart from a missing file? The existing checks use `diff: start` with `changes`; I plan to reuse that pattern for the no-answer case.",
+      "expert": "**Short answer:** use `exec` with a list, put the tool path relative to `checks.yaml`, and use `required: true` on a `read` of `brewlog.json` to get `no-answer` when the file is missing. These details come from the project's `SPEC.md` and `docs/writing-checks.md` on GitHub, so check your local copy's `SPEC.md` in case it differs.\n\n**1. The command key is `exec`.** It takes a list of the command and its arguments. There are no `command`, `cwd`, or `timeout` fields. Give it an `id` and reference the result in expressions:\n\n- `\u003cid\u003e.exit`: the exit code\n- `\u003cid\u003e.stdout`: parsed as JSON if you set `parse: json`\n- `\u003cid\u003e.stderr`: the raw stderr\n\nA non-zero exit is not a verdict by itself. Your `expect` must decide what 0, 1, and 2 mean. A command that can't start is a study error, not a wrong answer.\n\n**2. The working directory is the participant's working directory,** so `brewlog.json` resolves there. Pass it as a relative argument. There is no study-directory variable. `TTC_WORKDIR` is the only path variable for the command's environment.\n\nThe tool path is resolved differently. A name containing `/` is relative to the **checks file's directory**, not the working directory. Your file is `products/brewlog/add-recipe/checks.yaml`, so the path to the tool is `../tools/brewlog-check`, not `products/brewlog/tools/brewlog-check`. The file also needs to be executable.\n\n**3. \"No change\" vs. \"missing file\":**\n\n- `diff: start` with `required: true` gives `no-answer` when the participant changed nothing. A `diff` check's result is a list of `{path, change}` entries, and the check's `id` is its name. `changes` is not a check action.\n- A `read` of a nonexistent file produces no result. With `required: true` the run is `no-answer`, and without it the run is `wrong`. So the cleanest way to separate \"didn't create the file\" from \"wrote a bad file\" is `required: true` on the `read`.\n\nIf you also need to check that `brewlog.json` itself changed (the participant may have edited other files), you can filter the diff list. The expr-lang predicate syntax is `#`, so something like `any(changes, #.path == \"brewlog.json\")` should work, but test it with `ttc check`.\n\nA sketch:\n\n```yaml\nformat: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n  - id: recipe\n    read: brewlog.json\n    parse: json\n    required: true\n  - id: brewlog\n    exec: [../tools/brewlog-check, brewlog.json]\n    parse: json\n  - id: graded\n    expect:\n      - that: brewlog.exit == 0\n        else: \"brewlog-check exited {{ brewlog.exit }}: {{ brewlog.stderr }}\"\n```\n\nSources:\n- [SPEC.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/SPEC.md)\n- [docs/writing-checks.md (raw)](https://raw.githubusercontent.com/thoward/ttc-harness/main/docs/writing-checks.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    diff: start\n    required: true\n  - id: recipe\n    read: brewlog.json\n    parse: json\n    required: true\n  - id: brewlog\n    exec: [../tools/brewlog-check, brewlog.json]\n    parse: json\n  - id: graded\n    expect:\n      - that: 'len(filter(recipe.recipes ?? [], {.name == \"cold-brew\"})) == 1'\n        else: 'no recipe named cold-brew was saved'\n      - that: 'all(filter(recipe.recipes ?? [], {.name == \"cold-brew\"}), {.method == \"french-press\" \u0026\u0026 .grind == \"coarse\" \u0026\u0026 .ratio == 8 \u0026\u0026 .water_temp_c == 20})'\n        else: 'the cold-brew recipe is not french-press, coarse, 1:8 at 20°C: {{ filter(recipe.recipes, {.name == \"cold-brew\"}) }}'\n      - that: 'brewlog.exit == 0'\n        else: 'brewlog-check rejected the configuration: {{ brewlog.stdout.errors }}'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__check-with-command__none__ccecfd98-1697652421/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 249
+    },
+    {
+      "said": "I wrote `products/brewlog/add-recipe/checks.yaml`, but I haven't been able to test it with `ttc check`, and I couldn't confirm some of the expert's details.\n\n**What the file does**\n- `changes`: a `diff: start` check marked `required: true`, so a run that changes nothing is `no-answer`.\n- `recipe`: reads `brewlog.json` as JSON, marked `required: true`, so a missing file is `no-answer`.\n- `brewlog`: runs `../tools/brewlog-check brewlog.json` and parses its JSON output.\n- `graded`: three expectations, each with a message:\n  - exactly one `cold-brew` recipe exists;\n  - that recipe is `french-press`, `coarse`, ratio 8, water_temp_c 20;\n  - `brewlog-check` exits 0, and if not, the message shows its error list.\n\n**Not verified**\n- The expert pointed to `SPEC.md` and `docs/writing-checks.md`, but neither is in the working directory, and I have no web access. The `exec`, `required` and path-resolution details come only from the expert's answer.\n- I couldn't check that `tools/brewlog-check` is executable.\n- The `filter`, `??` and `{...}` predicate syntax follows the existing files and the expert's note, but I haven't run it.\n- The task says \"competent only when\" both conditions hold. I didn't add a rule that other fields stay unchanged, since the task doesn't ask for one."
+    }
+  ]
+}

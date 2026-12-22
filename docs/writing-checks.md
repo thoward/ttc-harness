@@ -158,6 +158,9 @@ them in the file. `ttc` checks that every variable is set before it starts any r
 
 The command runs in the participant's working directory. A command name with a `/` in it (like
 `./lint.sh`) is relative to the checks file's directory; otherwise it's looked up on your `PATH`.
+Arguments are passed as they are, so a path in them is relative to the working directory: to run
+a script that's next to the checks, make it the command (`[./lint.py]`), not an argument
+(`[python3, ./lint.py]`).
 The result has `exit` (the exit code), `stdout` (parsed as `parse` says) and `stderr`. To send the
 command input, add `stdin:` with an expression. It also gets these environment variables:
 `TTC_WORKDIR` (the working directory), `TTC_START` (the task's fixtures) and `TTC_MESSAGE` (the

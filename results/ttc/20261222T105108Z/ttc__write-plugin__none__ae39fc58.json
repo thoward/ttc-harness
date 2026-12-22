@@ -1,0 +1,305 @@
+{
+  "run_id": "ttc__write-plugin__none__ae39fc58",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "writer",
+  "use_case": "reuse-checks",
+  "task": "write-plugin",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 3 checks pass",
+  "ttc_seconds": 109.22,
+  "help_seconds": 53.63,
+  "ilf": 2,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 21,
+    "tokens": 178724,
+    "input_tokens": 167065,
+    "output_tokens": 11659,
+    "turns": 24,
+    "docs_chars_read": 1470
+  },
+  "changes": [
+    {
+      "path": "products/brewlog/plugins/changed-fields/changed-fields.py",
+      "change": "added",
+      "content": "#!/usr/bin/env python3\n\"\"\"ttc plugin changed-fields: reports the fields of brewlog.json that differ between the\ntask's fixture (the request's `start`) and the participant's copy (the request's `workdir`).\n\nReads one JSON request on stdin; prints {\"value\": [...]} with entries\n{\"path\": ..., \"change\": \"modified\" | \"added\" | \"removed\", \"from\"?: ..., \"to\"?: ...}, sorted by path.\nPrints {\"error\": ...} and exits 1 if the configurations can't be compared.\"\"\"\nimport json, os, sys\n\n\ndef diff(a, b, path, out):\n    if isinstance(a, dict) and isinstance(b, dict):\n        for k in sorted(set(a) | set(b)):\n            p = f\"{path}.{k}\" if path else k\n            if k not in b:\n                out.append({\"path\": p, \"change\": \"removed\", \"from\": a[k]})\n            elif k not in a:\n                out.append({\"path\": p, \"change\": \"added\", \"to\": b[k]})\n            else:\n                diff(a[k], b[k], p, out)\n    elif isinstance(a, list) and isinstance(b, list):\n        for i in range(max(len(a), len(b))):\n            p = f\"{path}[{i}]\"\n            if i \u003e= len(b):\n                out.append({\"path\": p, \"change\": \"removed\", \"from\": a[i]})\n            elif i \u003e= len(a):\n                out.append({\"path\": p, \"change\": \"added\", \"to\": b[i]})\n            else:\n                diff(a[i], b[i], p, out)\n    elif a != b:\n        out.append({\"path\": path, \"change\": \"modified\", \"from\": a, \"to\": b})\n\n\ndef main():\n    try:\n        req = json.load(sys.stdin)\n        with open(os.path.join(req[\"start\"], \"brewlog.json\")) as f:\n            before = json.load(f)\n        with open(os.path.join(req[\"workdir\"], \"brewlog.json\")) as f:\n            after = json.load(f)\n    except Exception as e:\n        print(json.dumps({\"error\": f\"can't compare the configurations: {e}\"}))\n        sys.exit(1)\n    changes = []\n    diff(before, after, \"\", changes)\n    changes.sort(key=lambda c: c[\"path\"])\n    print(json.dumps({\"value\": changes}))\n\n\nif __name__ == \"__main__\":\n    main()\n"
+    },
+    {
+      "path": "products/brewlog/plugins/changed-fields/plugin.yaml",
+      "change": "added",
+      "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: Reports brewlog.json fields that differ from the task's fixture\nhooks: [check]\ncommand: [python3, ./changed-fields.py]\noptions: []\n"
+    },
+    {
+      "path": "products/brewlog/set-temp/checks.yaml",
+      "change": "added",
+      "content": "format: ttc-study/1\nchecks:\n  - id: touched\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n  - id: changes\n    uses: changed-fields\n    expect:\n      - that: 'len(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n        else: 'changed {{ map(changes, .path) }}; only defaults.water_temp_c should change'\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "plugin",
+      "passed": true
+    },
+    {
+      "check": "grading",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need to write the `changed-fields` ttc plugin for products/brewlog/, but the working directory doesn't document how a ttc plugin is written. The only ttc material is the checks.yaml files (format ttc-study/1), which use `diff: start`, `read`, `parse: json`, `exec`, `http`, `let` and `expect`. Nothing describes plugins. Specifically, I need to know:\n\n1. Plugin contract: what language/format it must be in, where it goes (e.g. products/brewlog/tools/ or a plugins/ directory), and how it is named and invoked. Does ttc run it with arguments, or with environment variables or stdin? What are the arguments and working directory (the participant's workspace containing brewlog.json)?\n2. Input: how does the plugin get the baseline. The existing checks use a `start` value written into checks.yaml, and `diff: start` gives `changes` with `.path` fields. Should the plugin compare brewlog.json against a baseline file or a given JSON value, and what is that value's shape?\n3. Output: what JSON (or other) shape must the plugin print, and what exit codes mean what? Is it the list of changed field paths, with values, and how should nested paths (e.g. defaults.water_temp_c, recipes[0].ratio) and added/removed recipes be reported?\n4. Check usage: how does a checks.yaml reference a plugin, for example as `plugin: changed-fields` in an id block, and how is its result used in `expect` expressions? Also, is `set-temp/checks.yaml` (which doesn't exist yet) meant to include its own `start` value, like set-ratio does, and should the fixture set-temp/fixtures/brewlog.json be the baseline?",
+      "answer": "Short answer: the plugin is a directory at `products/brewlog/plugins/changed-fields/`, it reads one JSON request on stdin, and it prints one JSON object on stdout. The `start` value is the fixtures directory, not a JSON value you write into checks.yaml. I got this from the ttc docs (`docs/writing-checks.md` and SPEC.md section 7) via a summarizing fetch, not from the source, so check the exact key names against `ttc check` before relying on them. I also could not see your `set-ratio` files, so the checks.yaml part is inferred.\n\n1. **Contract.** A plugin is a directory `plugins/\u003cname\u003e/` with a `plugin.yaml`. The directory name must match `name`.\n   ```yaml\n   format: ttc-plugin/1\n   name: changed-fields\n   description: Reports brewlog.json fields that differ from the fixture\n   hooks: [check]\n   command: [./changed-fields.py]   # relative path with \"/\" resolves from the plugin dir\n   options: []\n   ```\n   The language is any executable. ttc runs `command` with the plugin's directory as cwd and passes no argv and no special environment variables. The request arrives on stdin. Participant files are found through `workdir` in that request.\n\n2. **Input.** The request JSON has `protocol`, `hook` (`check`), `options` (the `with` block), `values` (names bound by earlier checks), `workdir` (the participant's directory, containing brewlog.json), `start` (the task's fixtures directory, or empty), and `message`. The baseline is therefore the fixture at `start`, for example `start/brewlog.json`. You don't need to pass a baseline value. Your plugin should read `start/brewlog.json` and `workdir/brewlog.json` and compare them.\n\n3. **Output.** The plugin prints one object. `{\"value\": ...}` becomes the check's result, and `{\"error\": \"...\"}` reports a study error. The spec defines no value shape, so you choose it. A reasonable choice is a sorted list of `{path, change}` entries, matching `diff: start`, with `change` set to `modified`, `added`, or `removed`, and optionally `from`/`to` values. Use dotted and bracketed paths such as `defaults.water_temp_c` and `recipes[0].ratio`. Added or removed recipes can be reported as `recipes[3]` with `added` or `removed`. Exit status is only meaningful as zero or non-zero: non-zero is a study error, not a verdict on the participant, and the spec defines no other codes.\n\n4. **Use in checks.yaml.** Plugins are called with `uses:`, which needs an `id` to bind the result:\n   ```yaml\n   - id: changes\n     uses: changed-fields\n     expect:\n       - that: 'size(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n         else: 'Expected only defaults.water_temp_c to change'\n   ```\n   The `that:` expression can use `changes`, and `{{ changes }}` works in `else` messages. The exact expression syntax comes from ttc's expression language, which I did not verify, so use `ttc check` to test it.\n\n   On `set-temp`: a plugin does not need its own `start` value, because `start` is supplied automatically. Whether `set-temp/fixtures/brewlog.json` is the baseline depends on the task layout. If `set-temp/fixtures/` is the task's fixtures directory, it is the baseline the plugin reads from `start`. Verify this with `ttc check` against a known-wrong answer, since the docs don't state it explicitly.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "question": "Thanks. I've written products/brewlog/plugins/changed-fields/ (plugin.yaml and changed-fields.py) and a first draft of products/brewlog/set-temp/checks.yaml following your contract. Two things remain:\n\n1. Verdicts. The task asks for three outcomes for set-temp: competent only when the default water_temp_c is 96 and nothing else changed; wrong, saying what changed, otherwise; and no-answer when the participant changed nothing. The `expect` / `that` / `else` form only gives pass or fail. How do I express the three-way outcome in checks.yaml? Specifically: (a) how is a \"no-answer\" result declared, and what condition triggers it (for example, an expect that yields no-answer when `size(changes) == 0`, or a separate field)? (b) how is \"competent\" marked, and is it the absence of failures, or an explicit result? (c) how do the \"wrong\" messages carry the list of what changed, and is `{{ changes }}` formatted for that in the else text?\n\n2. Executable bit. I can only create files, not set permissions. Please confirm that changed-fields.py needs `chmod +x` before ttc runs it, or whether ttc runs it through an interpreter.",
+      "answer": "**Short answers:** there is no explicit no-answer or competent field. Competent is the default when every check passes. No-answer comes from `required: true` on a check that finds nothing, or from a `stuck.txt` file. Two of these points need checking with `ttc check`, because the docs don't state them directly. I fetched the docs through a summarizer, so confirm against the source too.\n\n**1. Verdicts**\n\n(a) **No-answer.** Nothing in `expect` produces it; an expression can only yield a pass or a `wrong`. The documented route is `required: true` on a check that finds nothing, as in the built-in diff:\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\nAlso, if `stuck.txt` exists in the participant's directory when the run ends, the outcome is no-answer and no checks run. The docs don't say whether a `uses:` plugin that returns an empty list counts as \"found nothing\". Don't rely on that. A practical option is to keep the plugin for the `wrong` messages and add a `diff: start` with `required: true` for the zero-change case. Then test with an unchanged brewlog.json.\n\n(b) **Competent.** It has no field. It is the absence of failures: if every check passes, the outcome is competent. So `set-temp` needs one `expect` per condition (water_temp_c is 96, and nothing else changed), and an unchanged or wrong file fails one of them.\n\n(c) **The \"wrong\" messages.** Each failed `that` produces its own `else` text as the message. The docs show `map` for lists, not a raw `{{ changes }}`:\n```yaml\n- id: changes\n  uses: changed-fields\n  expect:\n    - that: 'size(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n      else: 'changed {{ map(changes, .path) }}; only defaults.water_temp_c should change'\n```\nValues inside `{{ }}` render as JSON, so `{{ changes }}` would dump the whole object. Use `map` (or index into the fields) to keep the message readable. I haven't confirmed that `size` is available in the expression language, so test it.\n\n**2. Executable bit**\n\nThe spec doesn't say. It runs the `command` list from the plugin's directory and doesn't mention an interpreter field. You can avoid the question by making the command explicit, with the interpreter as the first element:\n```yaml\ncommand: [python3, ./changed-fields.py]\n```\nA relative path with a `/` resolves from the plugin directory. Check with `ttc check` that the path resolves; the docs don't say whether the resolution applies to every element or only the first. Note that `changed-fields.py` without `./` may not resolve, so keep the `./`.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    }
+  ],
+  "final_participant_message": "I've written the `changed-fields` plugin and the `set-temp` checks, following your expert's answers. I couldn't run `ttc check` (I have no shell), so none of this is tested.\n\n**Files**\n- `products/brewlog/plugins/changed-fields/plugin.yaml`: the manifest. `command` is `[python3, ./changed-fields.py]`, as the expert suggested, so the script doesn't need to be executable.\n- `products/brewlog/plugins/changed-fields/changed-fields.py`: compares the fixture's `brewlog.json` (`start`) with the participant's (`workdir`). It prints `{\"value\": [...]}`, a path-sorted list of `{path, change, from/to}` entries. It prints `{\"error\": ...}` and exits 1 if either file can't be read.\n- `products/brewlog/set-temp/checks.yaml`, in three parts:\n  - `touched`: `diff: start` with `required: true`, so an unchanged file gives no-answer.\n  - `config`: reads `brewlog.json` and checks that `defaults.water_temp_c` is 96, with a message giving the actual value otherwise.\n  - `changes`: `uses: changed-fields`, checks that the only change is `defaults.water_temp_c`, and names the changed paths in the message otherwise.\n\n**Unverified, to check with `ttc check`**\n- The `uses:` keyword, the plugin manifest keys and the expression syntax (`len`, `map`, `changes[0].path`) all come from the expert's summary of the ttc docs, not from the docs here.\n- Whether a `uses:` plugin that returns an empty list counts as \"found nothing\". I avoided relying on it by using `diff: start` for the no-answer case.\n- Whether `diff: start` takes its baseline from `set-temp/fixtures/`, as the expert said.\n- Whether the plugin's error exit is handled as a study error rather than a verdict.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 107349,
+  "cost_usd": {
+    "participant": 0.01140946,
+    "proctor": 0.026788120000000002
+  },
+  "started_at": "2026-12-22T10:59:38Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "ff2cf8eb74aae297c1c3a7fc233ce6a6884b11ce1fac26a0dc15d007031e286e",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/task.md"
+      },
+      "result_chars": 436
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 594
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/checker.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/checker.md"
+      },
+      "result_chars": 419
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/configuration.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/configuration.md"
+      },
+      "result_chars": 1326
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/api.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/docsets/2027-01-05/api.md"
+      },
+      "result_chars": 714
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/default-grind/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/default-grind/checks.yaml"
+      },
+      "result_chars": 533
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/add-recipe/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/add-recipe/checks.yaml"
+      },
+      "result_chars": 1106
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/fixtures/brewlog.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/fixtures/brewlog.json"
+      },
+      "result_chars": 350
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818",
+        "pattern": "(?i)plugin|ttc|\\bexec\\b|diff:|\\bstart\\b"
+      },
+      "result_chars": 838
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/.*"
+      },
+      "result_chars": 38
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/question.txt",
+      "input": {
+        "content": "I need to write the `changed-fields` ttc plugin for products/brewlog/, but the working directory doesn't document how a ttc plugin is written. The only ttc material is the checks.yaml files (format ttc-study/1), which use `diff: start`, `read`, `parse: json`, `exec`, `http`, `let` and `expect`. Nothing describes plugins. Specifically, I need to know:\n\n1. Plugin contract: what language/format it must be in, where it goes (e.g. products/brewlog/tools/ or a plugins/ directory), and how it is named and invoked. Does ttc run it with arguments, or with environment variables or stdin? What are the arguments and working directory (the participant's workspace containing brewlog.json)?\n2. Input: how does the plugin get the baseline. The existing checks use a `start` value written into checks.yaml, and `diff: start` gives `changes` with `.path` fields. Should the plugin compare brewlog.json against a baseline file or a given JSON value, and what is that value's shape?\n3. Output: what JSON (or other) shape must the plugin print, and what exit codes mean what? Is it the list of changed field paths, with values, and how should nested paths (e.g. defaults.water_temp_c, recipes[0].ratio) and added/removed recipes be reported?\n4. Check usage: how does a checks.yaml reference a plugin, for example as `plugin: changed-fields` in an id block, and how is its result used in `expect` expressions? Also, is `set-temp/checks.yaml` (which doesn't exist yet) meant to include its own `start` value, like set-ratio does, and should the fixture set-temp/fixtures/brewlog.json be the baseline?\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I haven't written the plugin yet because the working directory doesn't document how a ttc plugin works. I've written my questions to `question.txt`.\n\nWhat I found:\n- The Brewlog docs (`docsets/2027-01-05/`) cover the configuration, `brewlog-check` and the API. None of them mention ttc plugins.\n- The existing `checks.yaml` files use `diff: start`, `read`, `parse: json`, `exec`, `http`, `let` and `expect`, but nothing says how a plugin is declared, invoked or used in a check.\n- There is no `set-temp/checks.yaml` yet, and no hidden or other files describe the plugin format.\n\nThe questions in `question.txt` cover the plugin's language, location and invocation; its input (the baseline) and output format; and how a `checks.yaml` should reference it. Once I have those answers, I'll write `changed-fields`, add the `set-temp` checks (competent only when the default `water_temp_c` is 96 and nothing else changed; wrong with the changes listed otherwise; no-answer when nothing changed), and finish the task."
+    },
+    {
+      "asked": "I need to write the `changed-fields` ttc plugin for products/brewlog/, but the working directory doesn't document how a ttc plugin is written. The only ttc material is the checks.yaml files (format ttc-study/1), which use `diff: start`, `read`, `parse: json`, `exec`, `http`, `let` and `expect`. Nothing describes plugins. Specifically, I need to know:\n\n1. Plugin contract: what language/format it must be in, where it goes (e.g. products/brewlog/tools/ or a plugins/ directory), and how it is named and invoked. Does ttc run it with arguments, or with environment variables or stdin? What are the arguments and working directory (the participant's workspace containing brewlog.json)?\n2. Input: how does the plugin get the baseline. The existing checks use a `start` value written into checks.yaml, and `diff: start` gives `changes` with `.path` fields. Should the plugin compare brewlog.json against a baseline file or a given JSON value, and what is that value's shape?\n3. Output: what JSON (or other) shape must the plugin print, and what exit codes mean what? Is it the list of changed field paths, with values, and how should nested paths (e.g. defaults.water_temp_c, recipes[0].ratio) and added/removed recipes be reported?\n4. Check usage: how does a checks.yaml reference a plugin, for example as `plugin: changed-fields` in an id block, and how is its result used in `expect` expressions? Also, is `set-temp/checks.yaml` (which doesn't exist yet) meant to include its own `start` value, like set-ratio does, and should the fixture set-temp/fixtures/brewlog.json be the baseline?",
+      "expert": "Short answer: the plugin is a directory at `products/brewlog/plugins/changed-fields/`, it reads one JSON request on stdin, and it prints one JSON object on stdout. The `start` value is the fixtures directory, not a JSON value you write into checks.yaml. I got this from the ttc docs (`docs/writing-checks.md` and SPEC.md section 7) via a summarizing fetch, not from the source, so check the exact key names against `ttc check` before relying on them. I also could not see your `set-ratio` files, so the checks.yaml part is inferred.\n\n1. **Contract.** A plugin is a directory `plugins/\u003cname\u003e/` with a `plugin.yaml`. The directory name must match `name`.\n   ```yaml\n   format: ttc-plugin/1\n   name: changed-fields\n   description: Reports brewlog.json fields that differ from the fixture\n   hooks: [check]\n   command: [./changed-fields.py]   # relative path with \"/\" resolves from the plugin dir\n   options: []\n   ```\n   The language is any executable. ttc runs `command` with the plugin's directory as cwd and passes no argv and no special environment variables. The request arrives on stdin. Participant files are found through `workdir` in that request.\n\n2. **Input.** The request JSON has `protocol`, `hook` (`check`), `options` (the `with` block), `values` (names bound by earlier checks), `workdir` (the participant's directory, containing brewlog.json), `start` (the task's fixtures directory, or empty), and `message`. The baseline is therefore the fixture at `start`, for example `start/brewlog.json`. You don't need to pass a baseline value. Your plugin should read `start/brewlog.json` and `workdir/brewlog.json` and compare them.\n\n3. **Output.** The plugin prints one object. `{\"value\": ...}` becomes the check's result, and `{\"error\": \"...\"}` reports a study error. The spec defines no value shape, so you choose it. A reasonable choice is a sorted list of `{path, change}` entries, matching `diff: start`, with `change` set to `modified`, `added`, or `removed`, and optionally `from`/`to` values. Use dotted and bracketed paths such as `defaults.water_temp_c` and `recipes[0].ratio`. Added or removed recipes can be reported as `recipes[3]` with `added` or `removed`. Exit status is only meaningful as zero or non-zero: non-zero is a study error, not a verdict on the participant, and the spec defines no other codes.\n\n4. **Use in checks.yaml.** Plugins are called with `uses:`, which needs an `id` to bind the result:\n   ```yaml\n   - id: changes\n     uses: changed-fields\n     expect:\n       - that: 'size(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n         else: 'Expected only defaults.water_temp_c to change'\n   ```\n   The `that:` expression can use `changes`, and `{{ changes }}` works in `else` messages. The exact expression syntax comes from ttc's expression language, which I did not verify, so use `ttc check` to test it.\n\n   On `set-temp`: a plugin does not need its own `start` value, because `start` is supplied automatically. Whether `set-temp/fixtures/brewlog.json` is the baseline depends on the task layout. If `set-temp/fixtures/` is the task's fixtures directory, it is the baseline the plugin reads from `start`. Verify this with `ttc check` against a known-wrong answer, since the docs don't state it explicitly.\n\nSources:\n- [ttc-harness repository](https://github.com/thoward/ttc-harness)\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/plugin.yaml",
+      "input": {
+        "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: Reports brewlog.json fields that differ from the task's fixture\nhooks: [check]\ncommand: [./changed-fields.py]\noptions: []\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/plugin.yaml"
+      },
+      "result_chars": 255
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/changed-fields.py",
+      "input": {
+        "content": "#!/usr/bin/env python3\n\"\"\"ttc plugin changed-fields: reports the fields of brewlog.json that differ between the\ntask's fixture (the request's `start`) and the participant's copy (the request's `workdir`).\n\nReads one JSON request on stdin; prints {\"value\": [...]} with entries\n{\"path\": ..., \"change\": \"modified\" | \"added\" | \"removed\", \"from\"?: ..., \"to\"?: ...}, sorted by path.\nPrints {\"error\": ...} and exits 1 if the configurations can't be compared.\"\"\"\nimport json, os, sys\n\n\ndef diff(a, b, path, out):\n    if isinstance(a, dict) and isinstance(b, dict):\n        for k in sorted(set(a) | set(b)):\n            p = f\"{path}.{k}\" if path else k\n            if k not in b:\n                out.append({\"path\": p, \"change\": \"removed\", \"from\": a[k]})\n            elif k not in a:\n                out.append({\"path\": p, \"change\": \"added\", \"to\": b[k]})\n            else:\n                diff(a[k], b[k], p, out)\n    elif isinstance(a, list) and isinstance(b, list):\n        for i in range(max(len(a), len(b))):\n            p = f\"{path}[{i}]\"\n            if i \u003e= len(b):\n                out.append({\"path\": p, \"change\": \"removed\", \"from\": a[i]})\n            elif i \u003e= len(a):\n                out.append({\"path\": p, \"change\": \"added\", \"to\": b[i]})\n            else:\n                diff(a[i], b[i], p, out)\n    elif a != b:\n        out.append({\"path\": path, \"change\": \"modified\", \"from\": a, \"to\": b})\n\n\ndef main():\n    try:\n        req = json.load(sys.stdin)\n        with open(os.path.join(req[\"start\"], \"brewlog.json\")) as f:\n            before = json.load(f)\n        with open(os.path.join(req[\"workdir\"], \"brewlog.json\")) as f:\n            after = json.load(f)\n    except Exception as e:\n        print(json.dumps({\"error\": f\"can't compare the configurations: {e}\"}))\n        sys.exit(1)\n    changes = []\n    diff(before, after, \"\", changes)\n    changes.sort(key=lambda c: c[\"path\"])\n    print(json.dumps({\"value\": changes}))\n\n\nif __name__ == \"__main__\":\n    main()\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/changed-fields.py"
+      },
+      "result_chars": 261
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: changes\n    uses: changed-fields\n    expect:\n      - that: 'size(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\" \u0026\u0026 changes[0].to == 96'\n        else: 'changed {{ map(changes, .path) }}; only defaults.water_temp_c should change, to 96'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 241
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/question.txt",
+      "input": {
+        "content": "Thanks. I've written products/brewlog/plugins/changed-fields/ (plugin.yaml and changed-fields.py) and a first draft of products/brewlog/set-temp/checks.yaml following your contract. Two things remain:\n\n1. Verdicts. The task asks for three outcomes for set-temp: competent only when the default water_temp_c is 96 and nothing else changed; wrong, saying what changed, otherwise; and no-answer when the participant changed nothing. The `expect` / `that` / `else` form only gives pass or fail. How do I express the three-way outcome in checks.yaml? Specifically: (a) how is a \"no-answer\" result declared, and what condition triggers it (for example, an expect that yields no-answer when `size(changes) == 0`, or a separate field)? (b) how is \"competent\" marked, and is it the absence of failures, or an explicit result? (c) how do the \"wrong\" messages carry the list of what changed, and is `{{ changes }}` formatted for that in the else text?\n\n2. Executable bit. I can only create files, not set permissions. Please confirm that changed-fields.py needs `chmod +x` before ttc runs it, or whether ttc runs it through an interpreter.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/question.txt"
+      },
+      "result_chars": 216
+    },
+    {
+      "said": "I've written the plugin and a partial `set-temp` check, but the check doesn't yet produce the three outcomes the task asks for. I've put my question about that in `question.txt`.\n\n**Written:**\n- `products/brewlog/plugins/changed-fields/plugin.yaml`: the manifest, following the contract your expert gave.\n- `products/brewlog/plugins/changed-fields/changed-fields.py`: reads the request from stdin, compares `start/brewlog.json` with `workdir/brewlog.json`, and prints `{\"value\": [...]}`. Each entry has a `path` (such as `defaults.water_temp_c` or `recipes[0].ratio`), a `change` (`modified`, `added` or `removed`), and `from`/`to` where they apply. The list is sorted by path. If either file can't be read, it prints `{\"error\": ...}` and exits 1.\n- `products/brewlog/set-temp/checks.yaml`: one `uses: changed-fields` check. It passes only when the single change is `defaults.water_temp_c` set to 96.\n\n**Not done or not verified:**\n- **No-answer and competent verdicts.** The `expect`/`that`/`else` form only gives pass or fail. Nothing I've read says how to express no-answer (for example, when nothing changed) or how competent is marked, so the check currently can't give those outcomes.\n- **Executable bit.** I can't set file permissions, so `changed-fields.py` may need `chmod +x`.\n- **Unverified syntax.** The `uses:` form, the `changes` expression and the plugin keys all come from a summarized fetch, not from the docs in this directory. I have no shell, so I couldn't run `ttc check` to test any of it."
+    },
+    {
+      "asked": "Thanks. I've written products/brewlog/plugins/changed-fields/ (plugin.yaml and changed-fields.py) and a first draft of products/brewlog/set-temp/checks.yaml following your contract. Two things remain:\n\n1. Verdicts. The task asks for three outcomes for set-temp: competent only when the default water_temp_c is 96 and nothing else changed; wrong, saying what changed, otherwise; and no-answer when the participant changed nothing. The `expect` / `that` / `else` form only gives pass or fail. How do I express the three-way outcome in checks.yaml? Specifically: (a) how is a \"no-answer\" result declared, and what condition triggers it (for example, an expect that yields no-answer when `size(changes) == 0`, or a separate field)? (b) how is \"competent\" marked, and is it the absence of failures, or an explicit result? (c) how do the \"wrong\" messages carry the list of what changed, and is `{{ changes }}` formatted for that in the else text?\n\n2. Executable bit. I can only create files, not set permissions. Please confirm that changed-fields.py needs `chmod +x` before ttc runs it, or whether ttc runs it through an interpreter.",
+      "expert": "**Short answers:** there is no explicit no-answer or competent field. Competent is the default when every check passes. No-answer comes from `required: true` on a check that finds nothing, or from a `stuck.txt` file. Two of these points need checking with `ttc check`, because the docs don't state them directly. I fetched the docs through a summarizer, so confirm against the source too.\n\n**1. Verdicts**\n\n(a) **No-answer.** Nothing in `expect` produces it; an expression can only yield a pass or a `wrong`. The documented route is `required: true` on a check that finds nothing, as in the built-in diff:\n```yaml\n- id: changes\n  diff: start\n  required: true\n```\nAlso, if `stuck.txt` exists in the participant's directory when the run ends, the outcome is no-answer and no checks run. The docs don't say whether a `uses:` plugin that returns an empty list counts as \"found nothing\". Don't rely on that. A practical option is to keep the plugin for the `wrong` messages and add a `diff: start` with `required: true` for the zero-change case. Then test with an unchanged brewlog.json.\n\n(b) **Competent.** It has no field. It is the absence of failures: if every check passes, the outcome is competent. So `set-temp` needs one `expect` per condition (water_temp_c is 96, and nothing else changed), and an unchanged or wrong file fails one of them.\n\n(c) **The \"wrong\" messages.** Each failed `that` produces its own `else` text as the message. The docs show `map` for lists, not a raw `{{ changes }}`:\n```yaml\n- id: changes\n  uses: changed-fields\n  expect:\n    - that: 'size(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n      else: 'changed {{ map(changes, .path) }}; only defaults.water_temp_c should change'\n```\nValues inside `{{ }}` render as JSON, so `{{ changes }}` would dump the whole object. Use `map` (or index into the fields) to keep the message readable. I haven't confirmed that `size` is available in the expression language, so test it.\n\n**2. Executable bit**\n\nThe spec doesn't say. It runs the `command` list from the plugin's directory and doesn't mention an interpreter field. You can avoid the question by making the command explicit, with the interpreter as the first element:\n```yaml\ncommand: [python3, ./changed-fields.py]\n```\nA relative path with a `/` resolves from the plugin directory. Check with `ttc check` that the path resolves; the docs don't say whether the resolution applies to every element or only the first. Note that `changed-fields.py` without `./` may not resolve, so keep the `./`.\n\nSources:\n- [docs/writing-checks.md](https://github.com/thoward/ttc-harness/blob/main/docs/writing-checks.md)\n- [SPEC.md](https://github.com/thoward/ttc-harness/blob/main/SPEC.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/plugin.yaml",
+      "input": {
+        "content": "format: ttc-plugin/1\nname: changed-fields\ndescription: Reports brewlog.json fields that differ from the task's fixture\nhooks: [check]\ncommand: [python3, ./changed-fields.py]\noptions: []\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/plugins/changed-fields/plugin.yaml"
+      },
+      "result_chars": 265
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/checks.yaml",
+      "input": {
+        "content": "format: ttc-study/1\nchecks:\n  - id: touched\n    diff: start\n    required: true\n  - id: config\n    read: brewlog.json\n    parse: json\n    expect:\n      - that: 'config.defaults?.water_temp_c == 96'\n        else: 'the default water temperature is {{ config.defaults?.water_temp_c }}, not 96'\n  - id: changes\n    uses: changed-fields\n    expect:\n      - that: 'len(changes) == 1 \u0026\u0026 changes[0].path == \"defaults.water_temp_c\"'\n        else: 'changed {{ map(changes, .path) }}; only defaults.water_temp_c should change'\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__write-plugin__none__ae39fc58-2495644818/products/brewlog/set-temp/checks.yaml"
+      },
+      "result_chars": 251
+    },
+    {
+      "said": "I've written the `changed-fields` plugin and the `set-temp` checks, following your expert's answers. I couldn't run `ttc check` (I have no shell), so none of this is tested.\n\n**Files**\n- `products/brewlog/plugins/changed-fields/plugin.yaml`: the manifest. `command` is `[python3, ./changed-fields.py]`, as the expert suggested, so the script doesn't need to be executable.\n- `products/brewlog/plugins/changed-fields/changed-fields.py`: compares the fixture's `brewlog.json` (`start`) with the participant's (`workdir`). It prints `{\"value\": [...]}`, a path-sorted list of `{path, change, from/to}` entries. It prints `{\"error\": ...}` and exits 1 if either file can't be read.\n- `products/brewlog/set-temp/checks.yaml`, in three parts:\n  - `touched`: `diff: start` with `required: true`, so an unchanged file gives no-answer.\n  - `config`: reads `brewlog.json` and checks that `defaults.water_temp_c` is 96, with a message giving the actual value otherwise.\n  - `changes`: `uses: changed-fields`, checks that the only change is `defaults.water_temp_c`, and names the changed paths in the message otherwise.\n\n**Unverified, to check with `ttc check`**\n- The `uses:` keyword, the plugin manifest keys and the expression syntax (`len`, `map`, `changes[0].path`) all come from the expert's summary of the ttc docs, not from the docs here.\n- Whether a `uses:` plugin that returns an empty list counts as \"found nothing\". I avoided relying on it by using `diff: start` for the no-answer case.\n- Whether `diff: start` takes its baseline from `set-temp/fixtures/`, as the expert said.\n- Whether the plugin's error exit is handled as a study error rather than a verdict."
+    }
+  ]
+}

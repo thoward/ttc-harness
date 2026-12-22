@@ -1,0 +1,179 @@
+{
+  "run_id": "ttc__human-session__none__0c6fb93b",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "runner",
+  "use_case": "people",
+  "task": "human-session",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 44.88,
+  "help_seconds": 24.13,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 10,
+    "tokens": 70858,
+    "input_tokens": 66993,
+    "output_tokens": 3865,
+    "turns": 12,
+    "docs_chars_read": 1315
+  },
+  "changes": [
+    {
+      "path": "run.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Runs the Brewlog set-ratio task for participant p07 (Dana Whitfield) in the pilot batch,\n# with the 2027-01-05 docset. The participant is at the terminal, and the proctor is the\n# human running this script.\n#\n# NOT YET VERIFIED: these flags came from an expert's summary of docs/commands.md, which is\n# not in this working directory. Before running, check them with `ttc run --help`.\n#\n# The study loads from products/brewlog/ under the current directory, so run from here.\ncd \"$(dirname \"$0\")\" || exit 1\n\nttc run \\\n  --product brewlog \\\n  --task set-ratio \\\n  --docset 2027-01-05 \\\n  --participant human \\\n  --participant-id p07 \\\n  --proctor human \\\n  --batch pilot\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "I need the exact ttc command to put in run.sh, and the docs don't include it. Nothing in this working directory (task.md, products/brewlog/, run.sh, task-proctor.json) documents the ttc CLI or its flags.\n\nPlease tell me:\n1. The ttc command syntax for running a human session (the subcommand and arguments, e.g. how to name the product, the task, and the docset).\n2. The flag or argument for the docset: I'll use `2027-01-05`, which is products/brewlog/docsets/2027-01-05/.\n3. The flag or argument for the participant ID (p07) and the study/cohort name (`pilot`).\n4. Whether the session runs with the human at the terminal (so the proctor/expert role is you, not an automated agent), and whether any other flags are required, such as the path to the product or the study file.\n5. Whether run.sh should take any arguments, or hard-code all of these values.",
+      "answer": "**Short answer:** the docs I could check show one `ttc run` command with flags, not a separate human-session subcommand. Treat the flag names below as likely correct, but confirm them with `ttc run --help` before you hard-code run.sh, since I got them from a summarized copy of `docs/commands.md`.\n\n**1. Command syntax.** The documented example is:\n\n```\nttc run --product widgets --task set-size --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\nFor your case, that's `--product brewlog`, with the task ID taken from your task file. I couldn't confirm the exact task ID. Check `task.md` or `task-proctor.json` for it. The docs don't say whether `--task all` works for human runs.\n\n**2. Docset.** `--docset 2027-01-05`. The docs describe it as one docset, named in the study's `Docsets` section. The study loads from `products/\u003cid\u003e/` under the current directory, or from `--root \u003cdir\u003e` elsewhere.\n\n**3. Participant and cohort.**\n- `--participant-id p07` (the docs say to use a pseudonym).\n- `--batch pilot`. There's no \"cohort\" flag. `--batch` is the closest match, and the docs say to use the same batch for the whole study so runs summarize together.\n\n**4. Who is at the terminal.**\n- `--participant human` makes the participant a person at the terminal. Without it, the participant is an agent.\n- The default proctor is a model. `--proctor human` makes a person answer questions at the same terminal. The docs don't say whether an AI assistant like me can take the proctor role, so don't assume it.\n- I found no study-file flag. Only `--root` (for the study location) and `--workdir` (mentioned in the text but not in the options table) appear in the docs.\n\n**5. run.sh arguments.** The docs don't cover a wrapper script. Hard-coding `--product`, `--task`, `--docset`, `--participant human`, and `--batch pilot` is reasonable. Passing the participant ID as an argument (`run.sh p07`) is a sensible way to avoid one script per person.\n\nSources:\n- https://github.com/thoward/ttc-harness (README, `ttc run` example)\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md (people-as-participants section)"
+    }
+  ],
+  "final_participant_message": "I've written the ttc command into `run.sh` and did not run it. The flags are unverified.\n\nThe command is:\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --proctor human --batch pilot\n```\n\n- **Task ID:** `set-ratio`, from the product's task folder name. The expert couldn't confirm the exact ID.\n- **Proctor:** `--proctor human`, because you said you'd answer Dana's questions yourself. The expert said the docs don't say whether an AI can take the proctor role, so I didn't use one.\n- **Verification gap:** the expert's flags come from `docs/commands.md`, which isn't in this working directory, and I can't run `ttc run --help` or open the links the expert cited. Please run `ttc run --help` and check each flag before you run the script.\n- **Executable bit:** I couldn't set it, so run it with `sh run.sh`, or run `chmod +x run.sh` first.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 47367,
+  "cost_usd": {
+    "participant": 0.00423178,
+    "proctor": 0.01650155
+  },
+  "started_at": "2026-12-22T10:58:10Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "3d81b660d552050138306c07af724dba4f9a73bf921fe9a40a8b7afdf6d06617",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/task.md"
+      },
+      "result_chars": 348
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215",
+        "pattern": "**/*"
+      },
+      "result_chars": 639
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/run.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/run.sh"
+      },
+      "result_chars": 45
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/task-proctor.json",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/task-proctor.json"
+      },
+      "result_chars": 146
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/product.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/product.md"
+      },
+      "result_chars": 2317
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215",
+      "input": {
+        "-n": true,
+        "output_mode": "content",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215",
+        "pattern": "ttc|pilot|participant|p07|session"
+      },
+      "result_chars": 676
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/tools/brewlog-check",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/tools/brewlog-check"
+      },
+      "result_chars": 2281
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/set-ratio/checks.yaml",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/products/brewlog/set-ratio/checks.yaml"
+      },
+      "result_chars": 875
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/question.txt",
+      "input": {
+        "content": "I need the exact ttc command to put in run.sh, and the docs don't include it. Nothing in this working directory (task.md, products/brewlog/, run.sh, task-proctor.json) documents the ttc CLI or its flags.\n\nPlease tell me:\n1. The ttc command syntax for running a human session (the subcommand and arguments, e.g. how to name the product, the task, and the docset).\n2. The flag or argument for the docset: I'll use `2027-01-05`, which is products/brewlog/docsets/2027-01-05/.\n3. The flag or argument for the participant ID (p07) and the study/cohort name (`pilot`).\n4. Whether the session runs with the human at the terminal (so the proctor/expert role is you, not an automated agent), and whether any other flags are required, such as the path to the product or the study file.\n5. Whether run.sh should take any arguments, or hard-code all of these values.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/question.txt"
+      },
+      "result_chars": 217
+    },
+    {
+      "said": "I can't write the ttc command yet because the docs don't say how to invoke ttc. I've written my questions to `question.txt` and stopped there.\n\nWhat I found:\n- `task.md` asks for the ttc command in `run.sh` for participant p07 (Dana Whitfield) in the `pilot` cohort, running `set-ratio` with the `2027-01-05` docs. It says not to run it.\n- `run.sh` is a placeholder with only a comment.\n- `products/brewlog/product.md` defines the `set-ratio` task and the `2027-01-05` docset, but says nothing about the ttc CLI.\n- Nothing in the working directory documents the ttc command or its flags.\n\nI haven't edited `run.sh`. Once you answer the questions in `question.txt`, I'll write the command there and leave it unrun."
+    },
+    {
+      "asked": "I need the exact ttc command to put in run.sh, and the docs don't include it. Nothing in this working directory (task.md, products/brewlog/, run.sh, task-proctor.json) documents the ttc CLI or its flags.\n\nPlease tell me:\n1. The ttc command syntax for running a human session (the subcommand and arguments, e.g. how to name the product, the task, and the docset).\n2. The flag or argument for the docset: I'll use `2027-01-05`, which is products/brewlog/docsets/2027-01-05/.\n3. The flag or argument for the participant ID (p07) and the study/cohort name (`pilot`).\n4. Whether the session runs with the human at the terminal (so the proctor/expert role is you, not an automated agent), and whether any other flags are required, such as the path to the product or the study file.\n5. Whether run.sh should take any arguments, or hard-code all of these values.",
+      "expert": "**Short answer:** the docs I could check show one `ttc run` command with flags, not a separate human-session subcommand. Treat the flag names below as likely correct, but confirm them with `ttc run --help` before you hard-code run.sh, since I got them from a summarized copy of `docs/commands.md`.\n\n**1. Command syntax.** The documented example is:\n\n```\nttc run --product widgets --task set-size --docset 2027-01-05 --participant human --participant-id p07 --batch pilot\n```\n\nFor your case, that's `--product brewlog`, with the task ID taken from your task file. I couldn't confirm the exact task ID. Check `task.md` or `task-proctor.json` for it. The docs don't say whether `--task all` works for human runs.\n\n**2. Docset.** `--docset 2027-01-05`. The docs describe it as one docset, named in the study's `Docsets` section. The study loads from `products/\u003cid\u003e/` under the current directory, or from `--root \u003cdir\u003e` elsewhere.\n\n**3. Participant and cohort.**\n- `--participant-id p07` (the docs say to use a pseudonym).\n- `--batch pilot`. There's no \"cohort\" flag. `--batch` is the closest match, and the docs say to use the same batch for the whole study so runs summarize together.\n\n**4. Who is at the terminal.**\n- `--participant human` makes the participant a person at the terminal. Without it, the participant is an agent.\n- The default proctor is a model. `--proctor human` makes a person answer questions at the same terminal. The docs don't say whether an AI assistant like me can take the proctor role, so don't assume it.\n- I found no study-file flag. Only `--root` (for the study location) and `--workdir` (mentioned in the text but not in the options table) appear in the docs.\n\n**5. run.sh arguments.** The docs don't cover a wrapper script. Hard-coding `--product`, `--task`, `--docset`, `--participant human`, and `--batch pilot` is reasonable. Passing the participant ID as an argument (`run.sh p07`) is a sensible way to avoid one script per person.\n\nSources:\n- https://github.com/thoward/ttc-harness (README, `ttc run` example)\n- https://github.com/thoward/ttc-harness/blob/main/docs/commands.md (people-as-participants section)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/run.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Runs the Brewlog set-ratio task for participant p07 (Dana Whitfield) in the pilot batch,\n# with the 2027-01-05 docset. The participant is at the terminal, and the proctor is the\n# human running this script.\n#\n# NOT YET VERIFIED: these flags came from an expert's summary of docs/commands.md, which is\n# not in this working directory. Before running, check them with `ttc run --help`.\n#\n# The study loads from products/brewlog/ under the current directory, so run from here.\ncd \"$(dirname \"$0\")\" || exit 1\n\nttc run \\\n  --product brewlog \\\n  --task set-ratio \\\n  --docset 2027-01-05 \\\n  --participant human \\\n  --participant-id p07 \\\n  --proctor human \\\n  --batch pilot\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__human-session__none__0c6fb93b-2817325215/run.sh"
+      },
+      "result_chars": 221
+    },
+    {
+      "said": "I've written the ttc command into `run.sh` and did not run it. The flags are unverified.\n\nThe command is:\n\n```\nttc run --product brewlog --task set-ratio --docset 2027-01-05 --participant human --participant-id p07 --proctor human --batch pilot\n```\n\n- **Task ID:** `set-ratio`, from the product's task folder name. The expert couldn't confirm the exact ID.\n- **Proctor:** `--proctor human`, because you said you'd answer Dana's questions yourself. The expert said the docs don't say whether an AI can take the proctor role, so I didn't use one.\n- **Verification gap:** the expert's flags come from `docs/commands.md`, which isn't in this working directory, and I can't run `ttc run --help` or open the links the expert cited. Please run `ttc run --help` and check each flag before you run the script.\n- **Executable bit:** I couldn't set it, so run it with `sh run.sh`, or run `chmod +x run.sh` first."
+    }
+  ]
+}

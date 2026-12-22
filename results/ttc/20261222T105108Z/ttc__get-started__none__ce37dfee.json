@@ -1,0 +1,163 @@
+{
+  "run_id": "ttc__get-started__none__ce37dfee",
+  "participant": "agent",
+  "batch_id": "20261222T105108Z",
+  "ttc_version": "dev",
+  "product": "ttc",
+  "customer": "newcomer",
+  "use_case": "get-started",
+  "task": "get-started",
+  "role": "unchanged since 0.1.0",
+  "docset": "none",
+  "outcome": "competent",
+  "competent": true,
+  "check_message": "all 2 checks pass",
+  "ttc_seconds": 40.5,
+  "help_seconds": 25.7,
+  "ilf": 1,
+  "max_help_rounds": 5,
+  "effort": {
+    "steps": 8,
+    "tokens": 45081,
+    "input_tokens": 42460,
+    "output_tokens": 2621,
+    "turns": 10,
+    "docs_chars_read": 66
+  },
+  "changes": [
+    {
+      "path": "setup.sh",
+      "change": "modified",
+      "content": "#!/bin/sh\n# Install the latest ttc (ttc-harness) on the Linux 64-bit ARM build server,\n# check the install, and create a starter study for Brewlog (study id: brewlog).\n#\n# Source: expert summary of https://github.com/thoward/ttc-harness docs\n# (getting-started.md, commands.md). Flags not yet checked against the repo.\nset -eu\n\n# 1. Install the latest release for this platform (linux/arm64 here).\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\ncase \"$arch\" in\n  x86_64)  arch=amd64 ;;\n  aarch64) arch=arm64 ;;\nesac\n\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" \\\n  | tar -xz ttc\nsudo mv ttc /usr/local/bin/\n\n# 2. Check that it installed.\nttc version\n\n# 3. Create the starter study. Creates products/brewlog/ under the current directory.\nttc init --product brewlog\n"
+    }
+  ],
+  "checks": [
+    {
+      "check": "changes",
+      "passed": true
+    },
+    {
+      "check": "command",
+      "passed": true
+    }
+  ],
+  "qa": [
+    {
+      "question": "The docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (containing just \"#!/bin/sh\" and a comment). I can't find any ttc documentation.\n\nCould you point me to the ttc documentation, or tell me directly:\n1. How to install the latest ttc on Linux arm64 (64-bit ARM): the download URL or package source, and any install location or PATH requirements.\n2. The command to verify the install succeeded (e.g. a version check) and what output to expect.\n3. The command to create a starter study, and how to pass the study id (`brewlog`) and product name (Brewlog).\n4. Whether the study needs any other arguments or config.",
+      "answer": "The ttc docs live in the upstream repo, so you don't need the local `docs/` folder. The main reference is [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md), with [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md) for `init`. Don't confuse it with Tim Bird's unrelated `ttc` project. I read these through a summarizing fetch, so check the exact flags against the repo before relying on them.\n\n**1. Install on Linux arm64**\n\n```sh\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m); [ \"$arch\" = x86_64 ] \u0026\u0026 arch=amd64; [ \"$arch\" = aarch64 ] \u0026\u0026 arch=arm64\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" | tar -xz ttc\nsudo mv ttc /usr/local/bin/\n```\n\nOn your machine that resolves to `ttc_linux_arm64.tar.gz`. `/usr/local/bin` is normally on PATH, so no PATH changes should be needed. Each release also has a `checksums.txt` with SHA-256 hashes if you want to verify the download.\n\n**2. Verify**\n\n```sh\nttc version\n```\n\nThe docs name this as the check but don't show the expected output. The `--version` flag isn't documented.\n\n**3. Create a starter study**\n\n```sh\nttc init --product brewlog\n```\n\nThis creates `products/brewlog/` under the current directory (or under `--root \u003cdir\u003e`). It won't overwrite an existing study. The only documented flag for `init` is `--product`, which sets the study ID. The docs don't describe a separate product-name flag, so \"Brewlog\" is presumably a display label you'd write into the study's `product.md`. I couldn't confirm that from the docs.\n\n**4. Other arguments or config**\n\n- `init` needs no other arguments.\n- Runs use Claude Code by default. You need the `claude` CLI on PATH, installed and logged in. Default models are `claude-haiku-5-5`.\n- Other providers need their own setup, for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or a local Ollama server. See [commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md).\n- Checks that call APIs or run commands need their own environment variables. `ttc run` checks for these before starting.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    }
+  ],
+  "final_participant_message": "I've written `setup.sh` with the install, check, and starter-study commands. I haven't run it.\n\nThe script:\n1. Detects OS and architecture, then downloads `ttc_linux_arm64.tar.gz` from the latest GitHub release and moves `ttc` to `/usr/local/bin/`.\n2. Runs `ttc version` as the install check.\n3. Runs `ttc init --product brewlog`, which creates `products/brewlog/` under the current directory.\n\nCaveats:\n- I couldn't open the upstream repo, so these commands come from the expert's summary and are unverified. The flags and the `ttc version` check need confirming against `docs/getting-started.md` and `docs/commands.md`.\n- The docs don't describe a product-name flag, so \"Brewlog\" isn't passed anywhere. It may need to go into the study's `product.md`.\n- Runs need the `claude` CLI installed and logged in, or another provider configured. The script doesn't set this up.\n- I skipped the `checksums.txt` verification the expert mentioned, since I don't know the file's format.",
+  "backend": "claude-cli",
+  "proctor_backend": "claude-cli",
+  "participant_model": "claude-haiku-5-5",
+  "participant_models_reported": [
+    "claude-haiku-5-5"
+  ],
+  "proctor_model": "claude-haiku-5-5",
+  "proctor_tokens": 60102,
+  "cost_usd": {
+    "participant": 0.00255582,
+    "proctor": 0.019059399999999997
+  },
+  "started_at": "2026-12-22T10:54:05Z",
+  "concurrent_runs": 3,
+  "inputs": {
+    "docset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "task_sha256": "2c068a8babe45014e2d88a549292d31604f2e30a4fbb2ae27f247d164a393368",
+    "participant_prompt_sha256": "e14d2065cebf6bb680e9aa6ee733e4ad4e016af6c9cc0c67654f967440522d5a",
+    "proctor_prompt_sha256": "bcf1872250dc88341a95a66949bd802b0db34996498e03a9ac1dd41696d07fc0"
+  },
+  "transcript": [
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/task.md",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/task.md"
+      },
+      "result_chars": 291
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "input": {
+        "pattern": "**/*"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Read",
+      "kind": "read",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/setup.sh",
+      "input": {
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/setup.sh"
+      },
+      "result_chars": 46
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+        "pattern": "docs/**/*"
+      },
+      "result_chars": 14
+    },
+    {
+      "tool": "Glob",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+      "input": {
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+        "pattern": "**/*"
+      },
+      "result_chars": 16
+    },
+    {
+      "tool": "Grep",
+      "kind": "search",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+      "input": {
+        "output_mode": "files_with_matches",
+        "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743",
+        "pattern": "ttc"
+      },
+      "result_chars": 20
+    },
+    {
+      "said": "The docs directory is missing: there's no `docs/` folder here, only `task.md` and a placeholder `setup.sh`. I can't write the install commands without knowing how ttc is distributed and installed, so I'll ask."
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/question.txt",
+      "input": {
+        "content": "The docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (containing just \"#!/bin/sh\" and a comment). I can't find any ttc documentation.\n\nCould you point me to the ttc documentation, or tell me directly:\n1. How to install the latest ttc on Linux arm64 (64-bit ARM): the download URL or package source, and any install location or PATH requirements.\n2. The command to verify the install succeeded (e.g. a version check) and what output to expect.\n3. The command to create a starter study, and how to pass the study id (`brewlog`) and product name (Brewlog).\n4. Whether the study needs any other arguments or config.\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/question.txt"
+      },
+      "result_chars": 214
+    },
+    {
+      "said": "I haven't written `setup.sh` yet because the documentation isn't here. The working directory has only `task.md` and a placeholder `setup.sh`, with no `docs/` folder and no other mention of ttc.\n\nI've written `question.txt` asking for the ttc documentation, or for these details:\n1. How to install the latest ttc on Linux arm64, including the download source and PATH requirements.\n2. How to verify the install and what output to expect.\n3. The command to create a starter study with id `brewlog` for the product Brewlog.\n4. Any other arguments or config the study needs.\n\nOnce I have the answers, I'll fill in `setup.sh` without running it."
+    },
+    {
+      "asked": "The docs/ directory is missing from the working directory. The only files here are task.md and a placeholder setup.sh (containing just \"#!/bin/sh\" and a comment). I can't find any ttc documentation.\n\nCould you point me to the ttc documentation, or tell me directly:\n1. How to install the latest ttc on Linux arm64 (64-bit ARM): the download URL or package source, and any install location or PATH requirements.\n2. The command to verify the install succeeded (e.g. a version check) and what output to expect.\n3. The command to create a starter study, and how to pass the study id (`brewlog`) and product name (Brewlog).\n4. Whether the study needs any other arguments or config.",
+      "expert": "The ttc docs live in the upstream repo, so you don't need the local `docs/` folder. The main reference is [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md), with [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md) for `init`. Don't confuse it with Tim Bird's unrelated `ttc` project. I read these through a summarizing fetch, so check the exact flags against the repo before relying on them.\n\n**1. Install on Linux arm64**\n\n```sh\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m); [ \"$arch\" = x86_64 ] \u0026\u0026 arch=amd64; [ \"$arch\" = aarch64 ] \u0026\u0026 arch=arm64\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" | tar -xz ttc\nsudo mv ttc /usr/local/bin/\n```\n\nOn your machine that resolves to `ttc_linux_arm64.tar.gz`. `/usr/local/bin` is normally on PATH, so no PATH changes should be needed. Each release also has a `checksums.txt` with SHA-256 hashes if you want to verify the download.\n\n**2. Verify**\n\n```sh\nttc version\n```\n\nThe docs name this as the check but don't show the expected output. The `--version` flag isn't documented.\n\n**3. Create a starter study**\n\n```sh\nttc init --product brewlog\n```\n\nThis creates `products/brewlog/` under the current directory (or under `--root \u003cdir\u003e`). It won't overwrite an existing study. The only documented flag for `init` is `--product`, which sets the study ID. The docs don't describe a separate product-name flag, so \"Brewlog\" is presumably a display label you'd write into the study's `product.md`. I couldn't confirm that from the docs.\n\n**4. Other arguments or config**\n\n- `init` needs no other arguments.\n- Runs use Claude Code by default. You need the `claude` CLI on PATH, installed and logged in. Default models are `claude-haiku-5-5`.\n- Other providers need their own setup, for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, or a local Ollama server. See [commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md).\n- Checks that call APIs or run commands need their own environment variables. `ttc run` checks for these before starting.\n\nSources:\n- [ttc-harness README](https://github.com/thoward/ttc-harness)\n- [docs/getting-started.md](https://github.com/thoward/ttc-harness/blob/main/docs/getting-started.md)\n- [docs/commands.md](https://github.com/thoward/ttc-harness/blob/main/docs/commands.md)"
+    },
+    {
+      "tool": "Write",
+      "kind": "write",
+      "path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/setup.sh",
+      "input": {
+        "content": "#!/bin/sh\n# Install the latest ttc (ttc-harness) on the Linux 64-bit ARM build server,\n# check the install, and create a starter study for Brewlog (study id: brewlog).\n#\n# Source: expert summary of https://github.com/thoward/ttc-harness docs\n# (getting-started.md, commands.md). Flags not yet checked against the repo.\nset -eu\n\n# 1. Install the latest release for this platform (linux/arm64 here).\nos=$(uname -s | tr '[:upper:]' '[:lower:]')\narch=$(uname -m)\ncase \"$arch\" in\n  x86_64)  arch=amd64 ;;\n  aarch64) arch=arm64 ;;\nesac\n\ncurl -fsSL \"https://github.com/thoward/ttc-harness/releases/latest/download/ttc_${os}_${arch}.tar.gz\" \\\n  | tar -xz ttc\nsudo mv ttc /usr/local/bin/\n\n# 2. Check that it installed.\nttc version\n\n# 3. Create the starter study. Creates products/brewlog/ under the current directory.\nttc init --product brewlog\n",
+        "file_path": "/private/var/folders/zy/x0v_jb596pxc026lb9h_7dj80000gn/T/ttc-ttc__get-started__none__ce37dfee-508515743/setup.sh"
+      },
+      "result_chars": 220
+    },
+    {
+      "said": "I've written `setup.sh` with the install, check, and starter-study commands. I haven't run it.\n\nThe script:\n1. Detects OS and architecture, then downloads `ttc_linux_arm64.tar.gz` from the latest GitHub release and moves `ttc` to `/usr/local/bin/`.\n2. Runs `ttc version` as the install check.\n3. Runs `ttc init --product brewlog`, which creates `products/brewlog/` under the current directory.\n\nCaveats:\n- I couldn't open the upstream repo, so these commands come from the expert's summary and are unverified. The flags and the `ttc version` check need confirming against `docs/getting-started.md` and `docs/commands.md`.\n- The docs don't describe a product-name flag, so \"Brewlog\" isn't passed anywhere. It may need to go into the study's `product.md`.\n- Runs need the `claude` CLI installed and logged in, or another provider configured. The script doesn't set this up.\n- I skipped the `checksums.txt` verification the expert mentioned, since I don't know the file's format."
+    }
+  ]
+}
