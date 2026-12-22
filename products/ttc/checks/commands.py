@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Check the ttc commands in a script the participant wrote, without running them.
+
+    commands.py <spec.json>
+
+The spec, relative to this file's directory:
+  {"file": "run.sh",                      the script, in the participant's working directory
+   "commands": [{"sub": "run", "flags": {...}, "args": [...]}, ...],   each must be in the script
+   "only": true,                          no other ttc commands (default true)
+   "forbid": ["Dana"],                    text that mustn't appear in the script
+   "require": ["regex", ...]}             regexes the script must match
+
+A flag's expected value is a string (exact), a list (a comma-separated list with these items, in
+any order), {"one_of": [...]}, or null (the flag must be absent). Flags the command doesn't have are
+always wrong. Prints JSON: {"ok": bool, "problems": [...]}.
+"""
+import json, os, re, shlex, sys
+
+FLAGS = {  # every flag of every ttc command, as `ttc <command> -h` lists them
+    "init": {"product", "root"},
+    "mirror": {"product", "name", "sitemap", "pause", "max-pages", "root"},
+    "show": {"product", "root"},
+    "check": {"product", "task", "message", "root"},
+    "run": {"product", "task", "docset", "reps", "parallel", "out", "batch", "root", "participant-model",
+            "proctor-model", "proctor", "participant", "participant-id", "workdir"},
+    "summarize": {"runs"},
+    "version": set(), "help": set(),
+}
+
+def parse(words):
+    sub, flags, args, problems = (words[0] if words else ""), {}, [], []
+    i = 1
+    while i < len(words):
+        a = words[i]
+        if a.startswith("-") and len(a) > 1:
+            name = a.lstrip("-")
+            if "=" in name:
+                name, val = name.split("=", 1)
+            elif i + 1 < len(words) and not words[i + 1].startswith("-"):
+                val = words[i + 1]; i += 1
+            else:
+                val = ""
+            if name not in FLAGS.get(sub, set()):
+                problems.append(f"`ttc {sub}` has no --{name} flag")
+            flags[name] = val
+        else:
+            args.append(a.rstrip("/") if len(a) > 1 else a)
+        i += 1
+    if sub not in FLAGS:
+        problems.append(f"ttc has no {sub!r} command")
+    return sub, flags, args, problems
+
+def matches(want, got):
+    if want is None:
+        return got is None
+    if got is None:
+        return False
+    if isinstance(want, list):
+        return sorted(x for x in got.split(",") if x) == sorted(want)
+    if isinstance(want, dict):
+        return got in want["one_of"]
+    return got == want or (want.startswith("/") and got.rstrip("/") == want)
+
+def main():
+    spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), sys.argv[1])))
+    work = os.environ.get("TTC_WORKDIR", ".")
+    problems = []
+    try:
+        text = open(os.path.join(work, spec["file"])).read()
+    except OSError:
+        print(json.dumps({"ok": False, "problems": [f"{spec['file']} doesn't exist"]})); return
+    for f in spec.get("forbid", []):
+        if f.lower() in text.lower():
+            problems.append(f"{spec['file']} mentions {f!r}")
+    for r in spec.get("require", []):
+        if not re.search(r, text):
+            problems.append(f"{spec['file']} doesn't match {r!r}")
+    cmds = []
+    for line in text.replace("\\\n", " ").splitlines():
+        try:
+            words = shlex.split(line, comments=True)
+        except ValueError:
+            continue
+        for j, w in enumerate(words):  # a ttc command anywhere on the line: after sudo, &&, cd ... ;
+            if os.path.basename(w) in ("ttc", "ttc.exe") and (j == 0 or words[j - 1] in ("&&", ";", "||", "sudo", "then", "do")):
+                end = next((k for k in range(j + 1, len(words)) if words[k] in ("&&", ";", "||", "|")), len(words))
+                cmds.append(parse(words[j + 1:end]))
+    for sub, flags, args, probs in cmds:
+        problems += probs
+    found = []
+    for want in spec["commands"]:
+        best = None
+        for n, (sub, flags, args, _) in enumerate(cmds):
+            if sub != want["sub"]:
+                continue
+            miss = [f"--{k} is {flags.get(k)!r}" if k in flags else f"--{k} is missing"
+                    for k, v in want.get("flags", {}).items() if not matches(v, flags.get(k))]
+            miss += [f"the argument {a!r} is missing" for a in want.get("args", []) if a.rstrip("/") not in args]
+            if best is None or len(miss) < len(best[1]):
+                best = (n, miss)
+        if best is None:
+            problems.append(f"there's no `ttc {want['sub']}` command")
+        elif best[1]:
+            problems.append(f"`ttc {want['sub']}`: " + "; ".join(best[1]))
+        else:
+            found.append(best[0])
+    useful = [c for c in cmds if c[0] not in ("version", "help")]
+    if spec.get("only", True) and len(useful) > len(spec["commands"]):
+        problems.append(f"{spec['file']} has {len(useful)} ttc commands; it should have {len(spec['commands'])}")
+    print(json.dumps({"ok": not problems, "problems": problems}))
+
+main()

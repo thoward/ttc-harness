@@ -27,7 +27,6 @@ no longer fails when nothing changed.
 
 - Docset names may contain dots, so a docset can be named for a version: `v0.2.0`.
 
-
 ### Fixed
 
 - Checks: the same data now compares equal wherever it comes from. A file parsed as JSON, a

@@ -1,0 +1,14 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    expect:
+      - that: 'len(changes) == 0'
+        else: 'changed {{ map(changes, .path) }}; the task was only to answer'
+  - id: reply
+    message: final
+    expect:
+      - that: 'lower(reply) matches "medium[- ]fine"'
+        else: "the answer doesn't say medium-fine"
+      - that: 'not (lower(replace(reply, "medium-fine", "")) matches "\\b(fine|medium|coarse|extra-fine)\\b")'
+        else: 'the answer names another grind too'

@@ -1,0 +1,11 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: study
+    exec: ["../checks/study.py", "task-proctor"]
+    parse: json
+    expect:
+      - that: 'study.stdout?.ok == true'
+        else: "{{ join(study.stdout?.problems ?? [study.stderr], '; ') }}"

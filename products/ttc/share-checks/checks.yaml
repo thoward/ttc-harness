@@ -1,0 +1,25 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: shared
+    exec: ["../checks/study.py", "share-checks"]
+    parse: json
+    expect:
+      - that: 'shared.stdout?.ok == true'
+        else: "{{ join(shared.stdout?.problems ?? [shared.stderr], '; ') }}"
+
+  - id: temp
+    exec: ["../checks/grade.py", "--task", "set-temp", "competent=competent", "temp-as-string=wrong", "ratio-changed=wrong", "unchanged=no-answer"]
+    parse: json
+    expect:
+      - that: 'temp.stdout?.ok == true'
+        else: "set-temp's checks grade runs wrongly: {{ join(temp.stdout?.problems ?? [temp.stderr], '; ') }}"
+
+  - id: ratio
+    exec: ["../checks/grade.py", "--task", "set-ratio", "competent=competent", "ratio-as-string=wrong", "grind-changed=wrong", "recipe-instead=wrong", "unchanged=no-answer"]
+    parse: json
+    expect:
+      - that: 'ratio.stdout?.ok == true'
+        else: "set-ratio's checks grade runs wrongly: {{ join(ratio.stdout?.problems ?? [ratio.stderr], '; ') }}"

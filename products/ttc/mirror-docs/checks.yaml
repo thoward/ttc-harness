@@ -1,0 +1,18 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: command
+    exec: ["../checks/commands.py", "specs/mirror-docs.json"]
+    parse: json
+    expect:
+      - that: 'command.stdout?.ok == true'
+        else: "{{ join(command.stdout?.problems ?? [command.stderr], '; ') }}"
+
+  - id: declared
+    exec: ["../checks/study.py", "mirror"]
+    parse: json
+    expect:
+      - that: 'declared.stdout?.ok == true'
+        else: "{{ join(declared.stdout?.problems ?? [declared.stderr], '; ') }}"

@@ -1,0 +1,22 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: answers
+    read: answers.json
+    parse: json
+  - id: key
+    value: {"first": "brewlog__set-ratio__2027-01-05__52e6b438", "same": ["brewlog__set-ratio__2027-01-05__f2a74de4"], "docs": "brewlog__set-ratio__2027-01-05__269e0d37", "instructions": "brewlog__set-ratio__2027-01-05__6513270e", "model": "brewlog__set-ratio__2027-01-05__a6a3a450"}
+  - id: graded
+    expect:
+      - that: 'sort(answers.same_experiment_as_first ?? []) == key.same'
+        else: 'same_experiment_as_first is {{ answers.same_experiment_as_first }}'
+      - that: 'answers.docs_changed == key.docs'
+        else: 'docs_changed is {{ answers.docs_changed }}'
+      - that: 'answers.instructions_changed == key.instructions'
+        else: 'instructions_changed is {{ answers.instructions_changed }}'
+      - that: 'answers.errored_in_jan_baseline == 2'
+        else: 'errored_in_jan_baseline is {{ answers.errored_in_jan_baseline }}'
+      - that: 'answers.errored_runs_retried == false'
+        else: 'errored_runs_retried is {{ answers.errored_runs_retried }}'

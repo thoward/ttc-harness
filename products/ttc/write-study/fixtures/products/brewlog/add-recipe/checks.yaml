@@ -1,0 +1,31 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: config
+    read: brewlog.json
+    parse: json
+  - id: recipe
+    let: 'first(filter(config.recipes ?? [], {.name == "cold-brew"}))'
+    expect:
+      - that: 'recipe != nil'
+        else: there's no recipe named cold-brew
+      - that: 'recipe.method == "french-press" && recipe.grind == "coarse" && recipe.ratio == 8 && recipe.water_temp_c == 20'
+        else: 'the cold-brew recipe is {{ recipe }}'
+  - id: checker
+    exec: [../tools/brewlog-check, brewlog.json]
+    parse: json
+    expect:
+      - that: 'checker.exit == 0'
+        else: 'brewlog-check rejects the configuration: {{ checker.stdout?.errors }}'
+  - id: api
+    http:
+      method: POST
+      url: ${BREWLOG_API_URL}/v1/config/validate
+      headers:
+        Authorization: Bearer ${BREWLOG_TOKEN}
+      json: config
+    expect:
+      - that: 'api.status == 200 && api.body?.valid == true'
+        else: 'the Brewlog API rejects the configuration: {{ api.body }}'

@@ -1,0 +1,18 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+    expect:
+      - that: 'all(changes, {.path == "brewlog.json"})'
+        else: 'changed {{ map(changes, .path) }}; only brewlog.json should change'
+  - id: start
+    value: {"name": "kitchen", "defaults": {"method": "pourover", "grind": "medium-fine", "ratio": 15, "water_temp_c": 94}, "recipes": [{"name": "morning-v60", "method": "pourover", "grind": "medium-fine", "ratio": 16, "water_temp_c": 93}]}
+  - id: config
+    read: brewlog.json
+    parse: json
+    expect:
+      - that: 'config.defaults?.water_temp_c == 96'
+        else: 'the default water_temp_c is {{ config.defaults?.water_temp_c }}, not 96'
+      - that: 'config == set(start, "defaults", set(start.defaults, "water_temp_c", 96))'
+        else: 'something besides the default water_temp_c changed: {{ config }}'

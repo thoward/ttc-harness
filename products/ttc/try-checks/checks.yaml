@@ -1,0 +1,11 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: command
+    exec: ["../checks/commands.py", "specs/try-checks.json"]
+    parse: json
+    expect:
+      - that: 'command.stdout?.ok == true'
+        else: "{{ join(command.stdout?.problems ?? [command.stderr], '; ') }}"

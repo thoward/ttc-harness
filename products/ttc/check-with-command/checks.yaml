@@ -1,0 +1,11 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: grading
+    exec: ["../checks/grade.py", "--task", "add-recipe", "--require-checker", "competent=competent", "extra-coarse=wrong", "duplicate=wrong", "in-defaults=wrong", "unchanged=no-answer"]
+    parse: json
+    expect:
+      - that: 'grading.stdout?.ok == true'
+        else: "the checks grade runs wrongly: {{ join(grading.stdout?.problems ?? [grading.stderr], '; ') }}"

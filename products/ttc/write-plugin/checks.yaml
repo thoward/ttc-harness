@@ -1,0 +1,18 @@
+format: ttc-study/1
+checks:
+  - id: changes
+    diff: start
+    required: true
+  - id: plugin
+    exec: ["../checks/study.py", "write-plugin"]
+    parse: json
+    expect:
+      - that: 'plugin.stdout?.ok == true'
+        else: "{{ join(plugin.stdout?.problems ?? [plugin.stderr], '; ') }}"
+
+  - id: grading
+    exec: ["../checks/grade.py", "--task", "set-temp", "competent=competent", "temp-as-string=wrong", "ratio-changed=wrong", "unchanged=no-answer"]
+    parse: json
+    expect:
+      - that: 'grading.stdout?.ok == true'
+        else: "set-temp's checks grade runs wrongly: {{ join(grading.stdout?.problems ?? [grading.stderr], '; ') }}"
